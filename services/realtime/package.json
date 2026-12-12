@@ -16,10 +16,15 @@
   },
   "dependencies": {
     "@rally/service-kit": "workspace:*",
-    "fastify": "^5.12.9"
+    "@socket.io/redis-adapter": "^8.3.0",
+    "fastify": "^5.12.9",
+    "ioredis": "^6.1.1",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
+    "vitest": "^4.1.12"
   },
   "exports": {
     ".": {

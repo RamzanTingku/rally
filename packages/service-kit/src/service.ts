@@ -26,6 +26,14 @@ export interface ServiceDefinition {
   routes?: (v1: FastifyInstance) => Promise<void> | void;
   /** The drizzle-kit migrations folder, applied at start-up under a lock (TDD §6.8). */
   migrations?: string | URL;
+  /**
+   * Runs once the server exists and before it listens, for what lives beside the HTTP routes (the
+   * realtime service's Socket.IO). Returns how to stop it.
+   */
+  attach?: (
+    app: FastifyInstance,
+    opts: { env: NodeJS.ProcessEnv; config: Config; logger: Logger },
+  ) => Promise<() => Promise<void>> | (() => Promise<void>);
   /** Background job queues (TDD §9). Needs a database for scheduled_job. */
   queues?: QueueDefinition<never>[];
   /** Events this service listens to (TDD §2.3). Needs a database for processed_event. */
@@ -174,12 +182,14 @@ export async function prepareService(
 
   const app = await buildService(def, { config, logger, publicKey, healthChecks: checks, idempotencyStore });
   if (jobs) app.decorate("jobs", jobs);
+  const detach = def.attach ? await def.attach(app, { env, config, logger }) : undefined;
   return {
     config,
     logger,
     app,
     checks,
     close: async () => {
+      await detach?.();
       await app.close();
       await closeInfra();
     },
