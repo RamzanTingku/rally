@@ -29,6 +29,23 @@ A blend is possible, for example **A for the admin and app** with **B for the cl
 
 | Date | Chosen direction | Notes | By |
 |---|---|---|---|
-| _pending_ | | | |
+| 2026-12-12 | **Blend of A and B** | A (Field Ops) for the staff tools: admin web and the staff side of the app. B (Utshob) for everything clients and guests see: portal, public forms, ticket checkout and the attendee side of the app. | Owner |
 
-Once chosen, update SRS §6.1 and the design tokens ticket, then follow the "Phase 0.5: UI/UX design and decision" tickets in [`tools/taskflow-import/rally-tasks.mjs`](../../tools/taskflow-import/rally-tasks.mjs).
+### The blend in practice
+- **Two themes, one family.** *Operations* (A) for staff: paper surfaces, ink lines, transit-line progress, signal colours, IBM Plex. *Celebration* (B) for clients and guests: ivory, rounded cards, Fraunces headings, the agency's brand colour (maroon `#7a1f2b` by default) with marigold highlights.
+- **Shared between them:** Hind Siliguri for Bangla everywhere; the transit line for progress (an event's stages in the admin, the client's steps in the portal); plain, warm copy from B in both.
+- **A borrows from B:** 12 px card corners instead of square boxes, softer card borders, friendly greetings and empty states, so the admin feels less cold.
+- **B borrows from A:** monospace for ticket codes and amounts where exactness matters, and the high-contrast scanner result band.
+- **App:** staff mode uses Operations (sunlight contrast, one-handed); attendee mode uses Celebration.
+
+All screens in the chosen blend are on the same canvas, on the *Design system*, *Admin web*, *Portal and forms* and *Mobile app* pages. Sources: [`screens/`](screens/).
+
+## Files
+| Path | What |
+|---|---|
+| [`tokens.json`](tokens.json) | Colours, fonts, radii, spacing and rules for both themes |
+| [`screens/system/`](screens/system/) | Design tokens and components boards |
+| [`screens/admin/`](screens/admin/) | 26 admin web screens, the nine event workspace tabs included |
+| [`screens/portal/`](screens/portal/) | 11 portal and public form screens (phone) |
+| [`screens/app/`](screens/app/) | 13 app screens: 9 staff, 4 attendee |
+| [`directions/`](directions/) | The three directions the blend was chosen from |
