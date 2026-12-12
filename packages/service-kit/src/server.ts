@@ -4,6 +4,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
 import { requireContext } from "./context.js";
+import { registerIdempotency, type IdempotencyStore } from "./idempotency.js";
 import { notFound, registerErrorHandling } from "./errors.js";
 import { registerHealthRoutes, type Check } from "./health.js";
 import { genRequestId } from "./request-id.js";
@@ -20,6 +21,8 @@ export interface ServerDeps {
    * without a valid x-rally-context token for this service. The gateway itself leaves this out.
    */
   context?: { publicKey: KeyObject; service: string };
+  /** Turns on Idempotency-Key handling for /v1 POSTs (TDD §7.1). */
+  idempotency?: { store: IdempotencyStore; service: string };
 }
 
 /**
@@ -57,6 +60,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         // Unknown /v1 paths also need the token first, so outsiders can't probe which routes exist.
         v1.setNotFoundHandler(notFound);
       }
+      if (deps.idempotency) registerIdempotency(v1, deps.idempotency);
       await deps.routes?.(v1);
     },
     { prefix: "/v1" },

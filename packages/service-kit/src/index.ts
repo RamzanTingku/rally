@@ -30,3 +30,12 @@ export {
 } from "./service.js";
 export * from "./bus/index.js";
 export { migrateWithLock, type MigrateOptions } from "./db/migrate.js";
+export {
+  IDEMPOTENCY_HEADER,
+  REPLAYED_HEADER,
+  memoryIdempotencyStore,
+  redisIdempotencyStore,
+  registerIdempotency,
+  type IdempotencyOptions,
+  type IdempotencyStore,
+} from "./idempotency.js";
