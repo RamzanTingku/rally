@@ -1,0 +1,72 @@
+# Required check for main (TEST-PLAN §11): formatting, lint, types, build, architecture rules,
+# migration check, OpenAPI drift, then every unit and integration test against real MySQL, Redis
+# and MinIO started from the repo's own docker-compose.yml.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types, build and drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formatting
+        run: pnpm prettier --check .
+      - name: Build, lint and typecheck
+        run: pnpm turbo build lint typecheck
+      - name: Architecture rules (dependency-cruiser)
+        run: pnpm lint:deps
+      - name: Migrations match the schema (drizzle-kit check)
+        run: pnpm db:check
+      - name: OpenAPI spec and clients are current
+        run: pnpm openapi:check
+
+  tests:
+    name: Unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      # The Kotlin client test runs OpenAPI Generator, a Java program.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Start MySQL, Redis and MinIO
+        run: docker compose up --detach --wait mysql redis minio
+      - run: pnpm install --frozen-lockfile
+      - name: Tests
+        run: pnpm turbo test 2>&1 | tee test.log; exit "${PIPESTATUS[0]}"
+      # Locally the integration tests skip when the databases are missing; here they must have run.
+      - name: No integration test was skipped
+        run: |
+          if grep -E "tests skipped|on MinIO skipped" test.log; then
+            echo "::error::Integration tests were skipped: a backing service did not start"
+            exit 1
+          fi
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --tail 100 mysql redis minio
