@@ -15,7 +15,7 @@ Agencies use Rally to:
 |---|---|
 | [Brief plan](docs/PLAN.md) | One-page summary: users, money flows, stack, build order |
 | [BRD](docs/BRD.md) | Business requirements: problem, goals, market, personas, processes, rules, risks, roadmap |
-| [SRS](docs/SRS.md) | Software requirements: use cases, permissions, 119 functional requirements, screens, non-functional requirements |
+| [SRS](docs/SRS.md) | Software requirements: use cases, permissions, 120 functional requirements, screens, non-functional requirements |
 | [TDD](docs/TDD.md) | Technical design: architecture, data model, API, flows, payments, maps, messaging, security, mobile, CI/CD, deployment |
 | [Test plan](docs/TEST-PLAN.md) | Feature tests (Gherkin, Playwright, Maestro), fakes, load, accessibility and security testing |
 | [Meta setup guide](docs/setup/meta-whatsapp-facebook.md) | Step-by-step WhatsApp, Facebook, Lead Ads, Pixel and Conversions API setup |
@@ -24,7 +24,7 @@ Agencies use Rally to:
 | [Datadog as code](ops/datadog/README.md) | Dashboards, monitors and SLOs as JSON, with a script to apply them |
 
 ## Task list
-The whole build is a tree of 453 tickets in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs): 15 epics (one per build phase) → 64 features → 113 user stories → 261 tasks, monitoring included. Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. `sync.mjs` puts it on the [TaskFlow](https://taskflow-ramzan.vercel.app) board and keeps it in step: it sets each ticket's type and parent, adds missing tickets, attaches the documents, lists the project links and posts each commit as a comment. Run it again after changes; it only touches what differs.
+The whole build is a tree of 459 tickets in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs): 15 epics (one per build phase) → 64 features → 113 user stories → 267 tasks, monitoring included. Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. `sync.mjs` puts it on the [TaskFlow](https://taskflow-ramzan.vercel.app) board and keeps it in step: it sets each ticket's type and parent, adds missing tickets, attaches the documents, lists the project links and posts each commit as a comment. Run it again after changes; it only touches what differs.
 
 ```bash
 node tools/taskflow-import/sync.mjs --dry-run   # summary, no sign-in

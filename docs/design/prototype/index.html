@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rally flows: click-through prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #f4f3ef; --ink: #1b1f24; --muted: #5d6168; --line: #dcd9d1; --nav: #1b1f24; --amber: #f2a81d; --blue: #1f4fd1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); background: var(--paper); display: flex; flex-wrap: wrap; }
+  aside { flex: 1 1 340px; max-width: 420px; background: var(--nav); color: #e9e7e1; padding: 28px; display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+  .brand { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 22px; }
+  label.sel { font-size: 12px; letter-spacing: .08em; color: #b9b6ae; text-transform: uppercase; display: flex; flex-direction: column; gap: 6px; }
+  select { font: 500 15px "IBM Plex Sans", sans-serif; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a3f46; background: #2a2f36; color: #fff; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; overflow-y: auto; }
+  ol li { position: relative; padding: 0 0 14px 30px; cursor: pointer; }
+  ol li::before { content: ""; position: absolute; left: 7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6b7078; background: var(--nav); z-index: 1; }
+  ol li::after { content: ""; position: absolute; left: 13px; top: 16px; bottom: -4px; width: 2px; background: #3a3f46; }
+  ol li:last-child::after { display: none; }
+  ol li.done::before { background: var(--amber); border-color: var(--amber); }
+  ol li.now::before { background: var(--nav); border-color: var(--amber); box-shadow: 0 0 0 4px rgba(242,168,29,.25); }
+  ol li .t { font-size: 14px; color: #b9b6ae; }
+  ol li.now .t { color: #fff; font-weight: 600; }
+  .cap { background: #2a2f36; border-radius: 12px; padding: 16px; }
+  .cap .n { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--amber); }
+  .cap h2 { font-family: "Space Grotesk", sans-serif; font-size: 22px; margin: 6px 0 8px; color: #fff; }
+  .cap p { margin: 0; font-size: 15px; line-height: 1.5; color: #d8d5cd; }
+  .ctl { display: flex; gap: 8px; margin-top: auto; }
+  .ctl button { flex: 1; height: 44px; border-radius: 8px; border: 1px solid #3a3f46; background: #2a2f36; color: #fff; font: 600 14px "IBM Plex Sans", sans-serif; cursor: pointer; }
+  .ctl button.primary { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .hint { font-size: 12px; color: #8d9097; }
+  main { flex: 999 1 560px; min-width: 0; position: relative; display: grid; place-items: center; padding: 24px; overflow: hidden; }
+  .stage { position: relative; transform-origin: top left; }
+  .stage iframe { border: 0; display: block; background: #fff; }
+  .stage.phone iframe { border-radius: 36px; box-shadow: 0 0 0 10px #1b1f24, 0 20px 50px rgba(0,0,0,.25); }
+  .stage.desk iframe { border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,.15); }
+  .tap { position: absolute; pointer-events: none; border: 3px solid var(--amber); border-radius: 12px; box-shadow: 0 0 0 6px rgba(242,168,29,.3); animation: pulse 1.2s ease-in-out infinite; display: none; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 14px rgba(242,168,29,.12); } }
+  body.video .ctl, body.video .hint, body.video label.sel { display: none; }
+  @media (prefers-reduced-motion: reduce) { .tap { animation: none; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">Rally · flows</div>
+  <label class="sel">Flow <select id="flow"></select></label>
+  <div class="cap" aria-live="polite"><div class="n" id="num"></div><h2 id="title"></h2><p id="text"></p></div>
+  <ol id="steps"></ol>
+  <div class="ctl"><button id="prev">← Back</button><button id="play">▶ Play</button><button id="next" class="primary">Next →</button></div>
+  <div class="hint">Arrow keys move between steps. The orange ring shows what you'd tap next.</div>
+</aside>
+<main id="main"><div class="stage" id="stage"><iframe id="fr" title="Screen"></iframe><div class="tap" id="tap"></div></div></main>
+<script>
+const FLOWS = {
+  agency: { name: "1 · Agency: from enquiry to profit", steps: [
+    ["admin/SignIn", "Sign in", "Staff sign in with email and password or Google. No authenticator app needed.", "Sign in"],
+    ["admin/SignInCode", "Email code (optional)", "Only if this person turned on two-step sign-in: a 6-digit code arrives by email. They can trust this device for 30 days.", "Verify and sign in"],
+    ["admin/Dashboard", "Dashboard", "Today at a glance: new enquiries, replies due, deposits, and each event's progress line.", "Open inbox →"],
+    ["admin/Inbox", "Inbox", "WhatsApp, Messenger and form enquiries in one place, with the 24-hour reply clock.", null],
+    ["admin/Pipeline", "Pipeline", "Every lead by stage, with its value. Drag a card to move it on.", null],
+    ["admin/LeadDetail", "Lead detail", "The full story of one enquiry: messages, answers from the form, notes and next step.", null],
+    ["admin/QuoteBuilder", "Quote builder", "Build the quote from the catalogue. Margin shows per line; low margins need an Owner or Admin to approve.", null],
+    ["admin/EventOverview", "Event workspace", "Once the deposit is paid the lead becomes an event, with tabs for agenda, tasks, guests, vendors, logistics and money.", null],
+    ["admin/EventLiveOps", "Live operations", "On the day: staff on the map, shuttle runs, check-ins and incidents as they happen.", null],
+    ["admin/EventMoney", "Event money", "Invoices, payments, vendor costs and expenses for this event, and its profit.", null],
+    ["admin/Reports", "Reports", "Profit by event and by month, ready for the owner.", null]]},
+  team: { name: "2 · Team, roles and access", steps: [
+    ["admin/Team", "Team", "The Owner or an Admin sees everyone, their roles, which events they can open, and whether they use two-step sign-in.", "Invite people"],
+    ["admin/Team", "Give someone several roles", "Tania is both Planner and Event coordinator: she can do anything either role allows, but only on her 3 assigned events.", "Save changes"],
+    ["admin/Roles", "Roles and access", "Edit what each built-in role can do, or make your own role such as Event coordinator. Owner stays locked.", "New role"],
+    ["admin/Roles", "Set each permission", "Pick None, View or Edit per area, the expense auto-approve limit, and assigned events or all events.", "Save role"],
+    ["admin/MyAccount", "My account", "Each person turns two-step sign-in by email on or off for themselves, and manages trusted devices and sessions.", "Sign out everywhere else"]]},
+  client: { name: "3 · Client and guest (portal)", steps: [
+    ["portal/PublicForm", "Enquiry form (Bangla)", "A client fills the agency's form from Facebook or WhatsApp. Bangla first, English one tap away.", null],
+    ["portal/FormOtp", "Phone check", "A one-time code confirms the phone number, which keeps spam out of the inbox.", null],
+    ["portal/FormSuccess", "Sent", "The client sees what happens next. The lead lands in the agency inbox.", null],
+    ["portal/MagicLink", "Portal sign-in", "No password: a link or code by email or WhatsApp opens the client's own page.", null],
+    ["portal/ClientHome", "Client home", "Where the wedding plan stands, what's due, and what needs their answer.", null],
+    ["portal/QuoteView", "Quote", "Read and accept the quote, or ask for changes.", null],
+    ["portal/InvoicePay", "Pay", "Pay the deposit or balance by bKash, Nagad or card.", null],
+    ["portal/Approvals", "Approvals", "Approve décor, menu and other choices with photos.", null],
+    ["portal/EventView", "Event day plan", "The agenda and who's coming, shared by the agency.", null]]},
+  tickets: { name: "4 · Ticketed event: buy, check in", steps: [
+    ["portal/TicketCheckout", "Buy a ticket", "A guest picks a ticket and pays.", null],
+    ["app/AttendeeTicket", "Ticket in the app", "The QR ticket, also available offline.", null],
+    ["app/Scanner", "Gate scan", "Staff scan tickets at the gate. Works offline and syncs later.", null],
+    ["app/ScannerRejected", "Rejected scan", "A ticket used twice is stopped, with who scanned it first and where.", null],
+    ["app/AttendeeAgenda", "Agenda", "Guests see the schedule and where to go.", null],
+    ["app/AttendeeNews", "Announcements", "Live updates from the organisers.", null]]},
+  staff: { name: "5 · Event day: staff app", steps: [
+    ["app/SignIn", "Choose mode", "One app: event staff or attendee.", null],
+    ["app/MyEvents", "My events", "Only the events this person is assigned to.", null],
+    ["app/RunSheet", "Run sheet", "What happens when, and what's theirs to do.", null],
+    ["app/Duty", "On duty", "Location is shared only while on duty.", null],
+    ["app/DriverRuns", "Driver runs", "Shuttle pickups with boarded counts.", null],
+    ["app/AddExpense", "Expense", "Snap the receipt; small amounts are approved automatically by role.", null],
+    ["app/Incident", "Incident", "Report a problem; the planner sees it on the live map.", null]]},
+  vendor: { name: "6 · Vendor booking", steps: [
+    ["admin/EventVendors", "Book vendors", "The planner books vendors for the event and sends each a link.", null],
+    ["portal/VendorBooking", "Vendor confirms (Bangla)", "The vendor opens the link, no password, and confirms the booking.", null]]},
+};
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+let flow = q.get("flow") || "agency", step = +(q.get("step") || 0), timer = null;
+if (q.has("video")) document.body.classList.add("video");
+for (const [k, f] of Object.entries(FLOWS)) $("flow").add(new Option(f.name, k));
+
+function fit() {
+  const s = FLOWS[flow].steps[step], phone = !s[0].startsWith("admin/");
+  const fr = $("fr"), st = $("stage"), m = $("main");
+  const w = phone ? 390 : 1280, h = phone ? 844 : 900;
+  fr.width = w; fr.height = h; st.className = "stage " + (phone ? "phone" : "desk");
+  const k = Math.min((m.clientWidth - 48) / w, (m.clientHeight - 48) / h, 1.2);
+  st.style.transform = `scale(${k})`; st.style.width = w + "px"; st.style.height = h + "px";
+  st.style.marginRight = (w * k - w) + "px"; st.style.marginBottom = (h * k - h) + "px";
+}
+function ring() {
+  const s = FLOWS[flow].steps[step], tap = $("tap"); tap.style.display = "none";
+  if (!s[3]) return;
+  const d = $("fr").contentDocument; if (!d) return;
+  const el = [...d.querySelectorAll("button, a, [role=switch], input[type=checkbox]")].find(e => (e.textContent || "").trim().startsWith(s[3]));
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  const r = el.getBoundingClientRect();
+  Object.assign(tap.style, { display: "block", left: r.left - 6 + "px", top: r.top - 6 + "px", width: r.width + 12 + "px", height: r.height + 12 + "px" });
+}
+function show() {
+  const f = FLOWS[flow], s = f.steps[step];
+  $("flow").value = flow;
+  $("num").textContent = `STEP ${step + 1} OF ${f.steps.length}`;
+  $("title").textContent = s[1]; $("text").textContent = s[2];
+  $("steps").innerHTML = f.steps.map((x, i) => `<li class="${i < step ? "done" : i === step ? "now" : ""}" data-i="${i}"><span class="t">${x[1]}</span></li>`).join("");
+  const src = s[0] + ".html";
+  window.__ready = false;
+  if (!$("fr").src.endsWith(src)) { $("fr").src = src; } else { ring(); window.__ready = true; }
+  fit();
+  history.replaceState(null, "", `?flow=${flow}&step=${step}${q.has("video") ? "&video" : ""}`);
+}
+$("fr").onload = () => { setTimeout(() => { ring(); window.__ready = true; }, 300); };
+$("steps").onclick = e => { const li = e.target.closest("li"); if (li) { step = +li.dataset.i; show(); } };
+$("flow").onchange = e => { flow = e.target.value; step = 0; show(); };
+const go = d => { const n = FLOWS[flow].steps.length; step = Math.max(0, Math.min(n - 1, step + d)); show(); };
+$("prev").onclick = () => go(-1); $("next").onclick = () => go(1);
+$("play").onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; return; }
+  $("play").textContent = "❚❚ Pause";
+  timer = setInterval(() => { if (step < FLOWS[flow].steps.length - 1) go(1); else { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; } }, 4000);
+};
+addEventListener("keydown", e => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+addEventListener("resize", () => { fit(); });
+window.FLOWS = FLOWS;
+show();
+</script>
+</body>
+</html>

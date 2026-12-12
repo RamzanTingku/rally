@@ -124,7 +124,8 @@ tests/
 │   ├── tenancy/      signup-trial.feature, plans-limits.feature, billing.feature, branding.feature,
 │   │                 custom-domain.feature, super-admin.feature, export-closure.feature, isolation.feature
 │   ├── auth/         sign-in.feature, google.feature, invites.feature, roles.feature, assignment.feature,
-│   │                 two-factor.feature, sessions.feature, magic-link.feature, lockout.feature
+│   │                 two-step-email.feature, role-editor.feature, multiple-roles.feature,
+│   │                 sessions.feature, magic-link.feature, lockout.feature
 │   ├── leads/        form-builder.feature, form-settings.feature, form-versions.feature, share-link.feature,
 │   │                 otp.feature, spam.feature, whatsapp-flow.feature, whatsapp-inbox.feature,
 │   │                 lead-ads.feature, messenger.feature, inbox.feature, pipeline.feature,

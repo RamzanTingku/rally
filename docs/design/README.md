@@ -45,7 +45,15 @@ All screens in the chosen blend are on the same canvas, on the *Design system*, 
 |---|---|
 | [`tokens.json`](tokens.json) | Colours, fonts, radii, spacing and rules for both themes |
 | [`screens/system/`](screens/system/) | Design tokens and components boards |
-| [`screens/admin/`](screens/admin/) | 26 admin web screens, the nine event workspace tabs included |
+| [`screens/admin/`](screens/admin/) | 30 admin web screens: the nine event workspace tabs, team, roles and access, my account and the optional email-code sign-in step |
 | [`screens/portal/`](screens/portal/) | 11 portal and public form screens (phone) |
 | [`screens/app/`](screens/app/) | 13 app screens: 9 staff, 4 attendee |
+| [`prototype/`](prototype/) · [online](https://claude.ai/artifact/Nm35shMpCc2zqjbq9rm7RQ) | Click-through prototype of six flows. Open `prototype/index.html` in a browser; arrow keys move between steps |
+| [`rally-flows-demo.mp4`](rally-flows-demo.mp4) | Demo video of the same six flows, about 2½ minutes |
 | [`directions/`](directions/) | The three directions the blend was chosen from |
+
+## Responsive rules
+Every screen is checked for sideways scrolling at 320, 360, 768 and 1024 px.
+- Admin pages reflow: the side nav moves above the content and cards stack.
+- Wide tables scroll inside their card, never the page.
+- Phone screens are fluid up to 390 px, so they fit 320–360 px Android phones.
