@@ -138,6 +138,32 @@ importers:
 
   packages/ui: {}
 
+  services/comms:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/events:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
   services/gateway:
     dependencies:
       '@rally/service-kit':
@@ -165,6 +191,123 @@ importers:
       pino:
         specifier: ^10.4.0
         version: 10.4.0
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/identity:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/leads:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/logistics:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/marketing:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/money:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/realtime:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/reports:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/sales:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  services/tenancy:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

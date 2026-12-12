@@ -1,0 +1,24 @@
+{
+  "name": "@rally/events",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rally events service: Events, agenda, tasks, documents, approvals, guests, tickets and vendors (FR-6, FR-7)",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@rally/service-kit": "workspace:*",
+    "fastify": "^5.12.9"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

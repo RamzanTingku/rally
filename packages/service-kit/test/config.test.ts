@@ -21,6 +21,13 @@ describe("config", () => {
     expect(c).toMatchObject({ port: 4000, env: "development", version: "dev", service: "rally-api", corsOrigins: [] });
   });
 
+  it("uses verified TLS to MySQL in production and local TLS elsewhere", () => {
+    const base = { DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
+    expect(loadConfig({ ...base, NODE_ENV: "production" }).databaseTls).toBe("verify");
+    expect(loadConfig(base).databaseTls).toBe("local");
+    expect(loadConfig({ ...base, DATABASE_TLS: "off" }).databaseTls).toBe("off");
+  });
+
   it("names the service from OTEL_SERVICE_NAME, then the service's own default", () => {
     const base = { DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
     expect(loadConfig(base, { service: "rally-sales" }).service).toBe("rally-sales");

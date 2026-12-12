@@ -4,7 +4,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
 import { requireContext } from "./context.js";
-import { registerErrorHandling } from "./errors.js";
+import { notFound, registerErrorHandling } from "./errors.js";
 import { registerHealthRoutes, type Check } from "./health.js";
 import { genRequestId } from "./request-id.js";
 
@@ -52,7 +52,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   await app.register(
     async (v1) => {
-      if (deps.context) requireContext(v1, deps.context);
+      if (deps.context) {
+        requireContext(v1, deps.context);
+        // Unknown /v1 paths also need the token first, so outsiders can't probe which routes exist.
+        v1.setNotFoundHandler(notFound);
+      }
       await deps.routes?.(v1);
     },
     { prefix: "/v1" },

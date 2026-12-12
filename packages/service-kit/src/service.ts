@@ -1,0 +1,122 @@
+import type { KeyObject } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import type { Logger } from "pino";
+import { ConfigError, loadConfig, type Config } from "./config.js";
+import { generateContextKeys, publicKeyFrom } from "./context.js";
+import type { Check } from "./health.js";
+import { createInfra, createRedis, redisCheck } from "./infra.js";
+import { createLogger } from "./logger.js";
+import { buildServer } from "./server.js";
+
+/** What makes one service (TDD §2.4). Bundle mode will start several of these in one process. */
+export interface ServiceDefinition {
+  /** `sales`, `money`, … Its schema is `rally_<name>` and its OTel name `rally-<name>`. */
+  name: string;
+  /** Port when neither PORT_<NAME> nor PORT is set, so every service can run side by side locally. */
+  port: number;
+  /** False for services that keep no data of their own (realtime). */
+  database: boolean;
+  routes?: (v1: FastifyInstance) => Promise<void> | void;
+}
+
+export const defineService = (def: ServiceDefinition): ServiceDefinition => def;
+
+/**
+ * Picks this service's variables out of a shared environment: PORT_SALES, DATABASE_URL_SALES and so on
+ * win over the plain names, so one local .env can describe every service. In a container only the
+ * plain names are set.
+ */
+export function serviceEnv(def: ServiceDefinition, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const N = def.name.toUpperCase();
+  return {
+    ...env,
+    PORT: env[`PORT_${N}`] ?? env.PORT ?? String(def.port),
+    DATABASE_URL: env[`DATABASE_URL_${N}`] ?? env.DATABASE_URL,
+    OTEL_SERVICE_NAME: env.OTEL_SERVICE_NAME ?? `rally-${def.name}`,
+  };
+}
+
+/**
+ * The gateway's public key. A missing key is fatal in production; elsewhere a throwaway key is used,
+ * which means every /v1 call is refused (fail closed) until CONTEXT_PUBLIC_KEY is set.
+ */
+function contextKey(config: Config, env: NodeJS.ProcessEnv, logger: Logger): KeyObject {
+  const value = env.CONTEXT_PUBLIC_KEY;
+  if (value) return publicKeyFrom(value);
+  if (config.env === "production")
+    throw new ConfigError("Invalid environment:\n  CONTEXT_PUBLIC_KEY: required in production");
+  logger.warn("CONTEXT_PUBLIC_KEY is not set; every /v1 call will be refused");
+  return generateContextKeys().publicKey;
+}
+
+export interface BuildServiceDeps {
+  config: Config;
+  logger: Logger;
+  publicKey: KeyObject;
+  healthChecks: Check[];
+  readinessChecks?: Check[];
+}
+
+/** Builds a service's server without listening, for tests and bundle mode. */
+export function buildService(def: ServiceDefinition, deps: BuildServiceDeps): Promise<FastifyInstance> {
+  return buildServer({
+    config: deps.config,
+    logger: deps.logger,
+    healthChecks: deps.healthChecks,
+    readinessChecks: deps.readinessChecks ?? [],
+    context: { publicKey: deps.publicKey, service: def.name },
+    ...(def.routes ? { routes: def.routes } : {}),
+  });
+}
+
+/** Reads the environment, connects, listens and shuts down cleanly. Each service's main.ts calls this. */
+export async function startService(def: ServiceDefinition, rawEnv: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const env = serviceEnv(def, rawEnv);
+  let config: Config;
+  try {
+    config = loadConfig(env, { service: `rally-${def.name}` });
+    if (def.database && !config.databaseUrl) {
+      throw new ConfigError(`Invalid environment:\n  DATABASE_URL_${def.name.toUpperCase()}: required for ${def.name}`);
+    }
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      console.error(e.message);
+      process.exit(1);
+    }
+    throw e;
+  }
+
+  const logger = createLogger(config);
+  let publicKey: KeyObject;
+  try {
+    publicKey = contextKey(config, env, logger);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
+
+  let checks: Check[];
+  let closeInfra: () => Promise<void>;
+  if (def.database) {
+    const infra = createInfra(config);
+    checks = infra.checks;
+    closeInfra = infra.close;
+  } else {
+    const redis = createRedis(config.redisUrl);
+    checks = [redisCheck(redis)];
+    closeInfra = async () => {
+      await redis.quit().catch(() => undefined);
+    };
+  }
+
+  const app = await buildService(def, { config, logger, publicKey, healthChecks: checks });
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, "shutting down");
+    await app.close();
+    await closeInfra();
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+  await app.listen({ host: config.host, port: config.port });
+}

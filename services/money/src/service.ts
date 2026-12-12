@@ -1,0 +1,13 @@
+import { defineService } from "@rally/service-kit";
+
+/**
+ * Payment providers, invoices, orders, payments, refunds, ledger, expenses and profit (FR-10, FR-11).
+ * Owns the MySQL schema `rally_money`, reached as user `rally_money`; no other service reads it (ADR-017).
+ */
+export const service = defineService({
+  name: "money",
+  port: 4107,
+  database: true,
+  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
+  routes: () => {},
+});

@@ -1,0 +1,13 @@
+import { defineService } from "@rally/service-kit";
+
+/**
+ * Agencies, plans, subscriptions, branding, domains, flags and the platform console API (FR-1).
+ * Owns the MySQL schema `rally_tenancy`, reached as user `rally_tenancy`; no other service reads it (ADR-017).
+ */
+export const service = defineService({
+  name: "tenancy",
+  port: 4102,
+  database: true,
+  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
+  routes: () => {},
+});
