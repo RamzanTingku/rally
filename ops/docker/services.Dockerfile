@@ -14,4 +14,4 @@ WORKDIR /repo
 COPY --from=build /repo /repo
 USER node
 # Compose sets the working directory to services/<name>.
-CMD ["node", "dist/main.js"]
+CMD ["node", "--import", "@rally/service-kit/instrument", "dist/main.js"]

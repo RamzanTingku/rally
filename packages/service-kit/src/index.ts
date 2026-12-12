@@ -56,3 +56,4 @@ export {
   type FileStorageOptions,
   type UploadTicket,
 } from "./files.js";
+export { startTelemetry, telemetryEndpoints, type Telemetry, type TelemetryBackend } from "./telemetry.js";
