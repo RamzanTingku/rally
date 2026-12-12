@@ -377,6 +377,15 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  tests/contracts:
+    dependencies:
+      '@rally/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
 packages:
 
   '@cacheable/memory@2.2.0':
