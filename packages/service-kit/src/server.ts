@@ -4,7 +4,10 @@ import swagger from "@fastify/swagger";
 import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
-import { requireContext } from "./context.js";
+import { CONTEXT_HEADER, requireContext } from "./context.js";
+import { newTraceparent, traceFields } from "./log-fields.js";
+
+const header = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 import { registerIdempotency, type IdempotencyStore } from "./idempotency.js";
 import { notFound, registerErrorHandling } from "./errors.js";
 import { registerHealthRoutes, type Check } from "./health.js";
@@ -37,7 +40,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
     genReqId: genRequestId,
-    logController: new LogController({ requestIdLogLabel: "requestId" }),
+    // One line per request, written below, instead of Fastify's two (TDD §23.3).
+    logController: new LogController({ requestIdLogLabel: "requestId", disableRequestLogging: true }),
     trustProxy: true,
     bodyLimit: 1_048_576,
   });
@@ -45,8 +49,32 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  app.addHook("onRequest", async (req) => {
+    let trace = traceFields(header(req.headers.traceparent));
+    // A request from outside with no trace starts one; it is forwarded with the call (the gateway puts it
+    // in the context token). Calls between services carry the gateway's trace in their context token.
+    if (!trace && !req.headers[CONTEXT_HEADER]) {
+      req.headers.traceparent = newTraceparent();
+      trace = traceFields(req.headers.traceparent);
+    }
+    if (trace) req.log = req.log.child(trace);
+  });
   app.addHook("onSend", async (req, reply) => {
     reply.header("x-request-id", req.id);
+  });
+  // Health checks are polled every few seconds and are not logged (TDD §23.3, "Volume").
+  app.addHook("onResponse", async (req, reply) => {
+    const route = req.routeOptions.url;
+    if (route === "/health" || route === "/ready") return;
+    req.log.info(
+      {
+        method: req.method,
+        route: route ?? "(no route)",
+        statusCode: reply.statusCode,
+        durationMs: Math.round(reply.elapsedTime),
+      },
+      "request completed",
+    );
   });
 
   // Each service's OpenAPI document comes from its zod schemas (TDD §7.1). Internal calls and health

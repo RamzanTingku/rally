@@ -16,6 +16,7 @@ export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { registerHealthRoutes, type Check, type CheckResult, type HealthOptions } from "./health.js";
 export { createInfra, createRedis, redisCheck, type Infra } from "./infra.js";
 export { createLogger, loggerOptions } from "./logger.js";
+export { contactHash, newTraceparent, sampledWarn, traceFields } from "./log-fields.js";
 export { genRequestId } from "./request-id.js";
 export { buildServer, type ServerDeps } from "./server.js";
 export {
