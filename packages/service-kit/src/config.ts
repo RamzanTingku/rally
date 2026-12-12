@@ -6,7 +6,8 @@ const EnvSchema = z.object({
   HOST: z.string().default("0.0.0.0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  DATABASE_URL: z.url({ protocol: /^mysql$/ }),
+  /** Every service with data has one (its own schema and user, ADR-017); the gateway has none. */
+  DATABASE_URL: z.url({ protocol: /^mysql$/ }).optional(),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   CORS_ORIGINS: z
     .string()
@@ -27,7 +28,7 @@ export interface Config {
   host: string;
   port: number;
   logLevel: z.infer<typeof EnvSchema>["LOG_LEVEL"];
-  databaseUrl: string;
+  databaseUrl: string | undefined;
   redisUrl: string;
   corsOrigins: string[];
   service: string;
