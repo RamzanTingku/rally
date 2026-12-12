@@ -134,7 +134,7 @@ export const epics = [
         t("Idempotency-Key middleware backed by Redis", "H", ["api"], "TDD §7.1", "Same key replays the stored response for 24 h; different body with the same key gets 409", { done: true }),
       ]),
       story("Tenant-safe data access", "As an agency owner, I want my data walled off from every other agency, so that no one else can ever see my clients or money.", [
-        t("Scoped data access layer and lint rule banning raw db imports", "U", ["api", "security"], "TDD §5.1, §5.3", "dependency-cruiser fails on a raw db import outside db/; scoped() adds tenant_id to every query"),
+        t("Scoped data access layer and lint rule banning raw db imports", "U", ["api", "security"], "TDD §5.1, §5.3", "dependency-cruiser fails on a raw db import outside db/; scoped() adds tenant_id to every query", { done: true }),
       ]),
       story("Contracts and generated clients", "As a front-end or mobile developer, I want typed clients generated from the API, so that a changed endpoint breaks the build instead of the app.", [
         t("zod → OpenAPI spec, TypeScript client and Kotlin multiplatform client generation", "H", ["api", "ci"], "ADR-013, TDD §7.1", "`pnpm openapi:generate` produces the spec and both clients"),
