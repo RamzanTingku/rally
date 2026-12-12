@@ -1,0 +1,233 @@
+import { z } from "zod";
+import { defineEvent } from "./event.js";
+
+// The events named in TDD §2.3, version 1. Fields are what every consumer needs today;
+// features add optional fields as they arrive.
+
+const id = z.string().min(1);
+const money = z.object({ amountMinor: z.number().int(), currency: z.string().length(3) });
+
+export const tenantCreated = defineEvent({
+  type: "tenant.created",
+  version: 1,
+  source: "tenancy",
+  description: "An agency signed up.",
+  data: z.object({ tenantId: id, slug: z.string(), ownerEmail: z.email(), businessType: z.string(), plan: z.string() }),
+});
+
+export const tenantPlanChanged = defineEvent({
+  type: "tenant.plan-changed",
+  version: 1,
+  source: "tenancy",
+  description: "An agency moved to another plan.",
+  data: z.object({ tenantId: id, from: z.string(), to: z.string() }),
+});
+
+export const tenantSuspended = defineEvent({
+  type: "tenant.suspended",
+  version: 1,
+  source: "tenancy",
+  description: "The platform suspended an agency.",
+  data: z.object({ tenantId: id, reason: z.string() }),
+});
+
+export const userInvited = defineEvent({
+  type: "user.invited",
+  version: 1,
+  source: "identity",
+  description: "Someone was invited to an agency's team.",
+  data: z.object({ inviteId: id, tenantId: id, roleIds: z.array(id), channel: z.enum(["email", "whatsapp"]) }),
+});
+
+export const memberRolesChanged = defineEvent({
+  type: "member.roles-changed",
+  version: 1,
+  source: "identity",
+  description: "A team member's roles changed.",
+  data: z.object({ userId: id, tenantId: id, roleIds: z.array(id) }),
+});
+
+export const sessionRevoked = defineEvent({
+  type: "session.revoked",
+  version: 1,
+  source: "identity",
+  description: "A sign-in session ended early (sign-out everywhere, reuse detected, member removed).",
+  data: z.object({ userId: id, sessionId: id, reason: z.string() }),
+});
+
+export const leadCreated = defineEvent({
+  type: "lead.created",
+  version: 1,
+  source: "leads",
+  description: "A new enquiry arrived from a form, WhatsApp or Facebook.",
+  data: z.object({
+    leadId: id,
+    channel: z.enum(["form", "whatsapp", "messenger", "lead-ad", "manual"]),
+    formId: id.optional(),
+    utm: z.record(z.string(), z.string()).optional(),
+  }),
+});
+
+export const leadConverted = defineEvent({
+  type: "lead.converted",
+  version: 1,
+  source: "leads",
+  description: "A lead became a client or a guest.",
+  data: z.object({ leadId: id, clientId: id.optional(), guestId: id.optional() }),
+});
+
+export const quoteAccepted = defineEvent({
+  type: "quote.accepted",
+  version: 1,
+  source: "sales",
+  description: "A client accepted a quote; events and money set up the event and invoices.",
+  data: z.object({ quoteId: id, version: z.number().int(), clientId: id, total: money }),
+});
+
+export const bookingCreated = defineEvent({
+  type: "booking.created",
+  version: 1,
+  source: "sales",
+  description: "A customer booked an offer from the storefront.",
+  data: z.object({
+    bookingId: id,
+    offerId: id,
+    departureId: id.optional(),
+    people: z.number().int().min(1),
+    total: money,
+    payNow: money.optional(),
+  }),
+});
+
+export const bookingLinkReset = defineEvent({
+  type: "booking.link-reset",
+  version: 1,
+  source: "sales",
+  description: "Staff reset a booking's private link; the old link stops working.",
+  data: z.object({ bookingId: id }),
+});
+
+export const eventCreated = defineEvent({
+  type: "event.created",
+  version: 1,
+  source: "events",
+  description: "An event was created (from an accepted quote, a booking or by hand).",
+  data: z.object({ eventId: id, startsAt: z.iso.datetime(), quoteId: id.optional(), bookingId: id.optional() }),
+});
+
+export const agendaUpdated = defineEvent({
+  type: "agenda.updated",
+  version: 1,
+  source: "events",
+  description: "An event's agenda changed.",
+  data: z.object({ eventId: id }),
+});
+
+export const approvalRequested = defineEvent({
+  type: "approval.requested",
+  version: 1,
+  source: "events",
+  description: "The client is asked to approve a change.",
+  data: z.object({ approvalId: id, eventId: id, kind: z.enum(["menu", "decor", "budget", "other"]) }),
+});
+
+export const ticketIssued = defineEvent({
+  type: "ticket.issued",
+  version: 1,
+  source: "events",
+  description: "A ticket was issued to a guest.",
+  data: z.object({ ticketId: id, eventId: id, ticketTypeId: id }),
+});
+
+export const checkinCreated = defineEvent({
+  type: "checkin.created",
+  version: 1,
+  source: "logistics",
+  description: "A guest was checked in at the gate.",
+  data: z.object({ checkinId: id, eventId: id, ticketId: id, at: z.iso.datetime() }),
+});
+
+export const runUpdated = defineEvent({
+  type: "run.updated",
+  version: 1,
+  source: "logistics",
+  description: "A shuttle run changed state.",
+  data: z.object({ runId: id, eventId: id, status: z.string() }),
+});
+
+export const incidentCreated = defineEvent({
+  type: "incident.created",
+  version: 1,
+  source: "logistics",
+  description: "Staff reported an incident.",
+  data: z.object({ incidentId: id, eventId: id, severity: z.enum(["low", "medium", "high"]) }),
+});
+
+export const invoiceIssued = defineEvent({
+  type: "invoice.issued",
+  version: 1,
+  source: "money",
+  description: "An invoice was issued to a client.",
+  data: z.object({
+    invoiceId: id,
+    clientId: id.optional(),
+    bookingId: id.optional(),
+    total: money,
+    dueOn: z.iso.date(),
+  }),
+});
+
+export const paymentSucceeded = defineEvent({
+  type: "payment.succeeded",
+  version: 1,
+  source: "money",
+  description: "Money arrived for an invoice or an order.",
+  data: z.object({
+    paymentId: id,
+    invoiceId: id.optional(),
+    orderId: id.optional(),
+    amount: money,
+    provider: z.enum(["stripe", "sslcommerz", "bkash", "nagad", "cash", "bank"]),
+  }),
+});
+
+export const paymentSubscriptionPaid = defineEvent({
+  type: "payment.subscription-paid",
+  version: 1,
+  source: "money",
+  description: "An agency paid for its Rally plan.",
+  data: z.object({ tenantId: id, plan: z.string(), periodEnd: z.iso.date() }),
+});
+
+export const messageDelivered = defineEvent({
+  type: "message.delivered",
+  version: 1,
+  source: "comms",
+  description: "An email, WhatsApp message or push was delivered.",
+  data: z.object({ messageId: id, channel: z.enum(["email", "whatsapp", "push", "sms"]) }),
+});
+
+export const EVENTS = [
+  tenantCreated,
+  tenantPlanChanged,
+  tenantSuspended,
+  userInvited,
+  memberRolesChanged,
+  sessionRevoked,
+  leadCreated,
+  leadConverted,
+  quoteAccepted,
+  bookingCreated,
+  bookingLinkReset,
+  eventCreated,
+  agendaUpdated,
+  approvalRequested,
+  ticketIssued,
+  checkinCreated,
+  runUpdated,
+  incidentCreated,
+  invoiceIssued,
+  paymentSucceeded,
+  paymentSubscriptionPaid,
+  messageDelivered,
+] as const;
