@@ -81,11 +81,11 @@ export const epics = [
         t("Accessibility review of colours, focus states and touch targets (WCAG 2.2 AA)", "H", ["design", "a11y"], "NFR-08, SRS §6.1", "Every text colour pair passes 4.5:1; focus style defined; targets at least 44 px"),
       ]),
     ]),
-    feature("Design system and every screen", "Tokens, components and every admin, portal and app screen in the chosen A+B blend, ready before the build.", [
+    feature("Design system and every screen", "Tokens, components and every admin, storefront, booking page, console and app screen in the chosen A+B blend, ready before the build.", [
       story("Design system ready for the build", "As a front-end or mobile developer, I want tokens and components for both themes, so that I build the agreed design instead of guessing.", [
         t("Design tokens spec: colour, type, spacing, radius, elevation, motion, light and dark", "H", ["design"], "SRS §6.1, TDD §19.1, docs/design/tokens.json, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "tokens.json in docs/design/ covers every value the screens use", { done: true }),
         t("Component specs: buttons, fields, tables, cards, status chips, toasts, empty and error states", "H", ["design"], "SRS §6.1, NFR-08, docs/design/screens/system/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Each component has states, sizes and Bangla and English examples"),
-        t("Agency branding rules: how an agency's colours and logo apply to portal, forms and PDFs", "M", ["design", "portal"], "FR-1.6, FR-1.7, TDD §16", "Rules keep contrast AA for any brand colour; examples for three agencies"),
+        t("Agency branding rules: how an agency's colours and logo apply to the storefront, booking page, forms and PDFs", "M", ["design", "portal"], "FR-1.6, FR-1.7, TDD §16", "Rules keep contrast AA for any brand colour; examples for three agencies", { formerly: "Agency branding rules: how an agency's colours and logo apply to portal, forms and PDFs" }),
       ]),
       story("Every screen designed before the build", "As the owner, I want every admin, portal and app screen designed in the chosen look first, so that the build follows one finished design.", [
         t("Admin screens: sign in, dashboard, inbox, pipeline, lead detail", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Five screens on the Admin web page of the design canvas", { done: true }),
@@ -93,9 +93,13 @@ export const epics = [
         t("Responsive check: every screen fits from 320 px phones to desktop", "H", ["design"], "SRS §6.1, NFR-08", "No sideways scrolling at 320, 360, 768 and 1024 px; phone frames shrink to fit", { done: true }),
         t("Admin screens: forms builder, clients, catalogue, quote builder", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four screens on the Admin web page of the design canvas", { done: true }),
         t("Admin screens: events calendar and the nine event workspace tabs", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Ten screens on the Admin web page of the design canvas", { done: true }),
-        t("Admin screens: vendors, finance, marketing, messages, reports, settings, super-admin", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Seven screens on the Admin web page of the design canvas", { done: true }),
-        t("Portal screens: public form, phone check, form success and ticket checkout", "H", ["design", "portal"], "SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four phone screens on the Portal and forms page of the design canvas", { done: true }),
-        t("Portal screens: magic link, client home, quote, invoice and pay, approvals, event view, vendor booking", "H", ["design", "portal"], "SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Seven phone screens on the Portal and forms page of the design canvas", { done: true }),
+        t("Admin screens: vendors, finance, marketing, messages, reports, settings", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Six screens on the Admin web page; the platform console has its own page", { done: true, formerly: "Admin screens: vendors, finance, marketing, messages, reports, settings, super-admin" }),
+        t("Form screens: public form, form success and ticket checkout", "H", ["design", "portal"], "SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Three phone screens; the form asks no code", { done: true, formerly: "Portal screens: public form, phone check, form success and ticket checkout" }),
+        t("Booking page screens: one page from a shared link with progress, quote, payments, approvals and plan; pay; vendor booking", "H", ["design", "portal"], "FR-2.8, FR-5.1–5.6, SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "BookingPage, BookingPageMore, Pay and VendorBooking on the canvas; no sign-in or code anywhere", { done: true, formerly: "Portal screens: magic link, client home, quote, invoice and pay, approvals, event view, vendor booking" }),
+        t("Storefront screens: tour agency home, tour with gallery and itinerary, wedding and conference offers, short booking form", "H", ["design", "portal"], "FR-15, BR-40, BR-41, SRS §5.2, docs/design/screens/portal/, docs/design/screens/storefront/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Phone and desktop storefront screens on the canvas; each event type has its own layout", { done: true }),
+        t("Admin screens: storefront offers and offer editor with event-type picker, gallery, sections and departures", "H", ["design", "admin"], "FR-15.1–15.4, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Storefront and OfferEditor on the Admin web page", { done: true }),
+        t("Platform console screens: sign in, overview with service health, agencies, agency detail, plans, billing, flags, services, audit log", "H", ["design", "admin"], "FR-1.8, FR-1.10–1.14, SRS §5.4, docs/design/screens/console/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Nine screens on the Platform console page; red bar marks the console", { done: true }),
+        t("App screens, client mode: choose mode, my booking, explore and book", "M", ["design", "mobile"], "FR-5.8, SRS §5.3, docs/design/screens/app/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "SignIn with Staff, Client and Attendee plus ClientBooking and ClientExplore", { done: true }),
         t("App screens, staff mode: sign in, my events, run sheet, scanner, rejected scan, duty, driver runs, expense, incident", "H", ["design", "mobile"], "SRS §5.3, TDD §18, docs/design/screens/app/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Nine phone screens on the Mobile app page of the design canvas", { done: true }),
         t("App screens, attendee mode: ticket, agenda, directions, announcements", "M", ["design", "mobile"], "SRS §5.3, TDD §18, docs/design/screens/app/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four phone screens on the Mobile app page of the design canvas", { done: true }),
         t("Screen variants: admin at tablet width, every portal screen in Bangla and English, app in dark sunlight-safe mode", "M", ["design"], "SRS §6.1, NFR-10", "Each screen has its tablet or language variant on the canvas"),
@@ -107,8 +111,20 @@ export const epics = [
   epic(1, "p1-foundation", "Scaffold, CI/CD and test harness", "2027-01-17", "A monorepo, API platform, app shells, CI/CD, test harness and observability in place before any feature.", [
     feature("Monorepo and local stack", "pnpm + Turborepo workspace and Docker Compose services.", [
       story("One-command local stack", "As a developer, I want the whole stack to start with one command, so that anyone can run Rally locally in minutes.", [
-        t("Scaffold pnpm + Turborepo monorepo (api, worker, admin, portal, shared, api-client, ui)", "U", ["infra"], "TDD §4", "`pnpm install && pnpm build` works; folder layout matches TDD §4"),
+        t("Scaffold pnpm + Turborepo monorepo (api, worker, admin, portal, shared, api-client, ui)", "U", ["infra"], "TDD §4", "`pnpm install && pnpm build` works; folder layout matches TDD §4", { done: true }),
         t("docker-compose: MySQL 8, Redis 7, MinIO, Mailpit, stripe-mock, WireMock", "H", ["infra"], "TDD §22.2, TEST-PLAN §3", "`docker compose up --wait` brings every service up healthy"),
+      ]),
+    ]),
+    feature("Microservices platform", "Gateway, service kit, contracts, event bus with outbox, bundle mode and contract tests.", [
+      story("Split the API into services", "As a developer, I want each part of Rally to run as its own service with its own data, so that one failing part never takes down bookings or payments.", [
+        t("Move apps/api/src/core into packages/service-kit (config, logs, errors, health, server factory)", "U", ["api", "infra"], "ADR-015, TDD §2.4, §4", "apps/api builds on service-kit with no behaviour change; all tests pass"),
+        t("Turn apps/api into services/gateway: routing, auth check, rate limits, signed context token", "U", ["api", "security"], "ADR-016, TDD §2.3, §17.1", "Gateway forwards x-rally-context (EdDSA, 60 s); services refuse calls without it"),
+        t("Scaffold the services: identity, tenancy, leads, sales, events, logistics, money, comms, marketing, reports, realtime", "U", ["api", "infra"], "TDD §2.3, §4", "Each service starts, answers /health and /ready, and owns its own MySQL schema and user"),
+        t("packages/contracts: shared zod schemas for HTTP calls and bus events, with versions", "H", ["api"], "ADR-017, TDD §2.3", "A breaking change to an event fails the build"),
+        t("Event bus on Redis Streams with a transactional outbox and idempotent consumers", "U", ["api", "jobs"], "ADR-018, TDD §2.3, §9", "Event written with the data commits once; a replayed event is skipped via processed_event"),
+        t("Bundle mode: run every service in one process for the free tier", "H", ["api", "infra"], "ADR-019, TDD §2.5, §22.3", "BUNDLE_SERVICES=all serves the same routes as separate services"),
+        t("Compose services profile: each service in its own container locally", "M", ["infra"], "TDD §2.5", "`docker compose --profile services up --wait` brings all services up healthy"),
+        t("Contract tests between services in tests/contracts, run in CI", "H", ["testing", "ci"], "TEST-PLAN §2.3, NFR-17", "A consumer test fails when a provider changes a field it uses"),
       ]),
     ]),
     feature("API platform", "Fastify, Drizzle, tenancy guard, contracts, jobs, sockets and files.", [
@@ -173,7 +189,7 @@ export const epics = [
     ]),
   ]),
   epic(2, "p2-tenancy", "Tenancy, auth and subscriptions", "2027-01-31", "Agencies can sign up, invite their team, pay for a plan and trust that their data is theirs alone.", [
-    feature("Agency accounts and sign-in", "Sign-up, trial, passwords, tokens, Google, optional email code step and magic links.", [
+    feature("Agency accounts and sign-in", "Sign-up, trial, passwords, tokens, Google, optional email code step and private booking links.", [
       story("Agency sign-up and trial", "As an agency owner, I want to sign up and start a free trial on my own, so that I can try Rally without a sales call.", [
         t("Agency sign-up with 14-day Pro trial", "H", ["api", "admin"], "FR-1.1", "Unique slug; trial end shown; welcome email; optional sample data"),
         t("Admin screens: sign in, sign up, onboarding checklist, team and billing settings", "M", ["admin"], "SRS §5.1", "Screens match the screen inventory"),
@@ -186,8 +202,8 @@ export const epics = [
         t("My account: profile, language, two-step on or off, trusted devices, sessions", "M", ["admin", "auth"], "FR-2.6, FR-2.7, SRS §5.1", "Matches docs/design/screens/admin/MyAccount.dc.html"),
         t("Sign-in rate limits and lockout", "H", ["api", "security"], "FR-2.9", "10 failures in 15 min → 429 for 15 min; owner emailed"),
       ]),
-      story("Client and vendor access without passwords", "As a client or vendor, I want to open my page from a link or a code, so that I don't need yet another password.", [
-        t("Magic links and one-time codes for clients and vendors", "H", ["api", "portal", "auth"], "FR-2.8", "Client sees only their own records; codes expire in 10 min"),
+      story("Client and vendor access without passwords", "As a client or vendor, I want to open my page straight from a link, so that I never need a password or a code.", [
+        t("Private booking and vendor links: 128-bit token, hash stored, reset by the agency, expire 90 days after the event", "H", ["api", "portal", "auth", "security"], "FR-2.8, TDD §17.1", "Link opens with no sign-in or code; reset kills the old link; noindex and no-referrer; 20 bad tokens a minute from one IP are blocked", { formerly: "Magic links and one-time codes for clients and vendors" }),
       ]),
     ]),
     feature("Team and permissions", "Invites, several roles per person, editable and custom roles, and event-level assignment.", [
@@ -216,9 +232,14 @@ export const epics = [
         t("Custom domains through the Vercel domains API", "M", ["api", "portal", "infra"], "FR-1.7, TDD §16", "Pending → Verified → Active with HTTPS"),
       ]),
     ]),
-    feature("Platform administration and data", "Super-admin console, secrets, export, deletion and audit log.", [
-      story("Super-admin console", "As the platform owner, I want to see and manage every agency, so that I can support them and stop abuse.", [
-        t("Super-admin console: agencies, usage, plans, suspend, flags, support access", "H", ["admin"], "FR-1.8", "Every action is in the audit log and visible to the agency owner"),
+    feature("Platform administration and data", "Platform console for the Rally team, secrets, export, deletion and audit log.", [
+      story("Platform console for the Rally team", "As a Rally team member, I want our own console to see and manage every agency, so that we can support them, bill them and stop abuse.", [
+        t("Platform console app (apps/console) on its own domain with platform roles: owner, support, finance ops", "H", ["admin", "security"], "FR-1.8, FR-1.10, SRS §5.4", "Email code always required; 8-hour sessions; agency accounts can't sign in", { formerly: "Super-admin console: agencies, usage, plans, suspend, flags, support access" }),
+        t("Console: agencies list and agency detail with usage, suspend, extend trial and support access with a reason", "H", ["admin", "api"], "FR-1.8, SRS §5.4", "Every action is in the audit log and visible to the agency owner; support access is read-only and time-limited"),
+        t("Console overview: revenue, trials to watch, signups and service health", "M", ["admin", "monitoring"], "FR-1.11", "Health of each service comes from its /ready and metrics"),
+        t("Console plans and prices editor", "M", ["admin", "api"], "FR-1.12", "Changing a limit applies to new and renewing subscriptions without a deploy"),
+        t("Console billing: failed payments, retries, credits and annual invoices", "M", ["admin", "payments"], "FR-1.13", "Credit and retry are audited"),
+        t("Console feature flags and scheduled announcements", "M", ["admin", "api"], "FR-1.14", "Banner shows only in its time window to the chosen agencies"),
       ]),
       story("Own and protect agency data", "As an agency owner, I want my secrets encrypted, my actions audited and my data exportable, so that I stay in control of my business data.", [
         t("Envelope encryption for per-agency secrets with key versions", "U", ["api", "security"], "TDD §17.3", "Secrets unreadable in the DB; key rotation re-encrypts records"),
@@ -242,13 +263,13 @@ export const epics = [
         t("Form versioning", "H", ["api"], "FR-3.3", "Old submissions keep their original questions"),
       ]),
     ]),
-    feature("Public forms and share links", "Fast pages for in-app browsers, OTP, spam protection and the submission pipeline.", [
+    feature("Public forms and share links", "Fast pages for in-app browsers, no codes, spam protection and the submission pipeline.", [
       story("Fast forms that open from WhatsApp and Facebook", "As a client on a phone, I want the form to open instantly inside WhatsApp or Facebook, so that I finish it before I lose interest.", [
         t("Public form pages: fast server rendering, link preview image, QR, Share on WhatsApp, prefill, UTM", "U", ["portal"], "FR-3.4", "LCP ≤ 2.5 s on slow 4G in the WhatsApp viewport; JS ≤ 70 KB"),
         t("Lighthouse CI budgets for form pages", "M", ["testing", "portal"], "NFR-02, TEST-PLAN §10", "CI fails when a form page breaks the budget"),
       ]),
       story("Trusted submissions", "As a planner, I want real phone numbers and no spam, so that my team only follows up genuine enquiries.", [
-        t("Phone OTP (WhatsApp first, SMS fallback)", "M", ["api", "portal"], "FR-3.5", "5 wrong tries lock the phone for 15 min"),
+        t("Phone number check without a code: format, country and duplicate check", "M", ["api", "portal"], "FR-3.4, FR-3.6", "Form never asks for a one-time code; bad numbers get a clear message", { formerly: "Phone OTP (WhatsApp first, SMS fallback)" }),
         t("Spam protection: Turnstile, honeypot, rate limits", "H", ["api", "portal", "security"], "FR-3.6", "Floods blocked; normal users never challenged"),
       ]),
       story("Every submission becomes a lead", "As a planner, I want each submission turned into a lead with consent recorded, so that nothing is copied by hand.", [
@@ -317,7 +338,7 @@ export const epics = [
       ]),
     ]),
   ]),
-  epic(5, "p5-sales", "Clients, quotes, portal, invoices and payments", "2027-03-21", "Quote, get the client's approval in the portal, invoice and collect money straight into the agency's account.", [
+  epic(5, "p5-sales", "Clients, quotes, storefront and invoices", "2027-03-21", "Customers browse and book from the agency's storefront, clients follow everything on one booking page, and money goes straight into the agency's account.", [
     feature("Clients and quotes", "Clients, catalogue, quote builder, PDFs and conversion to events.", [
       story("Client records and catalogue", "As a planner, I want clients and a priced catalogue in one place, so that quotes take minutes, not hours.", [
         t("Clients module", "H", ["api", "admin"], "FR-4.1", "Client page shows lifetime revenue and history"),
@@ -335,14 +356,30 @@ export const epics = [
         t("On acceptance: create event, invoices from schedule, budget from costs", "H", ["api"], "FR-4.7, TDD §10.1", "All created within 5 s; deposit link sent"),
       ]),
     ]),
-    feature("Client portal", "Magic-link portal for quotes, approvals, documents and messages.", [
-      story("Client portal home and quote approval", "As a client, I want to see, compare and accept quotes online, so that I can decide without meetings.", [
-        t("Portal: magic-link session and client home", "H", ["portal"], "FR-5.1", "Shows only this client's data; LCP ≤ 2.5 s"),
-        t("Portal quote view: accept, request changes, compare versions", "H", ["portal", "api"], "FR-4.6, FR-5.2", "Accepted quote is locked; change request creates a new version"),
+    feature("Client booking page", "One page per booking from a shared link: progress, quote, payments, approvals, plan and WhatsApp.", [
+      story("One booking page, no sign-in", "As a client, I want everything about my booking on one page I open from a link, so that booking never feels hard.", [
+        t("Booking page: progress, what needs me now and the quote, opened from the private link", "H", ["portal"], "FR-5.1, FR-2.8", "Shows only this booking; no sign-in or code; LCP ≤ 2.5 s on slow 4G", { formerly: "Portal: magic-link session and client home" }),
+        t("Booking page quote: accept or ask for changes, see every line", "H", ["portal", "api"], "FR-4.6, FR-5.2", "Accepted quote is locked; a change request creates a new version", { formerly: "Portal quote view: accept, request changes, compare versions" }),
+        t("sales.booking_view read model fed by events from money, events and comms", "H", ["api"], "TDD §6.4b, ADR-018", "Booking page loads from one query; it updates within 5 s of a payment"),
       ]),
-      story("Client approvals, documents and messages", "As a client, I want to approve changes, see documents and message the agency in one place, so that nothing gets lost in chats.", [
-        t("Portal approvals for menu, décor and budget changes", "M", ["portal", "api"], "FR-5.4", "Approved budget change updates the event"),
-        t("Portal event view, shared documents and messages", "M", ["portal"], "FR-5.5, FR-5.6", "New message notifies the other side within 1 min"),
+      story("Approve, pay and talk from the page", "As a client, I want to approve changes, pay and reach my planner from the same page, so that nothing gets lost in chats.", [
+        t("Booking page approvals for menu, décor and budget changes", "M", ["portal", "api"], "FR-5.4", "Approved budget change updates the event", { formerly: "Portal approvals for menu, décor and budget changes" }),
+        t("Booking page plan, shared documents, and WhatsApp and Call buttons", "M", ["portal"], "FR-5.5, FR-5.6", "Buttons open WhatsApp or the dialler with the planner's number", { formerly: "Portal event view, shared documents and messages" }),
+      ]),
+    ]),
+    feature("Agency storefront", "Each agency's public site where customers browse offers by event type, see the gallery and book.", [
+      story("Offers that fit the business", "As an agency owner, I want offers laid out for my kind of business, so that a tour looks like a tour and a wedding package looks like a wedding.", [
+        t("Business type at sign-up and offer types: tour, wedding, conference, concert or show, custom", "H", ["api", "admin"], "FR-15.1, BR-41", "Each type comes with its own default sections"),
+        t("Offer editor: type picker, gallery up to 40 photos and video links, sections, booking rules", "H", ["admin", "api"], "FR-15.2, FR-15.3", "Matches docs/design/screens/admin/OfferEditor.dc.html; images resized and stored in R2"),
+        t("Tour departures with seats, prices and sold-out dates", "H", ["api", "admin"], "FR-15.4", "Seats never go below zero"),
+        t("Storefront offers list in the admin with visits and bookings", "M", ["admin"], "FR-15.9", "Matches docs/design/screens/admin/Storefront.dc.html"),
+      ]),
+      story("Browse and book without an account", "As a customer, I want to browse offers with photos and every detail, then book in one short form, so that booking takes a minute.", [
+        t("Storefront home: offers by place, date and type, agency branding, Bangla and English", "H", ["portal"], "FR-15.5, FR-1.6", "LCP ≤ 2.5 s on slow 4G; works on the agency's own domain"),
+        t("Offer pages laid out by type: gallery, day by day, route, packages, agenda, tickets", "H", ["portal"], "FR-15.6", "Tour, wedding and conference pages match the storefront designs"),
+        t("Short booking form with a 15-minute seat hold, pay a deposit or pay later", "U", ["portal", "api", "payments"], "FR-15.7, TDD §6.4b", "Two customers never get the last seat; the booking link is sent on WhatsApp"),
+        t("Storefront SEO and link previews: Open Graph image from the cover photo, sitemap", "M", ["portal"], "FR-15.8", "Shared link shows the cover photo in WhatsApp and Facebook"),
+        t("Feature tests: storefront browse and book, booking page", "H", ["testing"], "AT-15, AT-16, TEST-PLAN §6", "storefront/ and booking/ features pass in CI"),
       ]),
     ]),
     feature("Invoices and payments", "Money maths, gateways, invoices, refunds, ledger and reconciliation.", [
@@ -568,7 +605,7 @@ export const epics = [
   epic(11, "p11-mobile", "KMP mobile app", "2027-05-30", "One Kotlin Multiplatform app for field staff and attendees that keeps working without signal.", [
     feature("App foundation", "Sign-in, offline sync, push and language.", [
       story("Sign in on the phone", "As staff or an attendee, I want to sign in the way that suits me, so that I get to my work or my tickets quickly.", [
-        t("App sign-in: staff (email, Google) and attendee (magic link, ticket code), secure storage", "H", ["mobile", "auth"], "FR-2.1, FR-2.8, FR-6.9", "Tokens in Keystore and Keychain"),
+        t("App: choose mode; staff sign in with email or Google; client and attendee open from a link or code", "H", ["mobile", "auth"], "FR-2.1, FR-2.8, FR-5.8, FR-6.9", "Clients and attendees never need a password; tokens in Keystore and Keychain", { formerly: "App sign-in: staff (email, Google) and attendee (magic link, ticket code), secure storage" }),
       ]),
       story("Works without signal", "As field staff, I want my actions saved and synced later, so that a weak signal never loses work.", [
         t("Offline outbox and sync engine (WorkManager, BGTaskScheduler)", "U", ["mobile"], "TDD §18.3, NFR-11", "Queued actions sync once, in order"),
@@ -592,6 +629,12 @@ export const epics = [
       story("Log expenses and incidents in the field", "As field staff, I want to log expenses and incidents with a photo, so that nothing is forgotten after the event.", [
         t("Add expense with camera, offline", "H", ["mobile"], "FR-11.1", "Syncs exactly once"),
         t("Incident reporting with photo", "M", ["mobile"], "FR-9.7", "High severity pushes to Admins"),
+      ]),
+    ]),
+    feature("Client mode", "The client's booking in the app, opened from the booking link or QR.", [
+      story("My booking in the app", "As a client, I want my booking in the app with reminders, so that I never miss a payment or approval.", [
+        t("Client mode: open from App Links / Universal Links or the booking QR, no sign-in", "H", ["mobile"], "FR-5.8", "Booking link opens the app when installed, the web page when not"),
+        t("Client mode screens: my booking, pay, updates and explore the agency's offers", "M", ["mobile"], "FR-5.8, FR-15", "Matches ClientBooking and ClientExplore designs; reminders 3 days before each payment"),
       ]),
     ]),
     feature("Attendee mode", "Tickets, agenda, directions and in-app purchase.", [
