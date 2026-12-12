@@ -1,9 +1,20 @@
 // Shared building blocks for every Rally service (ADR-015, TDD §2.4): config, logs,
 // problem+json errors, request ids, health checks, connections and the server factory.
 export { ConfigError, loadConfig, parseEnv, type Config } from "./config.js";
+export {
+  CONTEXT_HEADER,
+  CONTEXT_TTL_SECONDS,
+  generateContextKeys,
+  privateKeyFrom,
+  publicKeyFrom,
+  requireContext,
+  signContext,
+  verifyContext,
+  type RallyContext,
+} from "./context.js";
 export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { registerHealthRoutes, type Check, type CheckResult, type HealthOptions } from "./health.js";
-export { createInfra, type Infra } from "./infra.js";
+export { createInfra, createRedis, redisCheck, type Infra } from "./infra.js";
 export { createLogger, loggerOptions } from "./logger.js";
 export { genRequestId } from "./request-id.js";
 export { buildServer, type ServerDeps } from "./server.js";

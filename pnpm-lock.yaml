@@ -61,34 +61,6 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  apps/api:
-    dependencies:
-      '@rally/service-kit':
-        specifier: workspace:*
-        version: link:../../packages/service-kit
-      fastify:
-        specifier: ^5.12.9
-        version: 5.12.9
-    devDependencies:
-      '@fastify/swagger':
-        specifier: ^9.10.0
-        version: 9.10.0
-      fastify-type-provider-zod:
-        specifier: ^7.0.0
-        version: 7.0.0(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
-      openapi-types:
-        specifier: ^12.1.3
-        version: 12.1.3
-      pino:
-        specifier: ^10.4.0
-        version: 10.4.0
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
   apps/portal:
     dependencies:
       '@rally/ui':
@@ -165,6 +137,37 @@ importers:
   packages/telemetry: {}
 
   packages/ui: {}
+
+  services/gateway:
+    dependencies:
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@fastify/swagger':
+        specifier: ^9.10.0
+        version: 9.10.0
+      fastify-type-provider-zod:
+        specifier: ^7.0.0
+        version: 7.0.0(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
+      openapi-types:
+        specifier: ^12.1.3
+        version: 12.1.3
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
 packages:
 

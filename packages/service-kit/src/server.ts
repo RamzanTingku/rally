@@ -1,7 +1,9 @@
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import type { Logger } from "pino";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
+import { requireContext } from "./context.js";
 import { registerErrorHandling } from "./errors.js";
 import { registerHealthRoutes, type Check } from "./health.js";
 import { genRequestId } from "./request-id.js";
@@ -13,6 +15,11 @@ export interface ServerDeps {
   readinessChecks?: Check[];
   /** The service's own routes, registered under /v1 (TDD §7.1). */
   routes?: (v1: FastifyInstance) => Promise<void> | void;
+  /**
+   * Services behind the gateway pass the gateway's public key: every /v1 route then refuses calls
+   * without a valid x-rally-context token for this service. The gateway itself leaves this out.
+   */
+  context?: { publicKey: KeyObject; service: string };
 }
 
 /**
@@ -45,6 +52,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   await app.register(
     async (v1) => {
+      if (deps.context) requireContext(v1, deps.context);
       await deps.routes?.(v1);
     },
     { prefix: "/v1" },

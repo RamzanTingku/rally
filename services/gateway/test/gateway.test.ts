@@ -1,0 +1,149 @@
+import type { AddressInfo } from "node:net";
+import { pino } from "pino";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CONTEXT_HEADER, buildServer, loadConfig, signContext, type RallyContext } from "@rally/service-kit";
+import { makeApp, testKeys } from "./helpers/app.js";
+
+/** A stand-in sales service that requires the gateway's context token and echoes what it got. */
+let sales: FastifyInstance;
+let salesUrl: string;
+const seen: { ctx?: RallyContext; headers: Record<string, unknown>; body?: unknown; url?: string }[] = [];
+
+beforeAll(async () => {
+  sales = await buildServer({
+    config: loadConfig({ REDIS_URL: "redis://localhost:6379" }, { service: "rally-sales" }),
+    logger: pino({ level: "silent" }),
+    healthChecks: [],
+    context: { publicKey: testKeys.publicKey, service: "sales" },
+    routes: (v1) => {
+      const echo = async (req: {
+        rallyContext?: RallyContext;
+        headers: Record<string, unknown>;
+        body?: unknown;
+        url: string;
+      }) => {
+        seen.push({ ctx: req.rallyContext, headers: req.headers, body: req.body, url: req.url });
+        return { ok: true, tenant: req.rallyContext?.tenantId ?? null };
+      };
+      v1.get("/public/offers/:slug", (req) => echo(req));
+      v1.post("/public/offers/:id/bookings", async (req, reply) => {
+        await echo(req);
+        return reply.status(201).header("set-cookie", ["a=1", "b=2"]).send({ booked: true });
+      });
+      v1.get("/quotes", (req) => echo(req));
+    },
+  });
+  await sales.listen({ host: "127.0.0.1", port: 0 });
+  salesUrl = `http://127.0.0.1:${(sales.server.address() as AddressInfo).port}`;
+});
+afterAll(() => sales.close());
+
+const gateway = (opts: Parameters<typeof makeApp>[0] = {}) =>
+  makeApp({ ...opts, settings: { services: { sales: salesUrl }, ...opts.settings } }).then((t) => t.app);
+
+describe("gateway", () => {
+  it("forwards a public storefront call with a context token, keeping the query and dropping the caller's own token", async () => {
+    const app = await gateway();
+    const res = await app.inject({
+      method: "GET",
+      url: "/v1/public/offers/sreemangal?lang=bn",
+      headers: { [CONTEXT_HEADER]: "forged", authorization: "Bearer stolen", "x-request-id": "req_from_client_123" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true, tenant: null });
+    const last = seen.at(-1)!;
+    expect(last.url).toBe("/v1/public/offers/sreemangal?lang=bn");
+    expect(last.ctx).toMatchObject({ requestId: "req_from_client_123", permissions: [] });
+    expect(last.headers.authorization).toBeUndefined();
+    expect(res.headers["x-request-id"]).toBe("req_from_client_123");
+    expect(res.headers["ratelimit-limit"]).toBe("60");
+    await app.close();
+  });
+
+  it("passes bodies, status codes and every cookie through", async () => {
+    const app = await gateway();
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/public/offers/o_1/bookings",
+      payload: { people: 2, name: "Tanvir" },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({ booked: true });
+    expect(seen.at(-1)!.body).toEqual({ people: 2, name: "Tanvir" });
+    expect(res.headers["set-cookie"]).toEqual(["a=1", "b=2"]);
+    await app.close();
+  });
+
+  it("refuses signed-in routes without a token, and while sign-in isn't built yet", async () => {
+    const app = await gateway();
+    const none = await app.inject({ method: "GET", url: "/v1/quotes" });
+    expect(none.statusCode).toBe(401);
+    expect(none.headers["content-type"]).toContain("application/problem+json");
+    const any = await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: "Bearer x" } });
+    expect(any.json()).toMatchObject({ status: 401, detail: "Sign-in is not available yet" });
+    await app.close();
+  });
+
+  it("tells the service who the user is once the token checks out", async () => {
+    const app = await gateway({
+      gateway: {
+        verifyAccessToken: async (t) => {
+          if (t !== "good") throw new Error("bad");
+          return { userId: "u_1", tenantId: "t_alpha", permissions: ["quotes.read"] };
+        },
+      },
+    });
+    const res = await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: "Bearer good" } });
+    expect(res.json()).toEqual({ ok: true, tenant: "t_alpha" });
+    expect(seen.at(-1)!.ctx).toMatchObject({ userId: "u_1", tenantId: "t_alpha", permissions: ["quotes.read"] });
+    await app.close();
+  });
+
+  it("services refuse calls that skip the gateway or carry another service's token", async () => {
+    const direct = await fetch(`${salesUrl}/v1/quotes`);
+    expect(direct.status).toBe(401);
+    const wrong = await fetch(`${salesUrl}/v1/quotes`, {
+      headers: { [CONTEXT_HEADER]: signContext({ requestId: "r", permissions: [] }, testKeys.privateKey, "money") },
+    });
+    expect(wrong.status).toBe(401);
+  });
+
+  it("limits public calls per IP and says when to retry", async () => {
+    const app = await gateway({
+      settings: {
+        limits: {
+          public: { max: 2, windowMs: 60_000 },
+          user: { max: 9, windowMs: 60_000 },
+          tenant: { max: 9, windowMs: 60_000 },
+        },
+      },
+    });
+    const call = () => app.inject({ method: "GET", url: "/v1/public/offers/x" });
+    expect((await call()).headers["ratelimit-remaining"]).toBe("1");
+    expect((await call()).statusCode).toBe(200);
+    const blocked = await call();
+    expect(blocked.statusCode).toBe(429);
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+    expect(blocked.json()).toMatchObject({ type: expect.stringContaining("rate-limited") });
+    await app.close();
+  });
+
+  it("lets requests through when the rate limit store fails", async () => {
+    const app = await gateway({ gateway: { rateLimitStore: { hit: () => Promise.reject(new Error("redis down")) } } });
+    expect((await app.inject({ method: "GET", url: "/v1/public/offers/x" })).statusCode).toBe(200);
+    await app.close();
+  });
+
+  it("answers clearly for unknown routes, services not deployed and services that are down", async () => {
+    const app = await gateway({ settings: { services: { sales: "http://127.0.0.1:1" } } });
+    expect((await app.inject({ method: "GET", url: "/v1/nope" })).statusCode).toBe(404);
+    const missing = await app.inject({ method: "GET", url: "/v1/public/forms/alpha/x" });
+    expect(missing.statusCode).toBe(503);
+    expect(missing.json()).toMatchObject({ detail: "The leads service is not running here" });
+    const down = await app.inject({ method: "GET", url: "/v1/public/offers/x" });
+    expect(down.statusCode).toBe(502);
+    expect(down.json()).toMatchObject({ detail: "The sales service is not reachable" });
+    await app.close();
+  });
+});
