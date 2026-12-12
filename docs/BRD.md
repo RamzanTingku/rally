@@ -200,7 +200,7 @@ flowchart LR
   - plans and limits
   - branding and custom domain
   - super-admin console
-- **Team:** roles, invites, two-factor sign-in for owners, access to assigned events only.
+- **Team:** built-in and custom roles managed by the Owner or an Admin, more than one role per person, invites, optional two-step sign-in by email code, access to assigned events only.
 - **Leads:**
   - form builder
   - share links made for the WhatsApp and Facebook in-app browsers

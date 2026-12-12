@@ -76,7 +76,7 @@ export const epics = [
     ]),
     feature("Validate the chosen direction", "A clickable prototype tested with agency staff and guests, and checked for accessibility.", [
       story("Direction tested with real users", "As the product team, we want the chosen direction tried by real agency staff and guests, so that we fix confusing screens before building them.", [
-        t("Clickable prototype: enquiry form → inbox → quote → portal accept → gate check-in", "H", ["design"], "SRS §5.1–5.3, TDD §10.1", "Prototype plays end to end on the design canvas, on desktop and phone"),
+        t("Clickable prototype: enquiry form → inbox → quote → portal accept → gate check-in", "H", ["design"], "SRS §5.1–5.3, TDD §10.1, docs/design/prototype/, docs/design/rally-flows-demo.mp4", "Prototype plays end to end on desktop and phone: six flows with a demo video", { done: true }),
         t("Usability test with 5 agency staff and 5 guests on their own phones", "H", ["design", "research"], "BRD §11.1, SRS §2.3", "Findings written up; the top five issues fixed in the prototype"),
         t("Accessibility review of colours, focus states and touch targets (WCAG 2.2 AA)", "H", ["design", "a11y"], "NFR-08, SRS §6.1", "Every text colour pair passes 4.5:1; focus style defined; targets at least 44 px"),
       ]),
@@ -89,6 +89,8 @@ export const epics = [
       ]),
       story("Every screen designed before the build", "As the owner, I want every admin, portal and app screen designed in the chosen look first, so that the build follows one finished design.", [
         t("Admin screens: sign in, dashboard, inbox, pipeline, lead detail", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Five screens on the Admin web page of the design canvas", { done: true }),
+        t("Admin screens: email code sign-in step, team, roles and access, my account", "H", ["design", "admin"], "FR-2.6, FR-2.10, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four screens on the Admin web page; sign in has no authenticator step", { done: true }),
+        t("Responsive check: every screen fits from 320 px phones to desktop", "H", ["design"], "SRS §6.1, NFR-08", "No sideways scrolling at 320, 360, 768 and 1024 px; phone frames shrink to fit", { done: true }),
         t("Admin screens: forms builder, clients, catalogue, quote builder", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four screens on the Admin web page of the design canvas", { done: true }),
         t("Admin screens: events calendar and the nine event workspace tabs", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Ten screens on the Admin web page of the design canvas", { done: true }),
         t("Admin screens: vendors, finance, marketing, messages, reports, settings, super-admin", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Seven screens on the Admin web page of the design canvas", { done: true }),
@@ -171,7 +173,7 @@ export const epics = [
     ]),
   ]),
   epic(2, "p2-tenancy", "Tenancy, auth and subscriptions", "2027-01-31", "Agencies can sign up, invite their team, pay for a plan and trust that their data is theirs alone.", [
-    feature("Agency accounts and sign-in", "Sign-up, trial, passwords, tokens, Google, two-factor and magic links.", [
+    feature("Agency accounts and sign-in", "Sign-up, trial, passwords, tokens, Google, optional email code step and magic links.", [
       story("Agency sign-up and trial", "As an agency owner, I want to sign up and start a free trial on my own, so that I can try Rally without a sales call.", [
         t("Agency sign-up with 14-day Pro trial", "H", ["api", "admin"], "FR-1.1", "Unique slug; trial end shown; welcome email; optional sample data"),
         t("Admin screens: sign in, sign up, onboarding checklist, team and billing settings", "M", ["admin"], "SRS §5.1", "Screens match the screen inventory"),
@@ -180,16 +182,20 @@ export const epics = [
         t("Email and password auth: verification, reset, argon2id, breached-password check", "H", ["api", "auth"], "FR-2.1", "Reset links single-use and expire after 1 h"),
         t("JWT (EdDSA) access tokens, rotating refresh tokens with reuse detection, sessions list", "U", ["api", "auth", "security"], "FR-2.7, TDD §17.1", "Reusing an old refresh token revokes the whole family"),
         t("Google sign-in for agency users", "M", ["api", "auth"], "FR-2.2", "Invited user with a matching verified Google email signs in"),
-        t("Two-factor sign-in (TOTP) for owners with recovery codes", "M", ["api", "auth", "security"], "FR-2.6", "Owner without 2FA is asked to set it up"),
+        t("Optional two-step sign-in by email code, turned on or off by each user", "M", ["api", "admin", "auth", "security"], "FR-2.6, TDD §17.1", "Off by default; 6-digit code expires in 10 min and works once; 5 wrong codes end the attempt; trust this device for 30 days; Owner or Admin can turn it off for a member (audited)", { formerly: "Two-factor sign-in (TOTP) for owners with recovery codes" }),
+        t("My account: profile, language, two-step on or off, trusted devices, sessions", "M", ["admin", "auth"], "FR-2.6, FR-2.7, SRS §5.1", "Matches docs/design/screens/admin/MyAccount.dc.html"),
         t("Sign-in rate limits and lockout", "H", ["api", "security"], "FR-2.9", "10 failures in 15 min → 429 for 15 min; owner emailed"),
       ]),
       story("Client and vendor access without passwords", "As a client or vendor, I want to open my page from a link or a code, so that I don't need yet another password.", [
         t("Magic links and one-time codes for clients and vendors", "H", ["api", "portal", "auth"], "FR-2.8", "Client sees only their own records; codes expire in 10 min"),
       ]),
     ]),
-    feature("Team and permissions", "Invites, roles and event-level assignment.", [
+    feature("Team and permissions", "Invites, several roles per person, editable and custom roles, and event-level assignment.", [
       story("Invite the team with the right roles", "As an agency owner, I want to invite staff with roles and limit them to their events, so that each person sees only what they need.", [
-        t("Team invites by email or WhatsApp with roles and 7-day expiry", "H", ["api", "admin"], "FR-2.3", "Expired and revoked invites show a clear message"),
+        t("Team invites by email or WhatsApp with roles and 7-day expiry", "H", ["api", "admin"], "FR-2.3", "Invite can carry several roles; expired and revoked invites show a clear message"),
+        t("Several roles per member: permissions are the union of their roles", "H", ["api", "security"], "FR-2.4, FR-2.10, TDD §6.2, §17.2", "A Planner + Finance member can do both; removing a role takes effect on the next request"),
+        t("Roles and access editor: edit built-in roles, create custom roles, Owner-only permissions locked", "H", ["api", "admin", "security"], "FR-2.10, SRS §3.2, TDD §17.2", "Admin can't grant a permission they don't have; a role in use can't be deleted; the last Owner can't be removed; every change audited"),
+        t("Team screen: members, roles, event access, suspend and remove", "M", ["admin"], "FR-2.3, FR-2.5, FR-2.10", "Matches docs/design/screens/admin/Team.dc.html"),
         t("Permission policies from the SRS matrix, with a test for every row", "U", ["api", "security"], "FR-2.4, SRS §3.2, TDD §17.2", "Every route declares an action; a test fails for a route without one"),
         t("Event-level assignment for planners and field staff", "M", ["api"], "FR-2.5", "Unassigned events return 404 for that user"),
       ]),

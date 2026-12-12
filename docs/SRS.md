@@ -207,6 +207,8 @@ flowchart LR
 ```
 
 ### 3.2 Role and permission matrix
+The table below gives the **default** permissions of the built-in agency roles. Owners and Admins can change them for their agency, create their own roles (for example "Event coordinator"), and give one person **more than one role**: a person can do anything any of their roles allows (FR-2.10). Client, Vendor, Guest and Super-admin are not agency roles and can't be edited.
+
 ✓ full · ◐ limited (see note) · — none
 
 | Capability | Owner | Admin | Planner | Finance | Field staff | Client | Vendor | Guest | Super-admin |
@@ -235,7 +237,8 @@ flowchart LR
 | Data export | ✓ | — | — | — | — | — | — | — | — |
 
 1. Super-admin acts only through the console: plan changes and suspension. Support access needs a written reason, is read-only by default, and is logged and visible to the agency Owner.
-2. Planners see their assigned events and leads unless an Owner grants "all events".
+2. Planners see their assigned events and leads unless an Owner or Admin grants "all events".
+3. Only the Owner can change billing, export data, close the account, transfer ownership or edit the Owner role. An Admin can't give anyone, or any role, a permission the Admin doesn't have.
 
 ## 4. Functional requirements
 Each table lists the requirement, its priority, its acceptance criteria (AC) and the business requirement it serves.
@@ -258,13 +261,14 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 |---|---|---|---|---|
 | FR-2.1 | The system shall support email and password sign-in with email verification and password reset for agency users. | M | Passwords are at least 8 characters and checked against known-breached lists; reset links are single-use and expire after 1 hour. | BR-06 |
 | FR-2.2 | The system shall support Google sign-in for agency users. | S | A Google account with a verified email that matches an invited user signs in without a password. | BR-06 |
-| FR-2.3 | Owners and Admins shall invite teammates by email or WhatsApp with a role; invites expire after 7 days. | M | Accepting an invite joins the agency with the chosen role; expired or revoked invites show a clear message. | BR-06 |
-| FR-2.4 | The system shall enforce the role permissions in §3.2 on every API call. | M | Forbidden actions return 403; the UI hides actions the user can't perform; tests cover every row of §3.2. | BR-06 |
+| FR-2.3 | Owners and Admins shall invite teammates by email or WhatsApp with one or more roles; invites expire after 7 days. | M | Accepting an invite joins the agency with the chosen roles; expired or revoked invites show a clear message. | BR-06 |
+| FR-2.4 | The system shall enforce each member's permissions, the union of their roles' permissions (defaults in §3.2), on every API call. | M | Forbidden actions return 403; the UI hides actions the user can't perform; tests cover every row of §3.2 and a member with two roles. | BR-06 |
 | FR-2.5 | Planners and field staff shall see only the events and leads assigned to them, unless granted "all events". | S | An unassigned event returns 404 for that user; assignment changes apply immediately. | BR-06 |
-| FR-2.6 | The system shall support two-factor sign-in (TOTP authenticator app), required for Owners and optional for others, with 10 recovery codes. | S | An Owner without 2FA is asked to set it up at next sign-in; each recovery code works once. | BR-06 |
+| FR-2.6 | The system shall offer optional two-step sign-in by email code: each user turns it on or off for themselves in My account › Security. When it is on, after the password (or Google) step the system emails a 6-digit code that must be entered. | S | Off by default; the code expires after 10 minutes and works once; 5 wrong codes end the attempt; "Trust this device for 30 days" skips the code on that device; an Owner or Admin can turn it off for a member who lost access to their email, which is written to the audit log and emailed to the member. | BR-06 |
 | FR-2.7 | The system shall list active sessions and allow revoking them; refresh tokens rotate, and reuse of an old token revokes the whole session family. | M | Signing out everywhere else ends the other sessions within 15 minutes (access token lifetime); reuse detection is tested. | BR-06 |
 | FR-2.8 | Clients and vendors shall access the portal by magic link or a one-time code by email or WhatsApp, scoped to their own records, without passwords. | M | Links expire after 30 days of inactivity; codes after 10 minutes; a client sees only their quotes, invoices and events. | BR-07 |
 | FR-2.9 | The system shall limit sign-in and code attempts and lock out after repeated failures. | M | After 10 failed attempts in 15 minutes for one account or IP, further attempts get 429 for 15 minutes; the owner is emailed. | BR-06 |
+| FR-2.10 | Owners and Admins shall manage roles and access: edit the permissions of built-in roles (except Owner), create, rename and delete custom roles, give a member several roles, set each member's event access (assigned events or all events), and suspend or remove members. | M | Changes apply on the member's next request; a role still held by members can't be deleted until they are moved; every change is in the audit log; an Admin can't grant a permission they don't have; the last Owner can't be removed or demoted. | BR-06 |
 
 ### 4.3 Module 3: Forms, leads and inbox (WhatsApp and Facebook)
 | ID | Requirement | Pri | Acceptance criteria | BR |
@@ -420,7 +424,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 ### 5.1 Web admin
 | Screen | Purpose | Key elements | FR |
 |---|---|---|---|
-| Sign in / sign up / 2FA | Access | Email, Google, TOTP, trial sign-up | 1.1, 2.1, 2.2, 2.6 |
+| Sign in / sign up / email code | Access | Email, Google, optional email code step, trial sign-up | 1.1, 2.1, 2.2, 2.6 |
 | Dashboard | Daily overview | KPI tiles, needs-reply list, today's tasks, upcoming events, overdue invoices | 14.1 |
 | Inbox | All enquiries and conversations | Channel filters, list, conversation pane, composer with 24-hour window timer, template picker | 3.8, 3.11, 3.18 |
 | Pipeline | Sales stages | Kanban board, value per stage, lost reasons | 3.12 |
@@ -444,7 +448,8 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | Marketing | Meta | Connections, ROI report, ad drafts, Page posts, Facebook Event kit | 12.1–12.7 |
 | Messages | Outbound | Templates, announcements, delivery stats | 13.2, 13.3 |
 | Reports | Analysis | Report list, filters, exports | 14.2, 14.3 |
-| Settings | Agency settings | Profile, branding, domain, team, roles, payment providers, integrations, billing, notifications, audit log, export | 1.3–1.9, 2.3–2.7, 10.1, 14.4 |
+| Settings | Agency settings | Profile, branding, domain, team (members, invites, several roles each, event access), roles and permissions editor, payment providers, integrations, billing, notifications, audit log, export | 1.3–1.9, 2.3–2.7, 2.10, 10.1, 14.4 |
+| My account | The signed-in user | Profile, language, two-step sign-in by email (on or off), trusted devices, active sessions | 2.6, 2.7 |
 | Super-admin console | Platform | Agencies, usage, plans, flags, support access | 1.8 |
 
 **Navigation map**
@@ -622,7 +627,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | Public | Published form questions, agency branding | Can be cached by CDNs |
 | Internal | Events, agendas, vendors | Tenant-scoped; HTTPS |
 | Personal | Names, phones, emails, guest lists, location | Tenant-scoped; minimal sharing; export and delete supported |
-| Restricted | Provider credentials, tokens, vendor payment details, TOTP secrets | Encrypted at application level; never logged; Owner or Finance only |
+| Restricted | Provider credentials, tokens, vendor payment details, sign-in codes | Encrypted at application level; never logged; Owner or Finance only |
 
 ### 8.3 Retention
 | Data | Kept for |
@@ -643,7 +648,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-03 | FR-1.6, FR-1.7 |
 | BR-04 | FR-1.8, NFR-14 |
 | BR-05 | FR-1.9, NFR-01 |
-| BR-06 | FR-2.1, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7, FR-2.9 |
+| BR-06 | FR-2.1, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7, FR-2.9, FR-2.10 |
 | BR-07 | FR-2.8, FR-7.4 |
 | BR-08 | FR-3.7, FR-3.8, FR-3.9, FR-3.10, FR-3.11 |
 | BR-09 | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.5, FR-3.6, FR-3.7 |

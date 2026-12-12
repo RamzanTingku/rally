@@ -290,6 +290,10 @@ New routes are tested automatically because the list comes from the spec (see [T
 erDiagram
   TENANT ||--o{ MEMBERSHIP : has
   USER ||--o{ MEMBERSHIP : joins
+  TENANT ||--o{ ROLE : defines
+  MEMBERSHIP ||--o{ MEMBER_ROLE : holds
+  ROLE ||--o{ MEMBER_ROLE : "given as"
+  USER ||--o{ TRUSTED_DEVICE : trusts
   TENANT ||--o{ INVITE : sends
   TENANT ||--|| SUBSCRIPTION : pays
   USER ||--o{ SESSION : opens
@@ -321,21 +325,40 @@ erDiagram
     varchar name
     varchar password_hash
     varchar google_sub
-    varchar totp_secret_enc
+    boolean two_step_email "off by default"
     boolean is_super_admin
   }
   MEMBERSHIP {
     char tenant_id PK
     char user_id PK
-    varchar role "owner admin planner finance field"
+    varchar status "active suspended"
     boolean all_events
     json staff_skills
+  }
+  ROLE {
+    char id PK
+    char tenant_id FK
+    varchar key "owner admin planner finance field or custom"
+    varchar name
+    boolean built_in
+    json permissions "list of permission keys"
+  }
+  MEMBER_ROLE {
+    char tenant_id PK
+    char user_id PK
+    char role_id PK
+  }
+  TRUSTED_DEVICE {
+    char id PK
+    char user_id FK
+    varchar token_hash
+    datetime expires_at
   }
   INVITE {
     char id PK
     char tenant_id FK
     varchar email
-    varchar role
+    json role_ids
     varchar token_hash
     datetime expires_at
   }
@@ -812,8 +835,8 @@ Problem types: `validation`, `unauthenticated`, `forbidden`, `not-found`, `confl
 ### 7.2 Resources
 | Module | Main endpoints |
 |---|---|
-| Auth (FR-2) | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`, `/auth/2fa/*`, `/auth/magic/request`, `/auth/magic/verify`; `GET/DELETE /auth/sessions` |
-| Tenancy (FR-1) | `GET/PATCH /tenant`, `/tenant/branding`, `/tenant/domains`, `/tenant/export`; `/billing/checkout`, `/billing/portal`; `/team/members`, `/team/invites` |
+| Auth (FR-2) | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`, `/auth/two-step/email` (on, off, verify code), `/auth/magic/request`, `/auth/magic/verify`; `GET/DELETE /auth/sessions` |
+| Tenancy (FR-1) | `GET/PATCH /tenant`, `/tenant/branding`, `/tenant/domains`, `/tenant/export`; `/billing/checkout`, `/billing/portal`; `/team/members`, `/team/members/:id/roles`, `/team/invites`, `/team/roles` (list, create, edit permissions, delete) |
 | Super-admin (FR-1.8) | `/platform/tenants`, `/platform/tenants/:id/plan`, `/suspend`, `/support-access`, `/platform/flags` |
 | Forms and leads (FR-3) | `/forms`, `/forms/:id/versions`, `/forms/:id/publish`; public `GET /public/forms/:tenantSlug/:slug`, `POST /public/forms/:id/submissions`, `/public/otp/*`; `/leads`, `/leads/:id/stage`, `/leads/:id/notes`, `/leads/:id/convert`, `/leads/merge`; `/conversations`, `/conversations/:id/messages` |
 | Sales (FR-4) | `/clients`, `/catalog/items`, `/catalog/packages`, `/quotes`, `/quotes/:id/versions`, `/quotes/:id/send`, `/quotes/:id/approve` |
@@ -1472,14 +1495,15 @@ Branding (logo, colours, sender name) is served with each portal response and ap
 | Refresh token | 30 days, rotated on each use | HTTP-only cookie (web), Keystore / Keychain (app) | Reuse of an old token revokes the family (as in TaskFlow) |
 | Magic link / one-time code | 15 min / 10 min | Hash in DB | Portal sessions last 30 days, sliding |
 | Vendor link | Until the booking closes plus 30 days | Hash in DB | Scope: one booking |
-| TOTP secret | — | Encrypted | 10 recovery codes, hashed |
+| Two-step email code | 10 min, one use | Hash in DB | Only when the user turned two-step on; 5 wrong codes end the attempt |
+| Trusted device token | 30 days | HTTP-only cookie (web), Keystore / Keychain (app); hash in DB | Skips the email code on that device; revoked with "sign out everywhere" |
 
 ### 17.2 Authorisation
-`can(ctx, action, resource)` policies per module, built from the [SRS §3.2](SRS.md#32-role-and-permission-matrix) matrix as a table in code. Every route declares its action, and a test checks that every route in the spec has one.
+`can(ctx, action, resource)` policies per module. Each route declares a permission key (such as `quotes.approve` or `refunds.create`). A member's permissions are the union of the permissions of all their roles, loaded with the membership and cached in Redis for 60 seconds; a role or membership change clears the cache, so it applies on the next request. Built-in roles are seeded per agency with the defaults of the [SRS §3.2](SRS.md#32-role-and-permission-matrix) matrix; Owners and Admins can edit them (except Owner) and add custom roles (FR-2.10). Owner-only permissions (billing, export, closure, ownership) can't be given to other roles, and an Admin can only grant permissions the Admin holds. A test checks that every route in the spec declares a permission, and that each §3.2 row holds for the default roles.
 
 ### 17.3 Secrets and encryption
 - **Platform secrets** (JWT keys, provider app secrets) live in host environment variables only.
-- **Per-agency secrets** (SSLCommerz passwords, Meta tokens, vendor payment details, TOTP secrets) use **envelope encryption**:
+- **Per-agency secrets** (SSLCommerz passwords, Meta tokens, vendor payment details) use **envelope encryption**:
   - a data key per record, encrypted by `DATA_ENCRYPTION_KEY` (AES-256-GCM)
   - the key version is stored with the record, so keys can be rotated
 - Files: private R2 bucket; signed URLs valid for 10 minutes for downloads and 5 minutes for uploads, limited by content type and size.
