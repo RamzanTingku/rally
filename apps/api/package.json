@@ -1,0 +1,24 @@
+{
+  "name": "@rally/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rally API: Fastify modular monolith (+ in-process worker on the free tier)",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@rally/shared": "workspace:*",
+    "@rally/telemetry": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
