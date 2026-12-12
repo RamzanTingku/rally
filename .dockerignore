@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.next
+**/coverage
+.git
+.claude
+.env
+.env.*
+!.env.example
+docs
+mobile
+tools
+*.pem
