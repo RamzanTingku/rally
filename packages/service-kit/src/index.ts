@@ -18,3 +18,11 @@ export { createInfra, createRedis, redisCheck, type Infra } from "./infra.js";
 export { createLogger, loggerOptions } from "./logger.js";
 export { genRequestId } from "./request-id.js";
 export { buildServer, type ServerDeps } from "./server.js";
+export {
+  buildService,
+  defineService,
+  serviceEnv,
+  startService,
+  type BuildServiceDeps,
+  type ServiceDefinition,
+} from "./service.js";

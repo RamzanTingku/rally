@@ -60,11 +60,14 @@ function send(reply: FastifyReply, body: Problem): FastifyReply {
   return reply.status(body.status).type("application/problem+json").send(body);
 }
 
+/** The 404 problem for a route that doesn't exist. */
+export function notFound(req: FastifyRequest, reply: FastifyReply): FastifyReply {
+  return send(reply, problem("not-found", req, { detail: `No route for ${req.method} ${req.url.split("?")[0]}` }));
+}
+
 /** Turns every error and unknown route into application/problem+json. */
 export function registerErrorHandling(app: FastifyInstance): void {
-  app.setNotFoundHandler((req, reply) =>
-    send(reply, problem("not-found", req, { detail: `No route for ${req.method} ${req.url.split("?")[0]}` })),
-  );
+  app.setNotFoundHandler(notFound);
 
   app.setErrorHandler((err: FastifyError, req, reply) => {
     if (err instanceof AppError) {

@@ -14,7 +14,8 @@
     "test": "turbo run test",
     "test:unit": "turbo run test:unit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:services": "docker compose exec -T mysql sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\"' < ops/mysql/init/10-service-schemas.sql"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

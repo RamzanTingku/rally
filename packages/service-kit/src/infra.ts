@@ -30,7 +30,16 @@ export const redisCheck = (redis: Redis): Check => ({
 
 export function createInfra(config: Config): Infra {
   if (!config.databaseUrl) throw new ConfigError("Invalid environment:\n  DATABASE_URL: required for this service");
-  const mysql = createPool({ uri: config.databaseUrl, connectionLimit: 10, connectTimeout: 5000 });
+  const ssl =
+    config.databaseTls === "off"
+      ? undefined
+      : { rejectUnauthorized: config.databaseTls === "verify", minVersion: "TLSv1.2" as const };
+  const mysql = createPool({
+    uri: config.databaseUrl,
+    connectionLimit: 10,
+    connectTimeout: 5000,
+    ...(ssl ? { ssl } : {}),
+  });
   const redis = createRedis(config.redisUrl);
 
   return {
