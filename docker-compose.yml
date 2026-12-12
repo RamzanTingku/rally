@@ -6,6 +6,26 @@
 
 name: rally
 
+x-rally-service: &rally-service
+  image: rally-services:local
+  build: { context: ., dockerfile: ops/docker/services.Dockerfile }
+  profiles: [services]
+  restart: unless-stopped
+
+x-rally-env:
+  &rally-env # Local containers: production settings with TLS to MySQL left unverified (self-signed local certificate).
+  NODE_ENV: production
+  DATABASE_TLS: local
+  LOG_LEVEL: info
+  REDIS_URL: redis://redis:6379
+  CONTEXT_PUBLIC_KEY: ${CONTEXT_PUBLIC_KEY:-}
+
+x-rally-health: &rally-health
+  interval: 3s
+  timeout: 3s
+  retries: 40
+  start_period: 5s
+
 services:
   mysql:
     image: mysql:8.4
@@ -96,6 +116,207 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+
+  # --- The gateway and every service, each in its own container (TDD §2.5 "Compose" mode). ---
+  # Off by default. Start with: pnpm keys:dev (once), then pnpm services:up
+  gateway:
+    <<: *rally-service
+    working_dir: /repo/services/gateway
+    environment:
+      <<: *rally-env
+      PORT: "4000"
+      OTEL_SERVICE_NAME: rally-gateway
+      CONTEXT_SIGNING_KEY: ${CONTEXT_SIGNING_KEY:-}
+      SERVICE_URL_IDENTITY: http://identity:4101
+      SERVICE_URL_TENANCY: http://tenancy:4102
+      SERVICE_URL_LEADS: http://leads:4103
+      SERVICE_URL_SALES: http://sales:4104
+      SERVICE_URL_EVENTS: http://events:4105
+      SERVICE_URL_LOGISTICS: http://logistics:4106
+      SERVICE_URL_MONEY: http://money:4107
+      SERVICE_URL_COMMS: http://comms:4108
+      SERVICE_URL_MARKETING: http://marketing:4109
+      SERVICE_URL_REPORTS: http://reports:4110
+      SERVICE_URL_REALTIME: http://realtime:4111
+    ports: ["${GATEWAY_PORT:-4000}:4000"]
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/ready"]
+    depends_on:
+      identity: { condition: service_healthy }
+      tenancy: { condition: service_healthy }
+      leads: { condition: service_healthy }
+      sales: { condition: service_healthy }
+      events: { condition: service_healthy }
+      logistics: { condition: service_healthy }
+      money: { condition: service_healthy }
+      comms: { condition: service_healthy }
+      marketing: { condition: service_healthy }
+      reports: { condition: service_healthy }
+      realtime: { condition: service_healthy }
+
+  identity:
+    <<: *rally-service
+    working_dir: /repo/services/identity
+    environment:
+      <<: *rally-env
+      PORT: "4101"
+      OTEL_SERVICE_NAME: rally-identity
+      DATABASE_URL: mysql://rally_identity:rally-identity-dev@mysql:3306/rally_identity
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4101/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  tenancy:
+    <<: *rally-service
+    working_dir: /repo/services/tenancy
+    environment:
+      <<: *rally-env
+      PORT: "4102"
+      OTEL_SERVICE_NAME: rally-tenancy
+      DATABASE_URL: mysql://rally_tenancy:rally-tenancy-dev@mysql:3306/rally_tenancy
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4102/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  leads:
+    <<: *rally-service
+    working_dir: /repo/services/leads
+    environment:
+      <<: *rally-env
+      PORT: "4103"
+      OTEL_SERVICE_NAME: rally-leads
+      DATABASE_URL: mysql://rally_leads:rally-leads-dev@mysql:3306/rally_leads
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4103/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  sales:
+    <<: *rally-service
+    working_dir: /repo/services/sales
+    environment:
+      <<: *rally-env
+      PORT: "4104"
+      OTEL_SERVICE_NAME: rally-sales
+      DATABASE_URL: mysql://rally_sales:rally-sales-dev@mysql:3306/rally_sales
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4104/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  events:
+    <<: *rally-service
+    working_dir: /repo/services/events
+    environment:
+      <<: *rally-env
+      PORT: "4105"
+      OTEL_SERVICE_NAME: rally-events
+      DATABASE_URL: mysql://rally_events:rally-events-dev@mysql:3306/rally_events
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4105/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  logistics:
+    <<: *rally-service
+    working_dir: /repo/services/logistics
+    environment:
+      <<: *rally-env
+      PORT: "4106"
+      OTEL_SERVICE_NAME: rally-logistics
+      DATABASE_URL: mysql://rally_logistics:rally-logistics-dev@mysql:3306/rally_logistics
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4106/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  money:
+    <<: *rally-service
+    working_dir: /repo/services/money
+    environment:
+      <<: *rally-env
+      PORT: "4107"
+      OTEL_SERVICE_NAME: rally-money
+      DATABASE_URL: mysql://rally_money:rally-money-dev@mysql:3306/rally_money
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4107/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  comms:
+    <<: *rally-service
+    working_dir: /repo/services/comms
+    environment:
+      <<: *rally-env
+      PORT: "4108"
+      OTEL_SERVICE_NAME: rally-comms
+      DATABASE_URL: mysql://rally_comms:rally-comms-dev@mysql:3306/rally_comms
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4108/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  marketing:
+    <<: *rally-service
+    working_dir: /repo/services/marketing
+    environment:
+      <<: *rally-env
+      PORT: "4109"
+      OTEL_SERVICE_NAME: rally-marketing
+      DATABASE_URL: mysql://rally_marketing:rally-marketing-dev@mysql:3306/rally_marketing
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4109/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  reports:
+    <<: *rally-service
+    working_dir: /repo/services/reports
+    environment:
+      <<: *rally-env
+      PORT: "4110"
+      OTEL_SERVICE_NAME: rally-reports
+      DATABASE_URL: mysql://rally_reports:rally-reports-dev@mysql:3306/rally_reports
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4110/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  realtime:
+    <<: *rally-service
+    working_dir: /repo/services/realtime
+    environment:
+      <<: *rally-env
+      PORT: "4111"
+      OTEL_SERVICE_NAME: rally-realtime
+    healthcheck:
+      <<: *rally-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4111/ready"]
+    depends_on:
+      redis: { condition: service_healthy }
 
 volumes:
   mysql-data:
