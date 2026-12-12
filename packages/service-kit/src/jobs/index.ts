@@ -1,6 +1,17 @@
 import { Queue, Worker, type ConnectionOptions, type JobsOptions } from "bullmq";
 import type { DbPool, Queryable } from "../db/pg.js";
-import type { Logger } from "pino";
+import { context, propagation, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
+import { pino, type Logger } from "pino";
+import { traceFields } from "../log-fields.js";
+
+const tracer = trace.getTracer("@rally/service-kit/jobs");
+
+/** The W3C traceparent of the active span, if there is one (no SDK running: none). */
+function currentTraceparent(): string | undefined {
+  const carrier: Record<string, string> = {};
+  propagation.inject(context.active(), carrier);
+  return carrier.traceparent;
+}
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -16,7 +27,15 @@ export interface QueueDefinition<D = unknown> {
   attempts?: number;
   backoff?: JobsOptions["backoff"];
   concurrency?: number;
-  handle: (data: D, job: { id: string; tenantId: string | undefined; attempt: number }) => Promise<void>;
+  handle: (data: D, job: JobInfo) => Promise<void>;
+}
+
+export interface JobInfo {
+  id: string;
+  tenantId: string | undefined;
+  attempt: number;
+  /** Logger for this run: jobId, queue, tenantId and the trace of the request that queued the job. */
+  log: Logger;
 }
 
 /**
@@ -24,6 +43,8 @@ export interface QueueDefinition<D = unknown> {
  * beside the jobs' (meta, marker, events…), so each ID also gets a prefix that can't collide with them.
  */
 const bullId = (id: string) => `j.${id.replaceAll(":", ".")}`;
+
+const silent = pino({ level: "silent" });
 
 export const defineQueue = <D>(q: QueueDefinition<D>): QueueDefinition<D> => q;
 
@@ -45,6 +66,8 @@ interface Envelope {
   id: string;
   tenantId?: string;
   scheduled?: boolean;
+  /** The trace of the request that queued the job, so its run joins that trace (TDD §23.2). */
+  traceparent?: string;
   data: unknown;
 }
 
@@ -96,7 +119,13 @@ export class Jobs {
 
   /** Queues a job now. jobId should be deterministic (e.g. hold:{orderId}) so it is never queued twice. */
   async add(queue: string, jobId: string, data: unknown, opts: { tenantId?: string } = {}): Promise<void> {
-    const env: Envelope = { id: jobId, data, ...(opts.tenantId ? { tenantId: opts.tenantId } : {}) };
+    const tp = currentTraceparent();
+    const env: Envelope = {
+      id: jobId,
+      data,
+      ...(opts.tenantId ? { tenantId: opts.tenantId } : {}),
+      ...(tp ? { traceparent: tp } : {}),
+    };
     await this.queue(queue).add(queue, env, { jobId: bullId(jobId) });
   }
 
@@ -124,7 +153,14 @@ export class Jobs {
   }
 
   private async enqueueScheduled(queue: string, jobId: string, data: unknown, runAt: Date, tenantId?: string) {
-    const env: Envelope = { id: jobId, data, scheduled: true, ...(tenantId ? { tenantId } : {}) };
+    const tp = currentTraceparent();
+    const env: Envelope = {
+      id: jobId,
+      data,
+      scheduled: true,
+      ...(tenantId ? { tenantId } : {}),
+      ...(tp ? { traceparent: tp } : {}),
+    };
     const delay = Math.max(0, runAt.getTime() - (this.o.now ?? Date.now)());
     // Replace any earlier copy (an old schedule, or a finished run) unless it is running right now.
     const q = this.queue(queue);
@@ -159,18 +195,55 @@ export class Jobs {
         name,
         async (job) => {
           const env = job.data as Envelope;
-          if (env.scheduled) {
-            // A scheduled job whose row is gone or done (rolled back, cancelled, already run) is skipped.
-            const { rowCount } = await this.o.pool.query(
-              "SELECT 1 FROM scheduled_job WHERE id = $1 AND done_at IS NULL",
-              [env.id],
-            );
-            if (!rowCount) return;
-          }
-          await def.handle(env.data as never, { id: env.id, tenantId: env.tenantId, attempt: job.attemptsMade + 1 });
-          if (env.scheduled) {
-            await this.o.pool.query("UPDATE scheduled_job SET done_at = now() WHERE id = $1", [env.id]);
-          }
+          // The run is a span in the trace of the request that queued it.
+          const parent = env.traceparent
+            ? propagation.extract(context.active(), { traceparent: env.traceparent })
+            : context.active();
+          return tracer.startActiveSpan(
+            `job ${name}`,
+            {
+              kind: SpanKind.CONSUMER,
+              attributes: { "messaging.system": "bullmq", "messaging.destination.name": name },
+            },
+            parent,
+            async (span) => {
+              const sc = span.spanContext();
+              const own = trace.isSpanContextValid(sc)
+                ? { trace_id: sc.traceId, span_id: sc.spanId }
+                : traceFields(env.traceparent);
+              const log = (this.o.logger ?? silent).child({
+                queue: name,
+                jobId: env.id,
+                ...(env.tenantId ? { tenantId: env.tenantId } : {}),
+                ...(own ?? {}),
+              });
+              try {
+                if (env.scheduled) {
+                  // A scheduled job whose row is gone or done (rolled back, cancelled, already run) is skipped.
+                  const { rowCount } = await this.o.pool.query(
+                    "SELECT 1 FROM scheduled_job WHERE id = $1 AND done_at IS NULL",
+                    [env.id],
+                  );
+                  if (!rowCount) return;
+                }
+                await def.handle(env.data as never, {
+                  id: env.id,
+                  tenantId: env.tenantId,
+                  attempt: job.attemptsMade + 1,
+                  log,
+                });
+                if (env.scheduled) {
+                  await this.o.pool.query("UPDATE scheduled_job SET done_at = now() WHERE id = $1", [env.id]);
+                }
+              } catch (e) {
+                span.recordException(e as Error);
+                span.setStatus({ code: SpanStatusCode.ERROR });
+                throw e;
+              } finally {
+                span.end();
+              }
+            },
+          );
         },
         {
           connection: this.o.connection,

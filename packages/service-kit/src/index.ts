@@ -40,7 +40,14 @@ export {
   type IdempotencyOptions,
   type IdempotencyStore,
 } from "./idempotency.js";
-export { Jobs, SCHEDULED_JOB_TABLE, defineQueue, type JobsOptionsInit, type QueueDefinition } from "./jobs/index.js";
+export {
+  Jobs,
+  SCHEDULED_JOB_TABLE,
+  defineQueue,
+  type JobInfo,
+  type JobsOptionsInit,
+  type QueueDefinition,
+} from "./jobs/index.js";
 export {
   ACCESS_TOKEN_TTL_SECONDS,
   signAccessToken,
