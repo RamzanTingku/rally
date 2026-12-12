@@ -11,6 +11,6 @@
     "incremental": true,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "app", "next.config.ts", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "app", "lib", "i18n", "test", "proxy.ts", "next.config.ts", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

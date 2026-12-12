@@ -1,0 +1,5 @@
+{
+  "storefront": { "title": "{agency}", "intro": "{agency}-এর ট্রিপ ও ইভেন্ট। অফারগুলো স্টোরফ্রন্ট টিকেটের সাথে আসবে।" },
+  "form": { "title": "{form}", "intro": "{agency}-এর একটি এনকোয়ারি ফর্ম। ফর্মটি ফর্ম টিকেটের সাথে আসবে।" },
+  "lang": { "switch": "English" }
+}

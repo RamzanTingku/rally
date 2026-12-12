@@ -9,16 +9,20 @@
     "dev": "next dev --port 3001",
     "start": "next start --port 3001",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint app"
+    "lint": "eslint app lib i18n test proxy.ts",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/noto-sans-bengali": "^5.3.1",
     "@rally/ui": "workspace:*",
     "next": "^16.5.1",
+    "next-intl": "^4.17.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0"
+    "@types/react-dom": "^19.3.0",
+    "vitest": "^4.1.12"
   }
 }
