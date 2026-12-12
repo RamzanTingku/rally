@@ -141,7 +141,7 @@ export const epics = [
       ]),
       story("Background jobs, realtime and files", "As a developer, I want queues, sockets and file storage ready, so that reminders, live updates and uploads just work.", [
         t("BullMQ setup: outbox table, scheduled_job re-queue on boot, in-process worker flag", "H", ["api", "jobs"], "ADR-008, TDD §9", "Delayed job survives a Redis flush because it is re-queued from MySQL at boot", { done: true }),
-        t("Socket.IO gateway: JWT handshake, tenant rooms, Redis adapter", "M", ["api", "realtime"], "TDD §8", "Socket without a valid token is refused; rooms are prefixed with the tenant"),
+        t("Socket.IO gateway: JWT handshake, tenant rooms, Redis adapter", "M", ["api", "realtime"], "TDD §8", "Socket without a valid token is refused; rooms are prefixed with the tenant", { done: true }),
         t("File storage adapter: signed upload and download URLs for R2 / MinIO", "M", ["api"], "TDD §17.3", "Upload URL limited by type and size; download URL expires after 10 min"),
       ]),
     ]),
