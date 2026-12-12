@@ -36,20 +36,25 @@ A blend is possible, for example **A for the admin and app** with **B for the cl
 - **Shared between them:** Hind Siliguri for Bangla everywhere; the transit line for progress (an event's stages in the admin, the client's steps in the portal); plain, warm copy from B in both.
 - **A borrows from B:** 12 px card corners instead of square boxes, softer card borders, friendly greetings and empty states, so the admin feels less cold.
 - **B borrows from A:** monospace for ticket codes and amounts where exactness matters, and the high-contrast scanner result band.
-- **App:** staff mode uses Operations (sunlight contrast, one-handed); attendee mode uses Celebration.
+- **App:** staff mode uses Operations (sunlight contrast, one-handed); client and attendee modes use Celebration.
+- **Storefront:** each agency's own site in Celebration with the agency's brand colour (the tour samples use Pathik Tours' teal `#1f5f5b`). Each offer type has its own layout: a tour shows departures, day by day and the route; a wedding shows packages and décor; a conference shows the agenda, speakers and tickets. Photos on the screens are drawn stand-ins for real gallery photos.
+- **Booking page:** one page per booking, opened from a link shared on WhatsApp. No sign-in and no code, and no extra options beyond what the client needs now.
+- **Platform console:** for the Rally team only. Operations theme with a red bar on every page so it is never mistaken for an agency's admin.
 
-All screens in the chosen blend are on the same canvas, on the *Design system*, *Admin web*, *Portal and forms* and *Mobile app* pages. Sources: [`screens/`](screens/).
+All 72 screens in the chosen blend are on the same canvas, on the *Design system*, *Admin web*, *Storefront (desktop)*, *Storefront, booking page and forms (phone)*, *Mobile app* and *Platform console* pages. Sources: [`screens/`](screens/).
 
 ## Files
 | Path | What |
 |---|---|
 | [`tokens.json`](tokens.json) | Colours, fonts, radii, spacing and rules for both themes |
 | [`screens/system/`](screens/system/) | Design tokens and components boards |
-| [`screens/admin/`](screens/admin/) | 30 admin web screens: the nine event workspace tabs, team, roles and access, my account and the optional email-code sign-in step |
-| [`screens/portal/`](screens/portal/) | 11 portal and public form screens (phone) |
-| [`screens/app/`](screens/app/) | 13 app screens: 9 staff, 4 attendee |
-| [`prototype/`](prototype/) · [online](https://claude.ai/artifact/Nm35shMpCc2zqjbq9rm7RQ) | Click-through prototype of six flows. Open `prototype/index.html` in a browser; arrow keys move between steps |
-| [`rally-flows-demo.mp4`](rally-flows-demo.mp4) | Demo video of the same six flows, about 2½ minutes |
+| [`screens/admin/`](screens/admin/) | 31 admin web screens: the nine event workspace tabs, storefront offers and offer editor, team, roles and access, my account and the optional email-code sign-in step |
+| [`screens/storefront/`](screens/storefront/) | 2 desktop storefront screens for a tour agency: home and a tour with its gallery |
+| [`screens/portal/`](screens/portal/) | 13 phone screens: storefront, tour, itinerary, wedding and conference offers, booking form, the booking page, pay, public form, ticket checkout and vendor booking |
+| [`screens/app/`](screens/app/) | 15 app screens: choose mode, 8 staff, 2 client, 4 attendee |
+| [`screens/console/`](screens/console/) | 9 platform console screens for the Rally team |
+| [`prototype/`](prototype/) · [online](https://claude.ai/artifact/Nm35shMpCc2zqjbq9rm7RQ) | Click-through prototype of seven flows: tour booking, other event types, the client's booking page, agency, team, platform console and event day. Open `prototype/index.html` in a browser; arrow keys move between steps |
+| [`rally-flows-demo.mp4`](rally-flows-demo.mp4) | Demo video of the same seven flows, about 3 minutes |
 | [`directions/`](directions/) | The three directions the blend was chosen from |
 
 ## Responsive rules
