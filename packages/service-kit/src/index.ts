@@ -47,3 +47,11 @@ export {
   verifyAccessToken,
   type AccessClaims,
 } from "./access-token.js";
+export {
+  FILE_KINDS,
+  FileStorage,
+  fileStorageFromEnv,
+  type FileKind,
+  type FileStorageOptions,
+  type UploadTicket,
+} from "./files.js";
