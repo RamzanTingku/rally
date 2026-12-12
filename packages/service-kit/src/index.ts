@@ -21,9 +21,11 @@ export { buildServer, type ServerDeps } from "./server.js";
 export {
   buildService,
   defineService,
+  prepareService,
   serviceEnv,
   startService,
   type BuildServiceDeps,
+  type PreparedService,
   type ServiceDefinition,
 } from "./service.js";
 export * from "./bus/index.js";

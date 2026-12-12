@@ -20,5 +20,11 @@
   },
   "devDependencies": {
     "tsx": "^4.23.15"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
+    }
   }
 }

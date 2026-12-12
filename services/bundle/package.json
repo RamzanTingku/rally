@@ -1,0 +1,37 @@
+{
+  "name": "@rally/bundle",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Bundle mode (ADR-019, TDD \u00a72.5): the gateway and every service in one process, for the free tier and a quick local start",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@rally/comms": "workspace:*",
+    "@rally/events": "workspace:*",
+    "@rally/gateway": "workspace:*",
+    "@rally/identity": "workspace:*",
+    "@rally/leads": "workspace:*",
+    "@rally/logistics": "workspace:*",
+    "@rally/marketing": "workspace:*",
+    "@rally/money": "workspace:*",
+    "@rally/realtime": "workspace:*",
+    "@rally/reports": "workspace:*",
+    "@rally/sales": "workspace:*",
+    "@rally/service-kit": "workspace:*",
+    "@rally/tenancy": "workspace:*",
+    "fastify": "^5.12.9"
+  },
+  "devDependencies": {
+    "pino": "^10.4.0",
+    "tsx": "^4.23.15"
+  }
+}

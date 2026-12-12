@@ -122,7 +122,7 @@ export const epics = [
         t("Scaffold the services: identity, tenancy, leads, sales, events, logistics, money, comms, marketing, reports, realtime", "U", ["api", "infra"], "TDD §2.3, §4", "Each service starts, answers /health and /ready, and owns its own MySQL schema and user", { done: true }),
         t("packages/contracts: shared zod schemas for HTTP calls and bus events, with versions", "H", ["api"], "ADR-017, TDD §2.3", "A breaking change to an event fails the build", { done: true }),
         t("Event bus on Redis Streams with a transactional outbox and idempotent consumers", "U", ["api", "jobs"], "ADR-018, TDD §2.3, §9", "Event written with the data commits once; a replayed event is skipped via processed_event", { done: true }),
-        t("Bundle mode: run every service in one process for the free tier", "H", ["api", "infra"], "ADR-019, TDD §2.5, §22.3", "BUNDLE_SERVICES=all serves the same routes as separate services"),
+        t("Bundle mode: run every service in one process for the free tier", "H", ["api", "infra"], "ADR-019, TDD §2.5, §22.3", "BUNDLE_SERVICES=all serves the same routes as separate services", { done: true }),
         t("Compose services profile: each service in its own container locally", "M", ["infra"], "TDD §2.5", "`docker compose --profile services up --wait` brings all services up healthy"),
         t("Contract tests between services in tests/contracts, run in CI", "H", ["testing", "ci"], "TEST-PLAN §2.3, NFR-17", "A consumer test fails when a provider changes a field it uses"),
       ]),
