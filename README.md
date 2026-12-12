@@ -20,6 +20,14 @@ Agencies use Rally to:
 | [Test plan](docs/TEST-PLAN.md) | Feature tests (Gherkin, Playwright, Maestro), fakes, load, accessibility and security testing |
 | [Meta setup guide](docs/setup/meta-whatsapp-facebook.md) | Step-by-step WhatsApp, Facebook, Lead Ads, Pixel and Conversions API setup |
 
+## Task list
+The whole build is broken into 210 tickets across 14 phases in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs). Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. To load them into [TaskFlow](https://taskflow-ramzan.vercel.app) as a project board:
+
+```bash
+node tools/taskflow-import/import.mjs --dry-run   # show the summary
+node tools/taskflow-import/import.mjs             # sign in and create the "Rally" project
+```
+
 ## Planned stack
 | Part | Choice |
 |---|---|
