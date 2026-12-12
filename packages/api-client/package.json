@@ -2,23 +2,49 @@
   "name": "@rally/api-client",
   "version": "0.0.0",
   "private": true,
-  "description": "Generated TypeScript client for the Rally API",
+  "description": "The merged OpenAPI spec and the clients generated from it (ADR-013, TDD \u00a77.1)",
   "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./openapi.json": "./openapi.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "openapi.json"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src scripts test",
+    "generate": "tsx scripts/generate.ts",
+    "check": "tsx scripts/generate.ts --check",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@rally/shared": "workspace:*"
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@openapitools/openapi-generator-cli": "^2.44.1",
+    "@rally/comms": "workspace:*",
+    "@rally/events": "workspace:*",
+    "@rally/identity": "workspace:*",
+    "@rally/leads": "workspace:*",
+    "@rally/logistics": "workspace:*",
+    "@rally/marketing": "workspace:*",
+    "@rally/money": "workspace:*",
+    "@rally/realtime": "workspace:*",
+    "@rally/reports": "workspace:*",
+    "@rally/sales": "workspace:*",
+    "@rally/service-kit": "workspace:*",
+    "@rally/tenancy": "workspace:*",
+    "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7",
+    "fastify-type-provider-zod": "^7.0.0"
   }
 }
