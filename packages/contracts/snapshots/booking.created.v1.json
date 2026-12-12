@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bookingId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "offerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "departureId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "people": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "total": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        }
+      },
+      "required": ["amountMinor", "currency"],
+      "additionalProperties": false
+    },
+    "payNow": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        }
+      },
+      "required": ["amountMinor", "currency"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["bookingId", "offerId", "people", "total"],
+  "additionalProperties": false
+}

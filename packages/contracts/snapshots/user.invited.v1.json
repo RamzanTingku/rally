@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "inviteId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "roleIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["email", "whatsapp"]
+    }
+  },
+  "required": ["inviteId", "tenantId", "roleIds", "channel"],
+  "additionalProperties": false
+}

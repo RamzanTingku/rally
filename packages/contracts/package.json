@@ -1,0 +1,30 @@
+{
+  "name": "@rally/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Versioned zod schemas for bus events and service-to-service calls (TDD §2.3)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "snapshot": "tsx scripts/snapshot.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
