@@ -19,14 +19,18 @@ Agencies use Rally to:
 | [TDD](docs/TDD.md) | Technical design: architecture, data model, API, flows, payments, maps, messaging, security, mobile, CI/CD, deployment |
 | [Test plan](docs/TEST-PLAN.md) | Feature tests (Gherkin, Playwright, Maestro), fakes, load, accessibility and security testing |
 | [Meta setup guide](docs/setup/meta-whatsapp-facebook.md) | Step-by-step WhatsApp, Facebook, Lead Ads, Pixel and Conversions API setup |
+| [Monitoring setup guide](docs/setup/monitoring.md) | Step-by-step Datadog, Sentry, Firebase Crashlytics and Better Stack setup |
+| [Datadog as code](ops/datadog/README.md) | Dashboards, monitors and SLOs as JSON, with a script to apply them |
 
 ## Task list
-The whole build is broken into 210 tickets across 14 phases in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs). Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. To load them into [TaskFlow](https://taskflow-ramzan.vercel.app) as a project board:
+The whole build is a tree of 419 tickets in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs): 14 epics (one per build phase) → 60 features → 108 user stories → 237 tasks, monitoring included. Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. `sync.mjs` puts it on the [TaskFlow](https://taskflow-ramzan.vercel.app) board and keeps it in step: it sets each ticket's type and parent, adds missing tickets, attaches the documents, lists the project links and posts each commit as a comment. Run it again after changes; it only touches what differs.
 
 ```bash
-node tools/taskflow-import/import.mjs --dry-run   # show the summary
-node tools/taskflow-import/import.mjs             # sign in and create the "Rally" project
+node tools/taskflow-import/sync.mjs --dry-run   # summary, no sign-in
+node tools/taskflow-import/sync.mjs             # sign in, review the changes, apply
 ```
+
+A commit message line `TaskFlow: <ticket title>` also posts that commit on the ticket.
 
 ## Planned stack
 | Part | Choice |
@@ -37,3 +41,4 @@ node tools/taskflow-import/import.mjs             # sign in and create the "Rall
 | Mobile | Kotlin Multiplatform + Compose Multiplatform (Android and iOS) |
 | Integrations | Google Maps Platform, Stripe (Billing, Connect), SSLCommerz, WhatsApp Cloud API, Meta Graph, Marketing and Conversions APIs |
 | Quality | GitHub Actions, Vitest, Testcontainers, Playwright + playwright-bdd, Maestro, k6, Lighthouse CI |
+| Monitoring | OpenTelemetry, Datadog (APM, logs, RUM, dashboards, SLOs), Sentry, Firebase Crashlytics, Better Stack |
