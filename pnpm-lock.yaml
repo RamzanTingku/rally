@@ -151,6 +151,58 @@ importers:
 
   packages/ui: {}
 
+  services/bundle:
+    dependencies:
+      '@rally/comms':
+        specifier: workspace:*
+        version: link:../comms
+      '@rally/events':
+        specifier: workspace:*
+        version: link:../events
+      '@rally/gateway':
+        specifier: workspace:*
+        version: link:../gateway
+      '@rally/identity':
+        specifier: workspace:*
+        version: link:../identity
+      '@rally/leads':
+        specifier: workspace:*
+        version: link:../leads
+      '@rally/logistics':
+        specifier: workspace:*
+        version: link:../logistics
+      '@rally/marketing':
+        specifier: workspace:*
+        version: link:../marketing
+      '@rally/money':
+        specifier: workspace:*
+        version: link:../money
+      '@rally/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@rally/reports':
+        specifier: workspace:*
+        version: link:../reports
+      '@rally/sales':
+        specifier: workspace:*
+        version: link:../sales
+      '@rally/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      '@rally/tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+    devDependencies:
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
   services/comms:
     dependencies:
       '@rally/service-kit':

@@ -1,0 +1,93 @@
+import type { FastifyInstance } from "fastify";
+import {
+  ConfigError,
+  createLogger,
+  createRedis,
+  generateContextKeys,
+  loadConfig,
+  prepareService,
+  redisCheck,
+  type Check,
+  type PreparedService,
+} from "@rally/service-kit";
+import { buildGateway } from "@rally/gateway";
+import { loadGatewaySettings } from "@rally/gateway/config";
+import { bundleUrl, inProcessFetch } from "./dispatch.js";
+import { pickServices } from "./services.js";
+
+async function main(): Promise<void> {
+  const env = process.env;
+  let config;
+  try {
+    config = loadConfig(env, { service: "rally-bundle" });
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      console.error(e.message);
+      process.exit(1);
+    }
+    throw e;
+  }
+  const logger = createLogger(config);
+
+  // One process signs and checks its own context tokens, so a fresh key pair per start is enough.
+  const keys = generateContextKeys();
+  const pem = (k: ReturnType<typeof generateContextKeys>["publicKey"], type: "spki" | "pkcs8") =>
+    k.export({ type, format: "pem" }).toString();
+  const sharedEnv = { ...env, CONTEXT_PUBLIC_KEY: pem(keys.publicKey, "spki") };
+
+  const defs = pickServices(env.BUNDLE_SERVICES);
+  const prepared: PreparedService[] = [];
+  try {
+    for (const def of defs) {
+      // Bundled services never listen: the gateway reaches them in-process, so their ports are unused.
+      prepared.push(await prepareService(def, sharedEnv, logger));
+    }
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      console.error(e.message);
+      process.exit(1);
+    }
+    throw e;
+  }
+
+  const apps: Record<string, FastifyInstance> = {};
+  const services: Record<string, string> = {};
+  defs.forEach((d, i) => {
+    apps[d.name] = prepared[i]!.app;
+    services[d.name] = bundleUrl(d.name);
+  });
+  await Promise.all(Object.values(apps).map((a) => a.ready()));
+
+  const settings = loadGatewaySettings(config, { ...env, CONTEXT_SIGNING_KEY: pem(keys.privateKey, "pkcs8") });
+  const redis = createRedis(config.redisUrl);
+  // /health and /ready cover every bundled service, each check named after its service.
+  const serviceChecks: Check[] = defs.flatMap((d, i) =>
+    prepared[i]!.checks.map((c) => ({ name: `${d.name}.${c.name}`, run: c.run })),
+  );
+  const gateway = await buildGateway({
+    config,
+    logger,
+    settings: { ...settings, services },
+    healthChecks: [redisCheck(redis)],
+    readinessChecks: serviceChecks,
+    fetch: inProcessFetch(apps),
+  });
+
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, "shutting down");
+    await gateway.close();
+    await Promise.all(prepared.map((p) => p.close()));
+    await redis.quit().catch(() => undefined);
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+
+  await gateway.listen({ host: config.host, port: config.port });
+  logger.info({ services: defs.map((d) => d.name) }, "bundle started");
+}
+
+main().catch((e: unknown) => {
+  console.error(e);
+  process.exit(1);
+});

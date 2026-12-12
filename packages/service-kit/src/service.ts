@@ -75,33 +75,33 @@ export function buildService(def: ServiceDefinition, deps: BuildServiceDeps): Pr
   });
 }
 
-/** Reads the environment, connects, listens and shuts down cleanly. Each service's main.ts calls this. */
-export async function startService(def: ServiceDefinition, rawEnv: NodeJS.ProcessEnv = process.env): Promise<void> {
+export interface PreparedService {
+  config: Config;
+  logger: Logger;
+  app: FastifyInstance;
+  /** This service's own checks, so bundle mode can report every service on one /health. */
+  checks: Check[];
+  close: () => Promise<void>;
+}
+
+/**
+ * Reads this service's settings, connects, and builds its server with the outbox relay and event
+ * consumer running, without listening. Throws ConfigError on bad settings.
+ */
+export async function prepareService(
+  def: ServiceDefinition,
+  rawEnv: NodeJS.ProcessEnv = process.env,
+  parentLogger?: Logger,
+): Promise<PreparedService> {
   const env = serviceEnv(def, rawEnv);
-  let config: Config;
-  try {
-    config = loadConfig(env, { service: `rally-${def.name}` });
-    if (def.database && !config.databaseUrl) {
-      throw new ConfigError(`Invalid environment:\n  DATABASE_URL_${def.name.toUpperCase()}: required for ${def.name}`);
-    }
-  } catch (e) {
-    if (e instanceof ConfigError) {
-      console.error(e.message);
-      process.exit(1);
-    }
-    throw e;
+  const config = loadConfig(env, { service: `rally-${def.name}` });
+  if (def.database && !config.databaseUrl) {
+    throw new ConfigError(`Invalid environment:\n  DATABASE_URL_${def.name.toUpperCase()}: required for ${def.name}`);
   }
-
-  const logger = createLogger(config);
-  let publicKey: KeyObject;
-  try {
-    publicKey = contextKey(config, env, logger);
-  } catch (e) {
-    console.error((e as Error).message);
-    process.exit(1);
-  }
-
+  const logger = parentLogger ? parentLogger.child({ service: config.service }) : createLogger(config);
+  const publicKey = contextKey(config, env, logger);
   const prefix = env.BUS_STREAM_PREFIX ?? "rally:";
+
   let checks: Check[];
   let closeInfra: () => Promise<void>;
   if (def.database) {
@@ -139,13 +139,36 @@ export async function startService(def: ServiceDefinition, rawEnv: NodeJS.Proces
   }
 
   const app = await buildService(def, { config, logger, publicKey, healthChecks: checks });
+  return {
+    config,
+    logger,
+    app,
+    checks,
+    close: async () => {
+      await app.close();
+      await closeInfra();
+    },
+  };
+}
+
+/** Reads the environment, connects, listens and shuts down cleanly. Each service's main.ts calls this. */
+export async function startService(def: ServiceDefinition, rawEnv: NodeJS.ProcessEnv = process.env): Promise<void> {
+  let svc: PreparedService;
+  try {
+    svc = await prepareService(def, rawEnv);
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      console.error(e.message);
+      process.exit(1);
+    }
+    throw e;
+  }
   const shutdown = async (signal: string) => {
-    logger.info({ signal }, "shutting down");
-    await app.close();
-    await closeInfra();
+    svc.logger.info({ signal }, "shutting down");
+    await svc.close();
     process.exit(0);
   };
   process.once("SIGTERM", () => void shutdown("SIGTERM"));
   process.once("SIGINT", () => void shutdown("SIGINT"));
-  await app.listen({ host: config.host, port: config.port });
+  await svc.app.listen({ host: svc.config.host, port: svc.config.port });
 }
