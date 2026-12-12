@@ -156,7 +156,7 @@ export const epics = [
     feature("CI/CD pipeline", "GitHub Actions checks, deploys and repo rules.", [
       story("Every change checked before merge", "As a developer, I want every pull request linted, typed, tested and scanned, so that broken or unsafe code never reaches main.", [
         t("ci.yml: lint, typecheck, unit, integration (Testcontainers), migration check, OpenAPI drift, build", "U", ["ci"], "TDD §20.2, §20.3", "Required check on main; fails on a stale client or broken migration"),
-        t("Security job: gitleaks, pnpm audit, CodeQL", "H", ["ci", "security"], "TDD §20.2, NFR-06", "Planted fake secret is caught in a test branch"),
+        t("Security job: gitleaks, pnpm audit, CodeQL", "H", ["ci", "security"], "TDD §20.2, NFR-06", "Planted fake secret is caught in a test branch", { done: true }),
         t("mobile.yml: KMP tests, detekt, ktlint, Android build", "M", ["ci", "mobile"], "TDD §20.2", "Runs only when mobile/ or shared changes"),
         t("Branch protection, GitHub Environments, Renovate and release-please", "M", ["ci"], "TDD §20.4", "main needs the required checks; secrets live in environments"),
       ]),
