@@ -5,8 +5,12 @@ import { ConfigError, loadConfig, type Config } from "./config.js";
 import { generateContextKeys, publicKeyFrom } from "./context.js";
 import type { Check } from "./health.js";
 import { createInfra, createRedis, redisCheck } from "./infra.js";
+
+/** Blocking stream reads need their own connection. */
+const createRedisFor = (config: Config) => createRedis(config.redisUrl);
 import { createLogger } from "./logger.js";
 import { buildServer } from "./server.js";
+import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
 
 /** What makes one service (TDD §2.4). Bundle mode will start several of these in one process. */
 export interface ServiceDefinition {
@@ -17,6 +21,8 @@ export interface ServiceDefinition {
   /** False for services that keep no data of their own (realtime). */
   database: boolean;
   routes?: (v1: FastifyInstance) => Promise<void> | void;
+  /** Events this service listens to (TDD §2.3). Needs a database for processed_event. */
+  handlers?: Handler[];
 }
 
 export const defineService = (def: ServiceDefinition): ServiceDefinition => def;
@@ -95,12 +101,35 @@ export async function startService(def: ServiceDefinition, rawEnv: NodeJS.Proces
     process.exit(1);
   }
 
+  const prefix = env.BUS_STREAM_PREFIX ?? "rally:";
   let checks: Check[];
   let closeInfra: () => Promise<void>;
   if (def.database) {
     const infra = createInfra(config);
     checks = infra.checks;
-    closeInfra = infra.close;
+    // The outbox relay and the event consumer (ADR-016). They retry on their own if MySQL or Redis
+    // is briefly away; /ready reports the outage meanwhile.
+    await ensureBusTables(infra.mysql).catch((e: unknown) => logger.error({ err: e }, "could not create bus tables"));
+    const relay = startRelay(infra.mysql, infra.redis, {
+      prefix,
+      onError: (e) => logger.warn({ err: e }, "outbox relay failed; retrying"),
+    });
+    const consumer = def.handlers?.length
+      ? new Consumer({
+          service: def.name,
+          handlers: def.handlers,
+          pool: infra.mysql,
+          redis: createRedisFor(config),
+          prefix,
+          log: logger,
+        })
+      : undefined;
+    consumer?.start();
+    closeInfra = async () => {
+      await relay.stop();
+      await consumer?.stop();
+      await infra.close();
+    };
   } else {
     const redis = createRedis(config.redisUrl);
     checks = [redisCheck(redis)];
