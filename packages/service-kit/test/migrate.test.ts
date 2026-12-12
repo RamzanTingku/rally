@@ -38,6 +38,25 @@ describe.runIf(() => available)("migrations at start-up", () => {
     expect(rows).toEqual([{ id: "w1", count: 2 }]);
   });
 
+  it("migrates as a service role that owns only its own schema, like ops/postgres/init", async () => {
+    const admin = pool();
+    await admin.query(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rally_migrate_svc') THEN
+        CREATE ROLE rally_migrate_svc LOGIN PASSWORD 'svc';
+      END IF; END $$`);
+    await admin.query("REVOKE ALL ON SCHEMA public FROM PUBLIC");
+    await admin.query("CREATE SCHEMA rally_migrate_svc AUTHORIZATION rally_migrate_svc");
+    await admin.query(`GRANT CONNECT, CREATE ON DATABASE ${DB} TO rally_migrate_svc`);
+    const url = new URL(databaseUrl(DB));
+    url.username = "rally_migrate_svc";
+    url.password = "svc";
+    const svc = createPool(url.toString(), { max: 2 });
+    pools.push(svc);
+    expect(await migrateWithLock(svc, { folder, service: "svc" })).toBe(true);
+    const { rows } = await svc.query("SELECT schemaname FROM pg_tables WHERE tablename = 'widget' ORDER BY 1");
+    expect(rows).toContainEqual({ schemaname: "rally_migrate_svc" });
+  });
+
   it("does nothing for a service with no migrations yet", async () => {
     expect(await migrateWithLock(pool(), { folder: "/nonexistent", service: "test" })).toBe(false);
   });

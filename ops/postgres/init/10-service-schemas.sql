@@ -90,5 +90,7 @@ END $$;
 CREATE SCHEMA IF NOT EXISTS rally_reports AUTHORIZATION rally_reports;
 ALTER ROLE rally_reports SET search_path = rally_reports;
 
--- Connecting is fine for every service role; reading another schema is not (no USAGE granted).
-GRANT CONNECT ON DATABASE rally TO rally_identity, rally_tenancy, rally_leads, rally_sales, rally_events, rally_logistics, rally_money, rally_comms, rally_marketing, rally_reports;
+-- Every service role may connect, and may create schemas of its own: Drizzle's migrator runs
+-- CREATE SCHEMA IF NOT EXISTS for its bookkeeping table, which Postgres checks even when the schema
+-- exists. Reading another service's schema still fails: no USAGE is granted on it.
+GRANT CONNECT, CREATE ON DATABASE rally TO rally_identity, rally_tenancy, rally_leads, rally_sales, rally_events, rally_logistics, rally_money, rally_comms, rally_marketing, rally_reports;
