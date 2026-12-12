@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night Shift admin dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#0f1419}
+a{color:#5eead4}a:hover{color:#99f6e4}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #e6edf3; background: #0f1419; min-height: 844px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 0 0 64px; background: #0b0f13; border-right: 1px solid #253040; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0">
+    <span style="width: 36px; height: 36px; border-radius: 10px; background: #2dd4bf; color: #0f1419; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 12px">R</span>
+    <a href="#" aria-label="Live ops" style="width: 44px; height: 44px; border-radius: 10px; background: #1c2a36; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="#5eead4" stroke-width="1.8"/><circle cx="10" cy="10" r="2.5" fill="#5eead4"/></svg></a>
+    <a href="#" aria-label="Inbox" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v10H3z M3 5l7 6 7-6" fill="none" stroke="#9aa7b4" stroke-width="1.8"/></svg></a>
+    <a href="#" aria-label="Events" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v12H3z M3 9h14 M7 3v4 M13 3v4" fill="none" stroke="#9aa7b4" stroke-width="1.8"/></svg></a>
+    <a href="#" aria-label="Money" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v9H3z M10 8v5 M8 9.5h4" fill="none" stroke="#9aa7b4" stroke-width="1.8"/></svg></a>
+    <a href="#" aria-label="Settings" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-top: auto"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3" fill="none" stroke="#9aa7b4" stroke-width="1.8"/><path d="M10 2v3 M10 15v3 M2 10h3 M15 10h3" stroke="#9aa7b4" stroke-width="1.8"/></svg></a>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="font-size: 22px; font-weight: 700; margin: 0">Tech Summit Dhaka</h1>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #0f1419; background: #2dd4bf; padding: 4px 8px; border-radius: 6px">LIVE · 09:42</span>
+      <span style="font-size: 14px; color: #9aa7b4">Day 1 of 2 · Bashundhara ICCB</span>
+      <button style="margin-left: auto; height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #253040; background: #182029; color: #e6edf3; font: 600 14px Inter, sans-serif">Broadcast to staff</button>
+    </header>
+    <section aria-label="Live counters" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <div style="background: #182029; border: 1px solid #253040; border-radius: 12px; padding: 14px"><div style="font-size: 12px; color: #9aa7b4">Checked in</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 28px; color: #5eead4">318<span style="font-size: 14px; color: #9aa7b4">/412</span></div></div>
+      <div style="background: #182029; border: 1px solid #253040; border-radius: 12px; padding: 14px"><div style="font-size: 12px; color: #9aa7b4">Shuttles running</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 28px">3<span style="font-size: 14px; color: #9aa7b4">/4</span></div></div>
+      <div style="background: #182029; border: 1px solid #253040; border-radius: 12px; padding: 14px"><div style="font-size: 12px; color: #9aa7b4">Staff on duty</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 28px">14</div></div>
+      <div style="background: #2a1717; border: 1px solid #7f1d1d; border-radius: 12px; padding: 14px"><div style="font-size: 12px; color: #fca5a5">Open incidents</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 28px; color: #fca5a5">1</div></div>
+    </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; flex: 1">
+      <section aria-label="Live map" style="flex: 3 1 440px; min-width: 0; min-height: 420px; background: #121a22; border: 1px solid #253040; border-radius: 12px; position: relative; overflow: hidden">
+        <svg width="100%" height="100%" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map with shuttle routes from the hotel to the venue" style="position: absolute; inset: 0">
+          <path d="M0 80 L600 120 M0 300 L600 260 M120 0 L160 420 M420 0 L380 420 M0 200 Q300 170 600 210" stroke="#1e2a35" stroke-width="10" fill="none"/>
+          <path d="M70 330 C 160 320, 200 230, 300 210 S 460 140, 520 90" stroke="#2dd4bf" stroke-width="4" fill="none"/>
+          <path d="M60 110 C 200 130, 260 250, 520 90" stroke="#fbbf24" stroke-width="4" fill="none" stroke-dasharray="10 6"/>
+          <circle cx="520" cy="90" r="12" fill="#0f1419" stroke="#e6edf3" stroke-width="3"/>
+          <circle cx="300" cy="210" r="8" fill="#2dd4bf"/>
+          <circle cx="250" cy="200" r="8" fill="#fbbf24"/>
+          <circle cx="70" cy="330" r="7" fill="#9aa7b4"/>
+          <circle cx="60" cy="110" r="7" fill="#9aa7b4"/>
+        </svg>
+        <div style="position: absolute; left: 14px; bottom: 14px; background: rgba(11,15,19,0.9); border: 1px solid #253040; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px">
+          <span><span style="color: #2dd4bf">━</span> Shuttle 2 · Radisson → ICCB · ETA 6 min</span>
+          <span><span style="color: #fbbf24">┅</span> Shuttle 3 · Le Méridien · delayed 9 min</span>
+        </div>
+      </section>
+      <section aria-label="Live feed" style="flex: 2 1 260px; min-width: 0; background: #182029; border: 1px solid #253040; border-radius: 12px; padding: 14px 16px">
+        <h2 style="font-size: 15px; margin: 0 0 10px; color: #9aa7b4; font-weight: 600">Live feed</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+          <li style="display: flex; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; color: #9aa7b4; font-size: 12px">09:41</span><span><b style="color: #fca5a5">Incident</b> · Hall B projector down. Rafi on it.</span></li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; color: #9aa7b4; font-size: 12px">09:38</span><span><b style="color: #fbbf24">Delay</b> · Shuttle 3 stuck at Kuril flyover</span></li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; color: #9aa7b4; font-size: 12px">09:35</span><span>Gate B synced 18 offline scans</span></li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; color: #9aa7b4; font-size: 12px">09:30</span><span>Caterer arrived · Hall A</span></li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; color: #9aa7b4; font-size: 12px">09:22</span><span><b style="color: #5eead4">Lead</b> · New WhatsApp enquiry, wedding in May</span></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

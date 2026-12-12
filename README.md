@@ -20,10 +20,11 @@ Agencies use Rally to:
 | [Test plan](docs/TEST-PLAN.md) | Feature tests (Gherkin, Playwright, Maestro), fakes, load, accessibility and security testing |
 | [Meta setup guide](docs/setup/meta-whatsapp-facebook.md) | Step-by-step WhatsApp, Facebook, Lead Ads, Pixel and Conversions API setup |
 | [Monitoring setup guide](docs/setup/monitoring.md) | Step-by-step Datadog, Sentry, Firebase Crashlytics and Better Stack setup |
+| [UI/UX design directions](docs/design/README.md) | Three looks for the admin, forms and app, waiting for a decision |
 | [Datadog as code](ops/datadog/README.md) | Dashboards, monitors and SLOs as JSON, with a script to apply them |
 
 ## Task list
-The whole build is a tree of 419 tickets in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs): 14 epics (one per build phase) → 60 features → 108 user stories → 237 tasks, monitoring included. Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. `sync.mjs` puts it on the [TaskFlow](https://taskflow-ramzan.vercel.app) board and keeps it in step: it sets each ticket's type and parent, adds missing tickets, attaches the documents, lists the project links and posts each commit as a comment. Run it again after changes; it only touches what differs.
+The whole build is a tree of 445 tickets in [tools/taskflow-import/rally-tasks.mjs](tools/taskflow-import/rally-tasks.mjs): 15 epics (one per build phase) → 64 features → 112 user stories → 254 tasks, monitoring included. Each ticket has a priority, labels, a due date, its source in the docs and a "Done when" check. `sync.mjs` puts it on the [TaskFlow](https://taskflow-ramzan.vercel.app) board and keeps it in step: it sets each ticket's type and parent, adds missing tickets, attaches the documents, lists the project links and posts each commit as a comment. Run it again after changes; it only touches what differs.
 
 ```bash
 node tools/taskflow-import/sync.mjs --dry-run   # summary, no sign-in

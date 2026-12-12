@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Utshob admin dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#fbf6ee}
+a{color:#7a1f2b}a:hover{color:#5a1520}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2a1d1a; background: #fbf6ee; min-height: 844px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 16px 32px; background: #7a1f2b; color: #fbf6ee">
+    <span style="font-family: Fraunces, serif; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2c3 4 3 7 0 10-3-3-3-6 0-10z M2 11c4-3 7-3 10 0-3 3-6 3-10 0z M20 11c-4-3-7-3-10 0 3 3 6 3 10 0z M11 20c3-4 3-7 0-10-3 3-3 6 0 10z" fill="#e8a317"/></svg>Rally</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1">
+      <a href="#" style="color: #2a1d1a; background: #fbf6ee; text-decoration: none; padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 600">Home</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">Inbox · 7</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">Clients</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">Events</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">Vendors</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">Money</a>
+      <a href="#" style="color: #fbf6ee; text-decoration: none; padding: 10px 14px; font-size: 14px">More</a>
+    </nav>
+    <button style="height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #e8a317; color: #2a1d1a; font: 600 14px Inter, sans-serif">+ New</button>
+  </header>
+  <main style="max-width: 1180px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px">
+    <div>
+      <h1 style="font-family: Fraunces, serif; font-size: 40px; font-weight: 500; margin: 0">Shubho shokal, Nadia</h1>
+      <p style="margin: 6px 0 0; font-size: 16px; color: #6b5a54">Two events this week, seven people waiting to hear from you.</p>
+    </div>
+    <section aria-label="This week" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px">
+      <article style="background: #fff; border-radius: 20px; padding: 20px; display: flex; gap: 18px; box-shadow: 0 1px 0 #eaddcc">
+        <div style="width: 72px; flex: none; border-radius: 14px; background: #7a1f2b; color: #fbf6ee; text-align: center; padding: 10px 0"><div style="font-size: 12px; letter-spacing: 0.1em">SAT</div><div style="font-family: Fraunces, serif; font-size: 32px; font-weight: 700">13</div><div style="font-size: 12px">MAR</div></div>
+        <div style="flex: 1; min-width: 0">
+          <h2 style="font-family: Fraunces, serif; font-size: 20px; font-weight: 500; margin: 0">Rahman–Chowdhury wedding</h2>
+          <p style="margin: 4px 0 12px; font-size: 14px; color: #6b5a54">Bashundhara convention hall · 250 guests</p>
+          <div style="height: 8px; border-radius: 99px; background: #f1e6d6"><div style="width: 70%; height: 8px; border-radius: 99px; background: #2f6b4f"></div></div>
+          <p style="margin: 8px 0 0; font-size: 13px; color: #2f6b4f; font-weight: 600">Vendors 4 of 6 confirmed</p>
+        </div>
+      </article>
+      <article style="background: #fff; border-radius: 20px; padding: 20px; display: flex; gap: 18px; box-shadow: 0 1px 0 #eaddcc">
+        <div style="width: 72px; flex: none; border-radius: 14px; background: #2f6b4f; color: #fbf6ee; text-align: center; padding: 10px 0"><div style="font-size: 12px; letter-spacing: 0.1em">MON</div><div style="font-family: Fraunces, serif; font-size: 32px; font-weight: 700">15</div><div style="font-size: 12px">MAR</div></div>
+        <div style="flex: 1; min-width: 0">
+          <h2 style="font-family: Fraunces, serif; font-size: 20px; font-weight: 500; margin: 0">Tech Summit Dhaka</h2>
+          <p style="margin: 4px 0 12px; font-size: 14px; color: #6b5a54">412 of 500 tickets sold</p>
+          <div style="height: 8px; border-radius: 99px; background: #f1e6d6"><div style="width: 82%; height: 8px; border-radius: 99px; background: #2f6b4f"></div></div>
+          <p style="margin: 8px 0 0; font-size: 13px; color: #a3321f; font-weight: 600">2 vendors still to confirm</p>
+        </div>
+      </article>
+    </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px">
+      <section style="flex: 3 1 420px; min-width: 0; background: #fff; border-radius: 20px; padding: 20px 22px; box-shadow: 0 1px 0 #eaddcc">
+        <h2 style="font-family: Fraunces, serif; font-size: 22px; font-weight: 500; margin: 0 0 8px">Waiting to hear from you</h2>
+        <div style="display: flex; flex-direction: column">
+          <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f1e6d6"><span style="width: 40px; height: 40px; border-radius: 50%; background: #f6dcc4; display: flex; align-items: center; justify-content: center; font-weight: 600">FA</span><div style="flex: 1; font-size: 14px"><b>Farhana Akter</b> on WhatsApp<br><span style="color: #6b5a54">“Holud for 250 guests, what would it cost?”</span></div><span style="font-size: 12px; font-weight: 600; color: #a3321f; background: #fbe4dc; padding: 4px 10px; border-radius: 99px">Reply in 1h 50m</span></div>
+          <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f1e6d6"><span style="width: 40px; height: 40px; border-radius: 50%; background: #dbe8df; display: flex; align-items: center; justify-content: center; font-weight: 600">IH</span><div style="flex: 1; font-size: 14px"><b>Imran Hasan</b> from a Facebook ad<br><span style="color: #6b5a54">Corporate retreat in Sylhet, 40 people</span></div><span style="font-size: 12px; color: #6b5a54">5h ago</span></div>
+          <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0"><span style="width: 40px; height: 40px; border-radius: 50%; background: #f3e3b8; display: flex; align-items: center; justify-content: center; font-weight: 600">SK</span><div style="flex: 1; font-size: 14px"><b>Sadia Karim</b> filled your form<br><span style="color: #6b5a54">Birthday party, 60 guests</span></div><span style="font-size: 12px; color: #6b5a54">40m ago</span></div>
+        </div>
+      </section>
+      <section style="flex: 2 1 280px; min-width: 0; background: #2a1d1a; color: #fbf6ee; border-radius: 20px; padding: 20px 22px">
+        <h2 style="font-family: Fraunces, serif; font-size: 22px; font-weight: 500; margin: 0 0 14px">Money this week</h2>
+        <div style="font-family: Fraunces, serif; font-size: 40px; font-weight: 700">৳4,85,000</div>
+        <p style="margin: 4px 0 16px; font-size: 14px; color: #e3d3c4">deposits received · bKash, Nagad and cards</p>
+        <div style="background: #3d2a25; border-radius: 14px; padding: 14px; font-size: 14px">3 invoices are overdue (৳1,20,000). <a href="#" style="color: #e8a317; font-weight: 600">Send reminders</a></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

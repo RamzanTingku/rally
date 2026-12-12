@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field Ops admin dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#f4f3ef}
+a{color:#1f4fd1}a:hover{color:#163a9c}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', sans-serif; color: #1b1f24; background: #f4f3ef; min-height: 844px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 220px; background: #1b1f24; color: #e9e7e1; padding: 20px 0; display: flex; flex-direction: column; gap: 2px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; padding: 0 20px 18px; display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="11" r="4" fill="none" stroke="#f2a81d" stroke-width="3"/><path d="M9 11h8" stroke="#f2a81d" stroke-width="3"/><circle cx="19" cy="11" r="2.5" fill="#f2a81d"/></svg>Rally
+    </div>
+    <a href="#" style="color: #1b1f24; background: #f2a81d; text-decoration: none; padding: 10px 20px; font-weight: 600; font-size: 14px">Dashboard</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Inbox <span style="font-family: 'IBM Plex Mono', monospace; background: #d6452f; color: #fff; padding: 1px 6px; font-size: 12px; margin-left: 6px">7</span></a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Pipeline</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Forms</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Clients</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Quotes</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Events</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Vendors</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Finance</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Marketing</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Reports</a>
+    <a href="#" style="color: #e9e7e1; text-decoration: none; padding: 10px 20px; font-size: 14px">Settings</a>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div>
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5b5f66; letter-spacing: 0.08em">THU 11 MAR 2027 · DHAKA</div>
+        <h1 style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; margin: 4px 0 0">Good morning, Nadia</h1>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <label style="display: flex; align-items: center; gap: 8px; border: 1.5px solid #1b1f24; background: #fff; padding: 0 12px; height: 44px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#1b1f24" stroke-width="1.6"/><path d="M11 11l4 4" stroke="#1b1f24" stroke-width="1.6"/></svg><input placeholder="Search  ⌘K" aria-label="Search" style="border: 0; outline: 0; font: inherit; width: 160px; background: transparent"></label>
+        <button style="height: 44px; padding: 0 18px; background: #1f4fd1; color: #fff; border: 0; font: 600 14px 'IBM Plex Sans', sans-serif">New quote</button>
+      </div>
+    </header>
+    <section aria-label="Today in numbers" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1.5px solid #1b1f24; background: #fff">
+      <div style="padding: 16px 18px; border-right: 1.5px solid #1b1f24"><div style="font-size: 13px; color: #5b5f66">New enquiries</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 32px; margin-top: 6px">23</div><div style="font-size: 12px; color: #1d7a46">▲ 6 vs last week</div></div>
+      <div style="padding: 16px 18px; border-right: 1.5px solid #1b1f24"><div style="font-size: 13px; color: #5b5f66">Waiting for reply</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 32px; margin-top: 6px; color: #b8321f">7</div><div style="font-size: 12px; color: #b8321f">2 close to 24 h window</div></div>
+      <div style="padding: 16px 18px; border-right: 1.5px solid #1b1f24"><div style="font-size: 13px; color: #5b5f66">Deposits this week</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 32px; margin-top: 6px">৳4.85L</div><div style="font-size: 12px; color: #5b5f66">bKash 62% · card 38%</div></div>
+      <div style="padding: 16px 18px"><div style="font-size: 13px; color: #5b5f66">Overdue invoices</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 32px; margin-top: 6px; color: #a36a00">3</div><div style="font-size: 12px; color: #5b5f66">৳1,20,000 total</div></div>
+    </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+      <section style="flex: 3 1 420px; min-width: 0; background: #fff; border: 1.5px solid #1b1f24; padding: 18px 20px">
+        <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; margin: 0 0 14px">Event lines this week</h2>
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Rahman–Chowdhury wedding</span><span style="font-family: 'IBM Plex Mono', monospace; color: #5b5f66; font-weight: 500">SAT 13</span></div>
+            <div style="display: flex; align-items: center; margin-top: 10px">
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #1d7a46"></span><span style="flex: 1; height: 4px; background: #1d7a46"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #1d7a46"></span><span style="flex: 1; height: 4px; background: #1d7a46"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid #f2a81d; box-sizing: border-box"></span><span style="flex: 1; height: 4px; background: #d8d5cc"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #d8d5cc"></span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 12px; color: #5b5f66; margin-top: 6px"><span>Quote ✓</span><span>Deposit ✓</span><span style="color: #1b1f24; font-weight: 600">Vendors 4/6</span><span style="text-align: right">Event day</span></div>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Tech Summit Dhaka</span><span style="font-family: 'IBM Plex Mono', monospace; color: #5b5f66; font-weight: 500">MON 15</span></div>
+            <div style="display: flex; align-items: center; margin-top: 10px">
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #1f4fd1"></span><span style="flex: 1; height: 4px; background: #1f4fd1"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #1f4fd1"></span><span style="flex: 1; height: 4px; background: #1f4fd1"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #1f4fd1"></span><span style="flex: 1; height: 4px; background: #d6452f"></span>
+              <span style="width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid #d6452f; box-sizing: border-box"></span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 12px; color: #5b5f66; margin-top: 6px"><span>Tickets 412/500</span><span>Shuttles ✓</span><span>Check-in app ✓</span><span style="text-align: right; color: #b8321f; font-weight: 600">2 vendors unconfirmed</span></div>
+          </div>
+        </div>
+      </section>
+      <section style="flex: 2 1 300px; min-width: 0; background: #fff; border: 1.5px solid #1b1f24; padding: 18px 20px">
+        <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; margin: 0 0 10px">Needs a reply</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <li style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e3e0d8; font-size: 14px"><span><b>Farhana A.</b> · WhatsApp<br><span style="color: #5b5f66">Holud for 250 guests, budget?</span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #b8321f; white-space: nowrap">22h 10m</span></li>
+          <li style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e3e0d8; font-size: 14px"><span><b>Imran H.</b> · Facebook lead<br><span style="color: #5b5f66">Corporate retreat, Sylhet</span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #a36a00; white-space: nowrap">5h 02m</span></li>
+          <li style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; font-size: 14px"><span><b>Sadia K.</b> · Web form<br><span style="color: #5b5f66">Birthday, 60 guests</span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5b5f66; white-space: nowrap">40m</span></li>
+        </ul>
+        <a href="#" style="display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600">Open inbox →</a>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
