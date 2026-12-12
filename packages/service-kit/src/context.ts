@@ -1,4 +1,5 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify, type KeyObject } from "node:crypto";
+import { traceFields } from "./log-fields.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { AppError } from "./errors.js";
 
@@ -99,6 +100,14 @@ declare module "fastify" {
 export function requireContext(scope: FastifyInstance, opts: { publicKey: KeyObject; service: string }): void {
   scope.addHook("onRequest", async (req: FastifyRequest) => {
     const header = req.headers[CONTEXT_HEADER];
-    req.rallyContext = verifyContext(typeof header === "string" ? header : undefined, opts.publicKey, opts.service);
+    const ctx = verifyContext(typeof header === "string" ? header : undefined, opts.publicKey, opts.service);
+    req.rallyContext = ctx;
+    // Every later line of this request carries who it is for and which trace it belongs to (TDD §23.3).
+    const trace = req.headers.traceparent ? undefined : traceFields(ctx.traceparent);
+    req.log = req.log.child({
+      ...(ctx.tenantId ? { tenantId: ctx.tenantId } : {}),
+      ...(ctx.userId ? { userId: ctx.userId } : {}),
+      ...(trace ?? {}),
+    });
   });
 }

@@ -1,5 +1,5 @@
 import { pino, type DestinationStream, type Logger, type LoggerOptions } from "pino";
-import { REDACT_CENSOR, REDACT_PATHS } from "@rally/telemetry";
+import { REDACT_CENSOR, REDACT_PATHS, redactDeep, scrubText } from "@rally/telemetry";
 import type { Config } from "./config.js";
 
 interface SerializedRequest {
@@ -31,7 +31,18 @@ export function loggerOptions(config: Pick<Config, "service" | "deployEnv" | "ve
       res(res: { statusCode: number }) {
         return { statusCode: res.statusCode };
       },
-      err: pino.stdSerializers.err,
+      err(err: Error) {
+        const out = pino.stdSerializers.err(err);
+        return { ...out, message: scrubText(out.message), ...(out.stack ? { stack: scrubText(out.stack) } : {}) };
+      },
+    },
+    // Sensitive fields are censored at any depth, and contacts in other strings masked (TDD §23.3).
+    formatters: { log: (obj) => redactDeep(obj) as Record<string, unknown> },
+    hooks: {
+      // Emails, phone and card numbers written into a message are masked (TDD §23.3).
+      logMethod(args, method) {
+        method.apply(this, args.map((a) => (typeof a === "string" ? scrubText(a) : a)) as Parameters<typeof method>);
+      },
     },
   };
 }

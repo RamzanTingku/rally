@@ -15,16 +15,22 @@ const SECRETS = {
 };
 
 describe("logs (TDD §23.3)", () => {
-  it("carries requestId and service fields on every request log line", async () => {
+  it("writes one line per request with requestId, trace_id, route and service fields", async () => {
     t = await makeApp({ setup: (app) => app.get("/v1/test/ping", async () => ({ pong: true })) });
     const res = await t.app.inject({ method: "GET", url: "/v1/test/ping" });
     const id = res.headers["x-request-id"];
 
     const lines = t.logs().filter((l) => l.requestId === id);
-    expect(lines.map((l) => l.msg)).toEqual(["incoming request", "request completed"]);
-    for (const l of lines) {
-      expect(l).toMatchObject({ service: "rally-api", env: "test", version: "abc1234" });
-    }
+    expect(lines.map((l) => l.msg)).toEqual(["request completed"]);
+    expect(lines[0]).toMatchObject({
+      service: "rally-api",
+      env: "test",
+      version: "abc1234",
+      method: "GET",
+      route: "/v1/test/ping",
+      statusCode: 200,
+    });
+    expect(lines[0]!.trace_id).toMatch(/^[\da-f]{32}$/);
   });
 
   it("keeps a well-formed incoming X-Request-Id", async () => {
