@@ -17,10 +17,11 @@ This document states **what Rally must do**: its functions, quality requirements
 
 ### 1.2 Scope
 Rally consists of:
-- an **API** and **worker** (Node.js)
-- a **web admin** for agency staff and the platform owner
-- a **portal** for clients, guests and vendors, including the public forms
-- a **mobile app** for Android and iOS, with staff and attendee modes
+- a set of **microservices** (Node.js) behind one API gateway (see [TDD §2](TDD.md#2-architecture))
+- a **web admin** for agency staff
+- a **platform console** for the Rally team (super-admin), as its own web app
+- a **client booking page**: one simple web page per booking, opened from a shared link, plus the public forms and vendor links
+- a **mobile app** for Android and iOS, with staff, client and attendee modes
 
 ### 1.3 Conventions
 - **IDs:**
@@ -43,10 +44,11 @@ Rally is a new, standalone, multi-tenant product. It works with Meta, Google Map
 
 | Surface | Users | Technology | Notes |
 |---|---|---|---|
-| Web admin | Owner, Admin, Planner, Finance; Super-admin | Single-page app | Desktop first, usable on tablets |
-| Portal | Client, Vendor, Guest | Server-rendered web | Mobile first; works in the WhatsApp and Facebook in-app browsers |
-| Public forms | Anyone with the link | Part of the portal | No login, very light pages |
-| Mobile app | Field staff (staff mode), Guests (attendee mode) | Kotlin Multiplatform, Android and iOS | Works offline for check-in and expenses |
+| Web admin | Owner, Admin, Planner, Finance | Single-page app | Desktop first, usable on tablets |
+| Platform console | Super-admin (Rally team) | Single-page app on its own domain | Separate sign-in; email code always required |
+| Client booking page | Client | Server-rendered web | One page per booking, opened from a private link: no login, no code; works in the WhatsApp and Facebook in-app browsers |
+| Public forms, vendor links | Anyone with the link, Vendor | Server-rendered web | No login, no code, very light pages |
+| Mobile app | Field staff (staff mode), Clients (client mode), Guests (attendee mode) | Kotlin Multiplatform, Android and iOS | Works offline for check-in and expenses |
 | WhatsApp, Messenger | Client, Guest | Meta channels | Forms (Flows), messages, notifications |
 
 ### 2.2 Product functions (modules)
@@ -54,7 +56,7 @@ Rally is a new, standalone, multi-tenant product. It works with Meta, Google Map
 2. Auth and team
 3. Forms, leads and inbox (WhatsApp and Facebook)
 4. Clients and quotes
-5. Client portal
+5. Client booking page
 6. Events and planning
 7. Vendors
 8. Venues, maps and routing
@@ -64,17 +66,18 @@ Rally is a new, standalone, multi-tenant product. It works with Meta, Google Map
 12. Marketing on Meta
 13. Communications
 14. Reports, audit and demo
+15. Agency storefront (browse and book)
 
 ### 2.3 User classes
 | Class | Description | Frequency | Technical skill | Main surfaces |
 |---|---|---|---|---|
-| Super-admin | Rally platform staff | Weekly | High | Super-admin console |
+| Super-admin | Rally platform staff: owner, support, finance ops | Daily | High | Platform console |
 | Owner | Agency owner; pays for Rally; full access | Daily | Medium | Web admin, app |
 | Admin | Trusted manager with full access except billing and closure | Daily | Medium | Web admin |
 | Planner | Handles leads, quotes, events and vendors for assigned events | Many times a day | Medium | Web admin, app |
 | Finance | Invoices, payments, expenses, profit and loss | Daily | Medium | Web admin |
 | Field staff | Scanner, driver, helper on event days | Event days | Low | App (staff mode) |
-| Client | Person or company that hired the agency | Weekly | Low | Portal, WhatsApp |
+| Client | Person or company that hired the agency | Weekly | Low | Booking page link, app (client mode), WhatsApp |
 | Vendor | Supplier booked by the agency | Per booking | Low | Vendor link |
 | Guest | Attendee of an event | Per event | Low to medium | Forms, WhatsApp, app (attendee mode) |
 
@@ -132,13 +135,13 @@ flowchart LR
   owner --> uc9
 ```
 
-**Clients, guests and vendors (portal, forms, WhatsApp)**
+**Clients, guests and vendors (booking page, forms, WhatsApp)**
 ```mermaid
 flowchart LR
   client(("Client"))
   guest(("Guest"))
   vendor(("Vendor"))
-  subgraph portal["Rally portal and channels"]
+  subgraph portal["Rally booking page, forms and channels"]
     p1(["Fill an enquiry form<br/>web or WhatsApp Flow"])
     p2(["Accept or change a quote"])
     p3(["Pay an invoice"])
@@ -192,18 +195,22 @@ flowchart LR
 ```mermaid
 flowchart LR
   sa(("Super-admin"))
-  subgraph console["Super-admin console"]
-    s1(["View agencies and usage"])
-    s2(["Change plan or trial"])
-    s3(["Suspend or restore"])
+  subgraph console["Platform console"]
+    s1(["See platform health<br/>and revenue"])
+    s2(["Manage agencies:<br/>plan, trial, suspend"])
+    s3(["Edit plans and prices"])
     s4(["Support access<br/>with reason, logged"])
-    s5(["Toggle feature flags"])
+    s5(["Feature flags and<br/>announcements"])
+    s6(["Billing operations"])
+    s7(["Service status"])
   end
   sa --> s1
   sa --> s2
   sa --> s3
   sa --> s4
   sa --> s5
+  sa --> s6
+  sa --> s7
 ```
 
 ### 3.2 Role and permission matrix
@@ -251,10 +258,15 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-1.3 | The system shall sell and manage subscriptions through Stripe Billing: checkout, upgrade, downgrade, cancel, invoices, through the Stripe customer portal. | M | After a successful checkout, the plan updates within 1 minute of the webhook; proration is handled by Stripe; invoices are listed in the admin. | BR-02 |
 | FR-1.4 | The system shall remind owners before the trial ends and handle failed payments: reminders at 7, 3 and 1 days; a 7-day grace period after a failed payment; then read-only mode. | M | In read-only mode every write is blocked except billing and export; a banner explains why; paying restores full access immediately. | BR-01, BR-02 |
 | FR-1.5 | The system shall offer annual plans paid by SSLCommerz invoice for agencies without an international card. | S | Super-admin or the self-service flow issues an invoice; a successful payment confirmation activates the plan for 12 months. | BR-02 |
-| FR-1.6 | The system shall let Owners and Admins set branding: logo, primary colour, sender name, and the footer for emails, the portal, forms, tickets and PDFs. | S | Branding appears on all client-facing surfaces; colours that fail WCAG AA contrast show a warning. | BR-03 |
-| FR-1.7 | The system shall let agencies on Pro and above connect a custom domain for the portal and forms (e.g. `events.agency.com`), with DNS instructions, verification and automatic TLS. | S | The domain shows Pending → Verified → Active; HTTPS works; old links on the default domain redirect. | BR-03 |
-| FR-1.8 | The system shall give super-admins a console: agency list with plan, status, usage and last activity; change plan or trial; suspend or restore; feature flags; support access with a written reason. | M | Every super-admin action is in the audit log and visible to the agency Owner; support access is read-only unless "write" is chosen with a second confirmation. | BR-04 |
+| FR-1.6 | The system shall let Owners and Admins set branding: logo, primary colour, sender name, and the footer for emails, the booking page, forms, tickets and PDFs. | S | Branding appears on all client-facing surfaces; colours that fail WCAG AA contrast show a warning. | BR-03 |
+| FR-1.7 | The system shall let agencies on Pro and above connect a custom domain for the booking page and forms (e.g. `events.agency.com`), with DNS instructions, verification and automatic TLS. | S | The domain shows Pending → Verified → Active; HTTPS works; old links on the default domain redirect. | BR-03 |
+| FR-1.8 | The system shall give the Rally team a separate platform console (its own web app and domain): agency list with plan, status, usage and last activity; agency detail; change plan or trial; suspend or restore; feature flags; support access with a written reason. | M | Every super-admin action is in the audit log and visible to the agency Owner; support access is read-only unless "write" is chosen with a second confirmation. | BR-04 |
 | FR-1.9 | The system shall let the Owner export all agency data (CSV files and attachments in a ZIP) and close the account, deleting data 30 days later. | M | The export is ready within 15 minutes for 10,000 records and the download link expires after 24 hours; closure can be cancelled within 30 days. | BR-05 |
+| FR-1.10 | The platform console shall have its own sign-in for Rally staff only, with the email code step always on, and platform roles: Platform owner (everything), Support (agencies read, support access, announcements) and Finance ops (billing, invoices, plans read). | M | An agency user can't sign in to the console; a console user without the needed role gets 403; each sign-in is audited. | BR-04 |
+| FR-1.11 | The console overview shall show agencies by status, trials ending this week, MRR and its change, failed payments, signups, and the health of every service. | S | Figures match the billing provider within one day; a service that fails its health check shows red within 1 minute. | BR-04 |
+| FR-1.12 | Platform owners shall edit plans: name, monthly and annual price per currency, limits and included features, without a deploy; agencies keep their current price until renewal. | S | A new limit applies to new and renewing subscriptions; the change is audited. | BR-02, BR-04 |
+| FR-1.13 | Finance ops shall see every subscription invoice and payment, retry a failed charge, issue an SSLCommerz annual invoice, and give a credit or extend a trial with a reason. | S | Every action is audited and visible to the agency Owner where it changes their bill. | BR-02, BR-04 |
+| FR-1.14 | The Rally team shall post announcements (for example planned maintenance) shown as a banner to all agencies or to chosen plans, with a start and end time. | C | The banner appears and disappears on time; agencies can dismiss it. | BR-04 |
 
 ### 4.2 Module 2: Auth and team
 | ID | Requirement | Pri | Acceptance criteria | BR |
@@ -266,7 +278,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-2.5 | Planners and field staff shall see only the events and leads assigned to them, unless granted "all events". | S | An unassigned event returns 404 for that user; assignment changes apply immediately. | BR-06 |
 | FR-2.6 | The system shall offer optional two-step sign-in by email code: each user turns it on or off for themselves in My account › Security. When it is on, after the password (or Google) step the system emails a 6-digit code that must be entered. | S | Off by default; the code expires after 10 minutes and works once; 5 wrong codes end the attempt; "Trust this device for 30 days" skips the code on that device; an Owner or Admin can turn it off for a member who lost access to their email, which is written to the audit log and emailed to the member. | BR-06 |
 | FR-2.7 | The system shall list active sessions and allow revoking them; refresh tokens rotate, and reuse of an old token revokes the whole session family. | M | Signing out everywhere else ends the other sessions within 15 minutes (access token lifetime); reuse detection is tested. | BR-06 |
-| FR-2.8 | Clients and vendors shall access the portal by magic link or a one-time code by email or WhatsApp, scoped to their own records, without passwords. | M | Links expire after 30 days of inactivity; codes after 10 minutes; a client sees only their quotes, invoices and events. | BR-07 |
+| FR-2.8 | Clients, vendors and guests shall open their page from a private link, with no password, no sign-in and no code. Each booking, vendor booking and ticket has its own link; the link shows only that record. | M | The link holds a random 128-bit token; the agency can reset it at any time, which stops the old link; pages send `noindex` and `no-referrer`; opens are logged on the booking timeline; links stop working 90 days after the event ends; 20 bad tokens from one IP in a minute are blocked | BR-07 |
 | FR-2.9 | The system shall limit sign-in and code attempts and lock out after repeated failures. | M | After 10 failed attempts in 15 minutes for one account or IP, further attempts get 429 for 15 minutes; the owner is emailed. | BR-06 |
 | FR-2.10 | Owners and Admins shall manage roles and access: edit the permissions of built-in roles (except Owner), create, rename and delete custom roles, give a member several roles, set each member's event access (assigned events or all events), and suspend or remove members. | M | Changes apply on the member's next request; a role still held by members can't be deleted until they are moved; every change is in the audit log; an Admin can't grant a permission they don't have; the last Owner can't be removed or demoted. | BR-06 |
 
@@ -277,7 +289,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-3.2 | Form settings shall include open and close dates, a capacity limit, one response per phone or email, a success message or redirect, linked event or ticket types, a payment step, and the language (Bangla or English). | M | A closed or full form shows a friendly message; a duplicate phone gets "already registered" with an option to update. | BR-09 |
 | FR-3.3 | Published forms shall be versioned; editing creates a new version, and each submission keeps the version it was made with. | M | Old submissions show their original questions; analytics can be filtered by version. | BR-09 |
 | FR-3.4 | Each form shall have a share link built for in-app browsers: no login, no cookies required, a link preview with title, description and image, a QR code, a "Share on WhatsApp" button, fields prefilled from link parameters, and UTM capture. | M | On a mid-range Android phone over slow 4G inside WhatsApp: page loads with LCP ≤ 2.5 s and total JavaScript ≤ 70 KB compressed; the WhatsApp and Facebook previews show the image and title; `?name=&phone=` prefill works. | BR-09 |
-| FR-3.5 | Forms may require phone verification by one-time code, sent by WhatsApp first with SMS as fallback. | S | The code expires after 10 minutes; 5 wrong tries lock that phone for 15 minutes; verified submissions carry a "verified" badge. | BR-09 |
+| FR-3.5 | *Removed 2026-12-12:* forms don't ask for a one-time code. People submit without any check, and spam is handled by FR-3.6 and duplicate detection (FR-3.14). | — | — | BR-09 |
 | FR-3.6 | Public forms shall be protected against spam by rate limits per IP and phone, an invisible bot check (Cloudflare Turnstile) and a honeypot field. | M | Automated floods are blocked without challenging normal users; blocked attempts are counted in form analytics. | BR-09 |
 | FR-3.7 | A form shall be publishable as a WhatsApp Flow, sent by a template message or in reply to a keyword or a click-to-WhatsApp ad; completed Flows become submissions. | S | A test user completes the Flow inside WhatsApp and the submission appears in the inbox within 10 seconds, with channel = WhatsApp. | BR-08, BR-09 |
 | FR-3.8 | Inbound WhatsApp messages shall create or update a lead and conversation; agents reply from the inbox: free text within the 24-hour window, approved templates outside it. | S | The composer shows the time left in the window; outside it, only templates can be chosen; delivery and read receipts are shown. | BR-08 |
@@ -299,21 +311,24 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-4.2 | The system shall keep a catalogue of items and packages (e.g. décor, catering per head, photography, vehicle per day) with unit, cost price, sell price or markup %, and default vendor. | M | Changing a catalogue price doesn't change quotes already sent; packages expand into their items on a quote. | BR-12 |
 | FR-4.3 | The quote builder shall support sections, catalogue or custom line items, quantities, per-head pricing tied to guest count, line and total discounts, VAT, currency, notes, terms and a validity date. It shall show totals and an internal cost and margin that clients never see. | M | Changing the guest count updates per-head lines instantly; the margin shows in the admin only; totals are correct to the smallest currency unit. | BR-12 |
 | FR-4.4 | Quotes below a configurable margin (default 15%) shall need Owner or Admin approval before sending. | S | A planner can't send a low-margin quote; the approver gets a notification; the decision is recorded. | BR-12 |
-| FR-4.5 | Quotes shall be sent as a branded PDF and a portal link, by email or WhatsApp; the system tracks when they are opened. | M | The PDF renders Bangla correctly; the first open is recorded in the lead timeline. | BR-12 |
+| FR-4.5 | Quotes shall be sent as a branded PDF and a booking page link, by email or WhatsApp; the system tracks when they are opened. | M | The PDF renders Bangla correctly; the first open is recorded in the lead timeline. | BR-12 |
 | FR-4.6 | Clients shall accept a quote online (typed name, checkbox, recorded time and IP) or request changes with a comment, which creates a new version. | M | An accepted quote can't be edited; a change request notifies the planner and links to the new version. | BR-13 |
 | FR-4.7 | On acceptance, the system shall create the event (from the template for the event type), the invoices from the payment schedule, and the budget lines from the quote costs. | M | The event, budget and deposit invoice exist within 5 seconds; the client receives the deposit invoice link. | BR-13 |
-| FR-4.8 | Quotes shall expire after their validity date, with a reminder to the client 2 days before. | S | An expired quote shows "Expired" in the portal and can't be accepted; the lead's stage doesn't change automatically. | BR-13 |
+| FR-4.8 | Quotes shall expire after their validity date, with a reminder to the client 2 days before. | S | An expired quote shows "Expired" on the booking page and can't be accepted; the lead's stage doesn't change automatically. | BR-13 |
 
-### 4.5 Module 5: Client portal
+### 4.5 Module 5: Client booking page
+Booking should feel easy. The agency sends the client **one link**; it opens **one page** with everything about their event. No account, no password, no code, and only a few plain actions: accept, pay, approve, message on WhatsApp.
+
 | ID | Requirement | Pri | Acceptance criteria | BR |
 |---|---|---|---|---|
-| FR-5.1 | The portal home shall show the client's events, a countdown, next steps and the outstanding balance, branded for the agency. | M | It loads in under 2.5 s (LCP) on a mid-range phone; it shows only this client's data. | BR-14 |
-| FR-5.2 | Clients shall view, compare versions of, accept, or request changes to quotes (see FR-4.6). | M | Both versions are visible side by side with changes highlighted. | BR-13 |
+| FR-5.1 | Each booking shall have one page, opened from its private link (FR-2.8), showing in order: the event (name, date, venue, countdown and progress line), what needs the client now, the quote, payments, approvals, the plan (agenda and shared documents), and contact buttons, branded for the agency. | M | It loads in under 2.5 s (LCP) on a mid-range phone inside WhatsApp; it shows only this booking; it needs no sign-in. | BR-14 |
+| FR-5.2 | Clients shall read the latest quote on the page and accept it (typed name and a tick) or ask for changes with a short note (see FR-4.6). | M | Only the latest version is shown, with "changed since last time" marks; accepting records name, time and IP. | BR-13 |
 | FR-5.3 | Clients shall pay invoices online (SSLCommerz: cards, bKash, Nagad; Stripe: cards), or report an offline payment with proof for Finance to verify. | M | A successful payment marks the invoice paid (or partly paid) within 1 minute and emails a receipt; offline reports show "Awaiting verification". | BR-13, BR-21 |
 | FR-5.4 | The agency shall send approval requests (menu, décor, budget change) with attachments; the client approves or rejects with a comment. | S | Decisions are recorded with time and name; an approved budget change updates the event budget and, where needed, the invoices. | BR-14 |
 | FR-5.5 | Clients shall see the agenda, the RSVP and guest-count summary, and shared documents. | S | Only documents marked "shared with client" are visible. | BR-14 |
-| FR-5.6 | Clients and the agency shall exchange messages in the portal, with email or WhatsApp notifications. | S | A new message notifies the other side within 1 minute; the thread is part of the event record. | BR-14 |
-| FR-5.7 | Clients shall add or import guests for their own event (e.g. the wedding guest list), which the agency can invite. | S | A CSV import of 500 guests completes with a row-level error report. | BR-14 |
+| FR-5.6 | The page shall offer "Message on WhatsApp" and "Call" buttons to the planner instead of a chat inside the page. | S | The buttons open WhatsApp or the dialer with the planner's number and the booking name filled in. | BR-14 |
+| FR-5.7 | *Removed 2026-12-12 to keep the page simple:* clients send their guest list to the planner (for example on WhatsApp), and the agency imports it (FR-6.6). | — | — | BR-14 |
+| FR-5.8 | Clients shall be able to follow the same booking in the app (client mode) by opening the link on a phone with the app installed, or by scanning the booking QR; the app adds push reminders for payments and approvals. | S | The link opens the app on Android (App Links) and iOS (Universal Links) when installed, and the web page otherwise; no sign-in is asked. | BR-14 |
 
 ### 4.6 Module 6: Events and planning
 | ID | Requirement | Pri | Acceptance criteria | BR |
@@ -326,7 +341,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-6.6 | The system shall manage guests and RSVPs: guest groups (e.g. bride's side), plus-ones, RSVP status by form, dietary and access notes. | M | RSVP form answers update the guest record; counts by status are shown live. | BR-17 |
 | FR-6.7 | The system shall manage ticket types (free or paid), price, quantity, sales window and limit per order. | M | Ticket sales stop at the quantity or the window end; sold-out types show "Sold out". | BR-18 |
 | FR-6.8 | The system shall export a minute-by-minute run sheet PDF for an event day. | C | The PDF lists sessions, venues, vendors, staff and contacts in time order. | BR-16 |
-| FR-6.9 | Attendees shall see in the app: their tickets with QR, the agenda, venue directions and announcements, after signing in by magic link or ticket code. | M | Tickets are available offline once downloaded; the agenda shows times in the event's time zone. | BR-38 |
+| FR-6.9 | Attendees shall see in the app: their tickets with QR, the agenda, venue directions and announcements, opened from their ticket link or by entering the ticket code; no sign-in. | M | Tickets are available offline once downloaded; the agenda shows times in the event's time zone. | BR-38 |
 
 ### 4.7 Module 7: Vendors
 | ID | Requirement | Pri | Acceptance criteria | BR |
@@ -342,12 +357,12 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | ID | Requirement | Pri | Acceptance criteria | BR |
 |---|---|---|---|---|
 | FR-8.1 | Venues shall be found with Google Places Autocomplete and saved with name, address, coordinates, place ID, notes (gate, parking) and photos. | M | Selecting a suggestion fills the address and pin; the pin can be moved manually; the place ID is stored. | BR-26 |
-| FR-8.2 | Events shall have a map showing venues, hotels and pickup points (Google Maps JavaScript in the admin and portal, native Maps SDKs in the app). | M | All event places show with category icons; tapping one shows its notes. | BR-26 |
+| FR-8.2 | Events shall have a map showing venues, hotels and pickup points (Google Maps JavaScript in the admin and booking page, native Maps SDKs in the app). | M | All event places show with category icons; tapping one shows its notes. | BR-26 |
 | FR-8.3 | Planners shall build day itineraries with several stops; the system shows the route, distance and duration for the planned departure time (traffic-aware). | M | Reordering stops recalculates within 2 seconds; the route line shows on the map. | BR-27 |
 | FR-8.4 | The system shall flag consecutive sessions at different venues when the gap is shorter than the route duration plus a buffer (default 15 minutes). | M | The agenda conflict shows "Needs 48 min, has 30 min". | BR-27 |
 | FR-8.5 | The system shall suggest the best stop order for pickup routes. | S | The suggested order is shown with the time saved; the planner accepts or ignores it. | BR-27 |
 | FR-8.6 | The system shall manage vehicles (capacity, driver) and shuttle runs (route, departure time, stops, assigned guests), with a run sheet for each driver. | M | Assigned guests can't exceed vehicle capacity; the driver sees their runs in the app. | BR-27 |
-| FR-8.7 | The app and portal shall open turn-by-turn navigation in Google Maps for any stop or venue. | M | Tapping "Navigate" opens Google Maps (app or web) with the destination set. | BR-27 |
+| FR-8.7 | The app and booking page shall open turn-by-turn navigation in Google Maps for any stop or venue. | M | Tapping "Navigate" opens Google Maps (app or web) with the destination set. | BR-27 |
 | FR-8.8 | Ticket and RSVP confirmations shall include the venue map and a "Get directions" link. | S | Present in emails, WhatsApp messages and the app. | BR-26 |
 
 ### 4.9 Module 9: Event-day operations
@@ -392,7 +407,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | ID | Requirement | Pri | Acceptance criteria | BR |
 |---|---|---|---|---|
 | FR-12.1 | Agencies shall connect their Meta assets (Pages, ad accounts, Pixel) with Facebook Login for Business. | S | Connected assets are listed with permission status; disconnecting removes the tokens. | BR-32 |
-| FR-12.2 | Public forms and the portal shall fire the Meta Pixel (only after consent), and the server shall send matching Conversions API events (Lead, CompleteRegistration, InitiateCheckout, Purchase) with the same event ID for deduplication and hashed customer data. | S | Meta's Test Events tool shows the browser and server events deduplicated; no Pixel fires before consent. | BR-32 |
+| FR-12.2 | Public forms and the booking page shall fire the Meta Pixel (only after consent), and the server shall send matching Conversions API events (Lead, CompleteRegistration, InitiateCheckout, Purchase) with the same event ID for deduplication and hashed customer data. | S | Meta's Test Events tool shows the browser and server events deduplicated; no Pixel fires before consent. | BR-32 |
 | FR-12.3 | The system shall sync ad insights daily (campaign, ad set and ad: spend, impressions, reach, clicks, leads, cost per lead) and link them to Rally forms and events by UTM tags and Lead Ads form IDs. | S | Yesterday's spend appears by 07:00 in the agency's time zone; unlinked campaigns are listed for mapping. | BR-33 |
 | FR-12.4 | An ROI report shall show cost per lead, cost per booked client, and the revenue and margin from bookings sourced from campaigns. | S | Numbers match the inbox and profit and loss data for the chosen dates. | BR-33 |
 | FR-12.5 | The system could create a Lead Ads instant form from a Rally form and a paused campaign draft, with a link to finish it in Ads Manager. | C | The campaign is always created with status PAUSED; nothing is spent until the agency starts it. | BR-34 |
@@ -418,6 +433,21 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-14.4 | The audit log shall record who did what and when (entity, action, a before-and-after summary, IP), with filters and export, kept for 1 year. | M | Changes to money, permissions, integrations and closed events are always logged; log entries can't be edited. | BR-36 |
 | FR-14.5 | A public demo agency shall allow one-click sign-in as different roles; outbound messages, real payments and ad actions are blocked; data resets nightly. | M | Blocked actions explain why; the reset finishes within 5 minutes and nobody is left signed in to deleted data. | BR-37 |
 | FR-14.6 | Global search (Ctrl/⌘-K) shall find leads, clients, events, vendors and invoices. | S | Results appear within 300 ms for 50,000 records. | BR-35 |
+
+### 4.15 Module 15: Agency storefront (browse and book)
+Each agency gets a public site where customers browse what it offers and book in a few taps. The site looks and works like the agency's kind of business: a tour company shows departures, day-by-day itineraries and routes; a wedding planner shows packages and décor; a conference organiser shows agendas and tickets.
+
+| ID | Requirement | Pri | Acceptance criteria | BR |
+|---|---|---|---|---|
+| FR-15.1 | Each agency shall have a public storefront at `{agency}.rally.app` (or its custom domain, FR-1.7) listing its published offers, grouped by event type, with search and simple filters (type, date, price, place). | M | It works without sign-in; it loads with LCP ≤ 2.5 s on slow 4G; only published offers show. | BR-40 |
+| FR-15.2 | An offer shall be one of these event types, each with its own layout: **Tour** (departure dates, seats left, day-by-day itinerary, route map, hotels, inclusions and exclusions, pickup points), **Wedding and family events** (packages, décor and venue gallery, menu, what's included), **Corporate and conference** (agenda, speakers, venue, ticket types), **Concert and show** (date, line-up, seat or ticket types), and **Custom** (free sections). | M | Choosing the type sets the sections and layout; the agency can hide sections it doesn't use. | BR-40, BR-41 |
+| FR-15.3 | Every offer shall have a photo and video gallery: cover image, up to 40 photos and YouTube or Facebook video links, shown full screen with swipe on phones. | M | Images are resized to several sizes and served lazily; the first image shows in under 1 s on 4G. | BR-40 |
+| FR-15.4 | The offer page shall show every detail the customer needs to decide: price per person or per package, what's included, dates and seats or availability, place on a map, policies (cancellation, payment schedule), and reviews if the agency adds them. | M | Sold-out dates show "Sold out"; prices show in the agency's currency. | BR-40 |
+| FR-15.5 | Customers shall book from the offer page in one short form: date or departure, number of people, name, phone and optional note; then pay the deposit online or choose "Pay later". No account, sign-in or code. | M | Booking takes under 60 seconds on a phone; the agency sees it in the inbox at once; the customer gets their booking page link (FR-5.1) by WhatsApp or email. | BR-40, BR-07 |
+| FR-15.6 | Seats for tour departures and ticketed events shall be held for 15 minutes while the customer pays, and released if they don't. | M | Two customers can't take the last seat; an unpaid hold frees the seat after 15 minutes. | BR-40 |
+| FR-15.7 | The agency shall choose its business type at sign-up (tours, weddings, corporate, concerts or mixed), which sets the storefront's default layout, sample offers and words (for example "departure" for tours, "package" for weddings). | S | Changing the business type later keeps existing offers. | BR-41 |
+| FR-15.8 | The storefront and every offer shall share well on WhatsApp and Facebook: title, image and price in the link preview, and a "Share on WhatsApp" button. | S | Previews show image, title and price in WhatsApp and Facebook. | BR-40 |
+| FR-15.9 | Each offer shall also be shown in the app's client mode, so customers with the app can browse and book there too. | C | Booking in the app creates the same booking and booking page. | BR-40 |
 
 ## 5. Screen inventory and main flows
 
@@ -450,7 +480,6 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | Reports | Analysis | Report list, filters, exports | 14.2, 14.3 |
 | Settings | Agency settings | Profile, branding, domain, team (members, invites, several roles each, event access), roles and permissions editor, payment providers, integrations, billing, notifications, audit log, export | 1.3–1.9, 2.3–2.7, 2.10, 10.1, 14.4 |
 | My account | The signed-in user | Profile, language, two-step sign-in by email (on or off), trusted devices, active sessions | 2.6, 2.7 |
-| Super-admin console | Platform | Agencies, usage, plans, flags, support access | 1.8 |
 
 **Navigation map**
 ```mermaid
@@ -483,46 +512,61 @@ flowchart LR
   ws --> t9["Documents and messages"]
 ```
 
-### 5.2 Portal and public forms
+### 5.2 Booking page, public forms and links
 | Screen | Users | Purpose | FR |
 |---|---|---|---|
-| Public form | Anyone | Enquiry, registration, RSVP; optional OTP and payment step | 3.1–3.6 |
+| Storefront home | Anyone | The agency's offers by event type, search and filters | 15.1, 15.7 |
+| Offer page: tour | Anyone | Gallery, departures and seats, day-by-day itinerary, route map, hotels, inclusions, price, Book | 15.2–15.4 |
+| Offer page: wedding package | Anyone | Gallery, packages, what's included, menu, Book or Ask | 15.2–15.4 |
+| Offer page: conference or show | Anyone | Gallery, agenda or line-up, venue, ticket types, Book | 15.2–15.4 |
+| Book | Anyone | Date, people, name, phone, note; pay deposit or pay later | 15.5, 15.6 |
+| Public form | Anyone | Enquiry, registration, RSVP; optional payment step; no code | 3.1–3.4, 3.6 |
 | Form success / ticket confirmation | Guest | Next steps, add to calendar, directions, share | 8.8, 10.5 |
 | Ticket checkout | Guest | Ticket types, promo code, hold timer, pay | 10.5, 10.6 |
-| Magic-link sign-in | Client, Vendor, Guest | One-time code or link | 2.8 |
-| Client home | Client | Events, balance, next steps | 5.1 |
-| Quote view | Client | Versions, accept, request changes | 4.6, 5.2 |
-| Invoice and pay | Client | Pay online or report an offline payment | 5.3 |
-| Approvals | Client | Approve or reject requests | 5.4 |
-| Event view | Client | Agenda, guests, documents, messages, guest import | 5.5–5.7 |
+| Booking page | Client | One page: event and progress, what needs you, quote (accept or ask for changes), payments (pay), approvals, plan and documents, WhatsApp and call buttons | 2.8, 5.1–5.6 |
+| Pay | Client | Chosen invoice: bKash, Nagad, card or "I paid in cash or by bank" | 5.3 |
 | Vendor booking | Vendor | Confirm or decline, schedule, map, upload invoice | 7.4 |
 
 ```mermaid
 flowchart TD
   link["Link opened in WhatsApp<br/>or Facebook"] --> kind{"Which link?"}
+  kind -->|Storefront| sf["Storefront"] --> offer["Offer page<br/>gallery and details"] --> book["Book: date, people,<br/>name, phone"] --> page
   kind -->|Form| form["Public form"]
-  form --> otp{"OTP required?"}
-  otp -->|Yes| code["Enter code"]
-  otp -->|No| submit["Submit"]
-  code --> submit
-  submit --> pay{"Payment step?"}
+  form --> pay{"Payment step?"}
   pay -->|Yes| checkout["Ticket checkout"]
   pay -->|No| done["Success page"]
   checkout --> done
-  kind -->|Quote or invoice| auth["Magic link check"]
-  auth --> home["Client home"]
-  home --> q["Quote view"]
-  home --> inv["Invoice and pay"]
-  home --> appr["Approvals"]
-  home --> ev["Event view"]
+  kind -->|Booking| page["Booking page<br/>no sign-in"]
+  page --> acc["Accept quote"]
+  page --> paynow["Pay"]
+  page --> appr["Approve"]
+  page --> wa["WhatsApp the planner"]
   kind -->|Vendor| vb["Vendor booking"]
 ```
+
+### 5.4 Platform console (Rally team)
+| Screen | Users | Purpose | FR |
+|---|---|---|---|
+| Console sign-in | Super-admin | Email and password, then an email code (always) | 1.10 |
+| Overview | Super-admin | Agencies by status, trials ending, MRR, failed payments, signups, service health | 1.11 |
+| Agencies | Super-admin | Search and filter agencies by plan, status and usage | 1.8 |
+| Agency detail | Super-admin | Plan, usage against limits, team, billing history, notes, support access, suspend or restore | 1.8, 1.13 |
+| Plans and prices | Platform owner | Edit plans, prices, limits and features | 1.12 |
+| Billing | Finance ops | Subscription invoices and payments, retries, credits, annual SSLCommerz invoices | 1.13 |
+| Feature flags and announcements | Platform owner, Support | Flags per plan or agency; maintenance banners | 1.8, 1.14 |
+| Services | Super-admin | Each service's health, version, error rate and queue depth | 1.11 |
+| Audit log | Super-admin | Every console action, filterable | 1.8 |
+| Platform team | Platform owner | Rally staff and their platform roles | 1.10 |
 
 ### 5.3 Mobile app
 | Screen | Mode | Purpose | FR |
 |---|---|---|---|
-| Sign in | Both | Staff: email, Google or invite code; Attendee: magic link or ticket code | 2.1, 2.8, 6.9 |
-| My events | Both | Assigned events (staff) or tickets (attendee) | 6.9 |
+| Choose mode | All | Event staff, client or attendee | 2.1, 2.8, 6.9 |
+| Sign in | Staff | Email, Google or invite code; email code only if the user turned it on | 2.1, 2.6 |
+| Open my booking | Client | Opened from the booking link or by scanning the booking QR; no sign-in | 2.8, 5.8 |
+| My booking | Client | The booking page in the app: progress, what needs you, quote, payments, approvals, plan | 5.1–5.6, 5.8 |
+| Pay | Client | Pay an invoice with bKash, Nagad or card | 5.3 |
+| My events | Staff, Attendee | Assigned events (staff) or tickets (attendee) | 6.9 |
 | Run sheet | Staff | Today's sessions, tasks, contacts | 6.8 |
 | Scanner | Staff | QR scan, result, manual search, offline badge, sync status | 9.4, 9.5 |
 | Duty and location | Staff | On-duty switch, consent, indicator | 9.1 |
@@ -532,16 +576,17 @@ flowchart TD
 | Ticket | Attendee | QR, ticket details, works offline | 6.9 |
 | Agenda | Attendee | Sessions by day | 6.9 |
 | Directions | Attendee | Venue map, navigate, my shuttle | 8.7, 8.8 |
-| Announcements | Both | Push inbox | 9.8, 13.3 |
+| Announcements | All | Push inbox | 9.8, 13.3 |
 
 ```mermaid
 flowchart TD
-  start["Open app"] --> signin{"Signed in?"}
-  signin -->|No| auth["Sign in<br/>staff or attendee"]
-  signin -->|Yes| mode{"Mode"}
-  auth --> mode
-  mode -->|Staff| sevents["My events"]
-  mode -->|Attendee| aevents["My tickets"]
+  start["Open app or a link"] --> mode{"Mode"}
+  mode -->|Staff| auth["Sign in"]
+  auth --> sevents["My events"]
+  mode -->|Client| cb["My booking<br/>from the link, no sign-in"]
+  cb --> cpay["Pay"]
+  cb --> cappr["Approve"]
+  mode -->|Attendee| aevents["My tickets<br/>from the ticket link"]
   sevents --> run["Run sheet"]
   sevents --> scan["Scanner"]
   sevents --> duty["Duty and location"]
@@ -557,10 +602,11 @@ flowchart TD
 ## 6. External interface requirements
 
 ### 6.1 User interfaces
-- **Look (decided 2026-12-12, see [design/README.md](design/README.md)):** a blend of two themes. *Operations* for staff tools (admin and the staff app) and *Celebration* for client and guest screens (portal, forms, checkout, attendee app).
+- **Look (decided 2026-12-12, see [design/README.md](design/README.md)):** a blend of two themes. *Operations* for staff tools (admin and the staff app) and *Celebration* for client and guest screens (booking page, forms, checkout, client and attendee app).
 - **Admin:** the *Operations* theme, a distinctive "field operations" look (paper-white surfaces, transit-map route lines, signal colours for status, softened with 12 px corners), not a generic dashboard template. Keyboard shortcuts for the inbox and global search. Responsive down to tablet width.
-- **Portal and forms:** the *Celebration* theme; mobile first; large touch targets (at least 44 px); the agency's brand colours; Bangla and English switch.
-- **App:** *Operations* in staff mode and *Celebration* in attendee mode; Material 3 on Android and the same Compose design on iOS; high-contrast scanner screens readable in sunlight; works one-handed.
+- **Booking page and forms:** the *Celebration* theme; plain and short, with few options; mobile first; large touch targets (at least 44 px); the agency's brand colours; Bangla and English switch.
+- **Platform console:** the *Operations* theme with a dark red top bar, so Rally staff always know they are in the platform console.
+- **App:** *Operations* in staff mode and *Celebration* in client and attendee modes; Material 3 on Android and the same Compose design on iOS; high-contrast scanner screens readable in sunlight; works one-handed.
 
 ### 6.2 Software interfaces
 | System | Used for | Protocol and auth | Failure handling |
@@ -577,7 +623,7 @@ flowchart TD
 | Cloudflare Turnstile | Bot checks on forms | Site key and secret | Allow a soft fallback with stricter rate limits |
 | Cloudflare R2 (S3-compatible) | Files | Signed URLs | Retry uploads from the client |
 | Datadog (OTLP intake, Browser RUM and Logs, Kotlin Multiplatform SDK) | Traces, logs, metrics, real-user monitoring, dashboards, SLOs | HTTPS; API key on the server, public client tokens in web and app | Telemetry is sent in the background and dropped when it can't be delivered; never blocks a request; switchable to another OTLP backend or off |
-| Sentry | Errors for the API, admin and portal | HTTPS; DSN; auth token in CI for source maps | Buffered and dropped on failure; never blocks a request |
+| Sentry | Errors for the API, admin and booking page | HTTPS; DSN; auth token in CI for source maps | Buffered and dropped on failure; never blocks a request |
 | Firebase Crashlytics | App crashes and non-fatal errors | Firebase SDKs with the project config files | Stored on the device and sent on the next launch |
 | Better Stack Uptime | Uptime checks, heartbeats, status page | HTTPS checks from outside; heartbeat URLs called by jobs | A failed heartbeat call is logged and does not fail the job |
 
@@ -599,15 +645,16 @@ The phone camera (QR scanning, receipts), GPS (location while on duty) and notif
 | NFR-05 | Reliability and data integrity | No lost or double-counted payment: every webhook is processed idempotently; money is stored as integers in minor units; database backups daily (RPO 24 h, RTO 4 h). | Webhook replay tests; restore drill each quarter. |
 | NFR-06 | Security | OWASP ASVS level 2: argon2id password hashing; secrets and payment details encrypted at the application level; signed, expiring file URLs; rate limits; security headers and CSP; dependency and secret scanning. | ZAP baseline, CodeQL, gitleaks in CI; checklist review. |
 | NFR-07 | Privacy | Collect only what is needed; agencies can export and delete; location history kept 30 days; consent recorded for messaging and the Pixel; follow GDPR-style principles and Bangladesh's data protection rules as they come into force. | Data retention jobs tested; privacy policy reviewed. |
-| NFR-08 | Accessibility | WCAG 2.2 AA for the portal, forms and admin; app screen-reader labels. | axe checks in feature tests; manual screen-reader pass each release. |
+| NFR-08 | Accessibility | WCAG 2.2 AA for the booking page, forms and admin; app screen-reader labels. | axe checks in feature tests; manual screen-reader pass each release. |
 | NFR-09 | Usability | A new planner can build and send a quote within 10 minutes after a 30-minute onboarding; a guest finishes a 6-field form in under 60 seconds. | Usability sessions with 5 users per role. |
 | NFR-10 | Localisation | Every user-facing string in Bangla and English; BDT (৳) and USD formatting; dates and times in the event's time zone; Bangla digits optional. | Missing-translation check in CI. |
 | NFR-11 | Offline | The app works offline for check-in, expense capture, run sheets and tickets; queued actions sync without duplicates. | Maestro flows with the network off. |
 | NFR-12 | Compatibility | Browsers and devices as in §2.4. | Playwright projects for Chromium, WebKit and a mobile viewport; app tests on the oldest supported OS versions. |
 | NFR-13 | Maintainability | TypeScript strict mode; shared zod contracts; ≥ 80% line coverage on domain and service code; architecture decisions recorded as ADRs. | CI coverage gate. |
-| NFR-14 | Observability | Structured JSON logs with request, trace, tenant and user IDs and no personal data; distributed traces from the web and app through the API to jobs; error tracking for the API, admin and portal; real-user monitoring of page and screen speed; health and readiness endpoints; uptime checks and heartbeats for scheduled jobs; dashboards, SLOs and alerts for failed webhooks, jobs, payments and quotas. The monitoring backend can be switched or turned off by configuration. | Redaction and trace-propagation tests in CI; an alert drill before each release (TDD §23.10). |
+| NFR-14 | Observability | Structured JSON logs with request, trace, tenant and user IDs and no personal data; distributed traces from the web and app through the gateway and every service to jobs; error tracking for the API, admin and booking page; real-user monitoring of page and screen speed; health and readiness endpoints; uptime checks and heartbeats for scheduled jobs; dashboards, SLOs and alerts for failed webhooks, jobs, payments and quotas. The monitoring backend can be switched or turned off by configuration. | Redaction and trace-propagation tests in CI; an alert drill before each release (TDD §23.10). |
 | NFR-15 | Compliance | PCI DSS SAQ-A scope (no card data); Meta Platform and WhatsApp Business policies; Google Maps Platform terms. | Review before each major release. |
 | NFR-16 | Mobile stability | Crash-free users ≥ 99.5% and Android ANR rate below 0.47% per release; every crash report has a readable Kotlin or Swift stack trace on both platforms. | Crashlytics for crash-free users; Datadog RUM for ANRs; a forced test crash from the debug menu before each release. |
+| NFR-17 | Service independence | Each service builds, tests and deploys on its own, owns its data, and talks to others only through its API or events. When one service is down, only its features stop: for example, if marketing is down, bookings and payments still work. | Contract tests in CI; a chaos test stops each service in the Compose stack and checks the others still pass their smoke tests. |
 
 ## 8. Data requirements
 
@@ -644,19 +691,19 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR | Functional requirements |
 |---|---|
 | BR-01 | FR-1.1, FR-1.4 |
-| BR-02 | FR-1.2, FR-1.3, FR-1.4, FR-1.5 |
+| BR-02 | FR-1.2, FR-1.3, FR-1.4, FR-1.5, FR-1.12, FR-1.13 |
 | BR-03 | FR-1.6, FR-1.7 |
-| BR-04 | FR-1.8, NFR-14 |
+| BR-04 | FR-1.8, FR-1.10, FR-1.11, FR-1.12, FR-1.13, FR-1.14, NFR-14 |
 | BR-05 | FR-1.9, NFR-01 |
 | BR-06 | FR-2.1, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7, FR-2.9, FR-2.10 |
 | BR-07 | FR-2.8, FR-7.4 |
 | BR-08 | FR-3.7, FR-3.8, FR-3.9, FR-3.10, FR-3.11 |
-| BR-09 | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.5, FR-3.6, FR-3.7 |
+| BR-09 | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.6, FR-3.7 |
 | BR-10 | FR-3.12, FR-3.13, FR-3.15, FR-3.18 |
 | BR-11 | FR-3.14, FR-3.16, FR-3.17 |
 | BR-12 | FR-4.2, FR-4.3, FR-4.4, FR-4.5 |
 | BR-13 | FR-4.6, FR-4.7, FR-4.8, FR-5.2, FR-5.3 |
-| BR-14 | FR-5.1, FR-5.4, FR-5.5, FR-5.6, FR-5.7 |
+| BR-14 | FR-2.8, FR-5.1, FR-5.4, FR-5.5, FR-5.6, FR-5.8 |
 | BR-15 | FR-4.1 |
 | BR-16 | FR-6.1, FR-6.2, FR-6.3, FR-6.4, FR-6.5, FR-6.8 |
 | BR-17 | FR-6.6 |
@@ -682,6 +729,8 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-37 | FR-14.5 |
 | BR-38 | FR-6.9, FR-9.1, FR-9.4, FR-9.5, FR-11.1, NFR-16 |
 | BR-39 | NFR-10 |
+| BR-40 | FR-15.1, FR-15.2, FR-15.3, FR-15.4, FR-15.5, FR-15.6, FR-15.8, FR-15.9 |
+| BR-41 | FR-15.2, FR-15.7 |
 
 ## 10. Acceptance test scenarios
 End-to-end scenarios that prove version 1.0. Each becomes one or more feature files (see the [test plan](TEST-PLAN.md#7-feature-catalogue)).
@@ -689,7 +738,7 @@ End-to-end scenarios that prove version 1.0. Each becomes one or more feature fi
 | ID | Scenario | Covers |
 |---|---|---|
 | AT-01 | An agency signs up, completes onboarding, and upgrades from trial to Pro by card. | FR-1.1–FR-1.4 |
-| AT-02 | A guest opens a form link inside the WhatsApp browser on a phone, verifies by OTP and submits; the lead appears in the inbox in real time. | FR-3.4–FR-3.6, FR-3.11 |
+| AT-02 | A guest opens a form link inside the WhatsApp browser on a phone and submits without any code; the lead appears in the inbox in real time. | FR-3.4, FR-3.6, FR-3.11 |
 | AT-03 | A client completes a WhatsApp Flow enquiry; the planner replies inside the 24-hour window, then only templates are allowed after it closes. | FR-3.7, FR-3.8, FR-13.2 |
 | AT-04 | A Lead Ads test lead arrives through the webhook, is detected as a duplicate of an existing contact, and is merged. | FR-3.9, FR-3.14 |
 | AT-05 | Lead → client → quote with packages → low-margin approval → sent → client requests changes → v2 accepted → event, budget and deposit invoice created. | FR-3.16, FR-4.3–FR-4.7 |
@@ -701,6 +750,9 @@ End-to-end scenarios that prove version 1.0. Each becomes one or more feature fi
 | AT-11 | Two scanners check in guests offline, one duplicate scan, then sync; dashboard counts are correct. | FR-9.4–FR-9.6 |
 | AT-12 | A user of agency A tries to reach every type of agency B resource and is refused each time. | NFR-01, FR-2.4 |
 | AT-13 | Conversion events show as deduplicated in Meta Test Events; the ROI report links spend to booked clients. | FR-12.2–FR-12.4 |
+| AT-17 | On a tour agency's storefront, a customer opens a tour, swipes the gallery, picks a departure for 2 people and pays the deposit; the last seats can't be double-booked; the agency sees the booking in the inbox. | FR-15.1–FR-15.6 |
+| AT-15 | A client opens the booking link from WhatsApp without signing in, accepts the quote and pays the deposit; after the agency resets the link, the old link no longer opens the page. | FR-2.8, FR-5.1–FR-5.3 |
+| AT-16 | A platform owner changes a plan limit and extends one agency's trial in the console; both are audited and the agency Owner sees the trial change. | FR-1.10–FR-1.13 |
 | AT-14 | In the demo agency, sending a WhatsApp message and refunding are blocked; the nightly reset restores the data. | FR-14.5 |
 
 ## 11. Open questions

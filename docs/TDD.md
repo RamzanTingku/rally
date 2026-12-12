@@ -16,7 +16,7 @@ This document explains **how** Rally is built to meet the [SRS](SRS.md). Section
 **Audience:** developers and reviewers.
 
 **Design principles**
-1. **A modular monolith.** One API codebase with strict module boundaries, so it is simple to run on free tiers and easy to split later.
+1. **Microservices (decided 2026-12-12).** Rally is split into small services, each owning one business area and its own data, behind one API gateway. Services talk through their APIs and through events. For the free-tier demo, the same services can run together in one process ("bundle mode", §2.5) without changing their code.
 2. **Contract first.** Shared zod schemas generate the OpenAPI spec, and the typed clients for the admin, the portal and the KMP app come from that spec.
 3. **Tenant safety by construction.** No query can run without a tenant scope (§5).
 4. **Outside services are asynchronous.** Webhooks are acknowledged fast and processed from queues; outgoing calls are queued with retries.
@@ -56,108 +56,126 @@ flowchart TB
 ```mermaid
 flowchart TB
   team(("Agency team"))
-  outside(("Clients, guests, vendors"))
-  mob(("Staff and attendees"))
+  rallyteam(("Rally team"))
+  outside(("Customers, clients,<br/>guests, vendors"))
+  mob(("Staff, clients<br/>and attendees"))
   subgraph vercel["Vercel"]
-    admin["Admin SPA<br/>React, Vite, TanStack"]
-    portal["Portal and forms<br/>Next.js App Router"]
+    admin["Admin SPA<br/>React, Vite"]
+    console["Platform console SPA<br/>React, Vite"]
+    portal["Storefront, booking page,<br/>forms and vendor links<br/>Next.js"]
   end
-  app["Mobile app<br/>Kotlin Multiplatform<br/>Android and iOS"]
-  subgraph render["Render"]
-    api["API<br/>Fastify, REST and Socket.IO"]
-    worker["Worker<br/>BullMQ consumers and schedulers"]
+  app["Mobile app<br/>Kotlin Multiplatform"]
+  subgraph svc["Services (Render)"]
+    gw["gateway<br/>routing, auth check,<br/>rate limits"]
+    rt["realtime<br/>Socket.IO"]
+    identity["identity"]
+    tenancy["tenancy"]
+    leads["leads"]
+    sales["sales"]
+    events["events"]
+    logistics["logistics"]
+    money["money"]
+    comms["comms"]
+    marketing["marketing"]
+    reports["reports"]
   end
-  mysql[("MySQL 8<br/>Aiven")]
-  redis[("Redis<br/>queues, cache, presence")]
+  bus[("Event bus<br/>Redis Streams")]
+  mysql[("MySQL 8<br/>one schema per service")]
   r2[("Object storage<br/>Cloudflare R2")]
-  subgraph third["Third-party services"]
-    meta["Meta APIs"]
-    gmaps["Google Maps Platform"]
-    pay["Stripe and SSLCommerz"]
-    notif["Brevo, FCM, APNs"]
-  end
+  third["Meta, Google Maps,<br/>Stripe, SSLCommerz,<br/>Brevo, FCM, APNs"]
   team --> admin
+  rallyteam --> console
   outside --> portal
   mob --> app
-  admin -->|HTTPS and WebSocket| api
-  portal -->|HTTPS| api
-  app -->|HTTPS and WebSocket| api
-  api --> mysql
-  api --> redis
-  worker --> mysql
-  worker --> redis
-  api -->|signed URLs| r2
-  app -->|direct upload| r2
-  worker --> meta
-  worker --> notif
-  api --> gmaps
-  api --> pay
-  meta -->|webhooks| api
-  pay -->|webhooks and IPN| api
-  admin -.->|Maps JS| gmaps
-  portal -.->|Maps JS| gmaps
-  app -.->|Maps SDKs| gmaps
+  admin --> gw
+  console --> gw
+  portal --> gw
+  app --> gw
+  admin -.->|WebSocket| rt
+  app -.->|WebSocket| rt
+  gw --> identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports
+  identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports <--> bus
+  rt --> bus
+  identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports --> mysql
+  sales & events & money --> r2
+  leads & money & comms & marketing & logistics <--> third
 ```
 
-On the free tier, the **worker runs inside the API process** (`WORKER_IN_PROCESS=true`), because Render's free plan has no background workers. On paid hosting it is a separate service built from the same image.
+### 2.3 Services
+Each service owns one area of the SRS, its own database schema and its own queues. No service reads another service's tables.
 
-### 2.3 API components (C4 level 3)
+| Service | Owns (SRS) | Main data | Publishes (examples) | Listens to (examples) |
+|---|---|---|---|---|
+| `gateway` | Public entry for every client | None (routes, rate-limit counters in Redis) | — | — |
+| `identity` | Users, sign-in, two-step email codes, sessions, team, roles and permissions (FR-2) | users, sessions, memberships, roles, trusted devices | `user.invited`, `member.roles-changed`, `session.revoked` | `tenant.created` |
+| `tenancy` | Agencies, plans, subscriptions, branding, domains, flags, the platform console API (FR-1) | tenants, subscriptions, plans, domains, flags, announcements | `tenant.created`, `tenant.plan-changed`, `tenant.suspended` | `payment.subscription-paid` |
+| `leads` | Forms, submissions, inbox, WhatsApp and Facebook channels (FR-3) | forms, submissions, leads, conversations | `lead.created`, `lead.converted` | `booking.created` |
+| `sales` | Clients, catalogue, quotes, **storefront offers and bookings, the booking page and its links** (FR-4, FR-5, FR-15) | clients, catalogue, quotes, offers, departures, media, bookings, booking links, the booking-page read model | `quote.accepted`, `booking.created`, `booking.link-reset` | `invoice.issued`, `payment.succeeded`, `approval.requested`, `agenda.updated` |
+| `events` | Events, agenda, tasks, documents, approvals, guests, tickets, vendors (FR-6, FR-7) | events, agenda, guests, tickets, vendors, bookings with vendors | `event.created`, `agenda.updated`, `approval.requested`, `ticket.issued` | `quote.accepted`, `booking.created`, `payment.succeeded` |
+| `logistics` | Venues, maps, routes, shuttles, live ops, check-in, incidents (FR-8, FR-9) | venues, itineraries, runs, shifts, check-ins, incidents | `checkin.created`, `run.updated`, `incident.created` | `event.created`, `ticket.issued` |
+| `money` | Payment providers, invoices, orders, payments, refunds, ledger, expenses, profit and loss (FR-10, FR-11) | invoices, payments, orders, ledger, expenses, budgets | `invoice.issued`, `payment.succeeded`, `payment.subscription-paid` | `quote.accepted`, `booking.created`, `event.created` |
+| `comms` | Email, WhatsApp sends, push, templates, announcements, reminders, PDFs (FR-13) | templates, messages, preferences, consent | `message.delivered` | nearly every event that tells someone something |
+| `marketing` | Pixel, Conversions API, ad insights, Lead Ads, Page posts (FR-12) | Meta connections, insights | — | `lead.created`, `booking.created`, `payment.succeeded` |
+| `reports` | Dashboards, reports, search, audit log (FR-14) | read models built from events, audit log | — | every event |
+| `realtime` | Socket.IO for the admin and app (§8) | none (Redis adapter) | — | events that change a screen |
+
+**How they talk**
+- **Requests:** clients call only the `gateway`. It checks the access token (public keys from `identity`), applies rate limits, and forwards to the owning service with a short-lived signed context token (`x-rally-context`: user, tenant, permissions, request ID, trace). Services trust only that token.
+- **Service to service:** only when an answer is needed right now (for example `sales` asks `money` for a payment link). Calls use the generated clients from `packages/contracts`, a 2 s timeout, retries for reads only, and a circuit breaker.
+- **Events:** everything else. A service writes its event to its own `outbox` table in the same transaction as the change; a relay publishes it to a Redis Stream. Consumers use consumer groups and record each event ID in `processed_event`, so handling is idempotent. Event schemas are versioned zod schemas in `packages/contracts`.
+- **Read models:** pages that need data from several services read one local copy built from events. The booking page, for example, is served by `sales` from its `booking_view`, which listens to invoices, payments, approvals and agenda changes. So the page still loads if `money` or `events` is down.
+
 ```mermaid
-flowchart LR
-  subgraph edge["HTTP and socket edge"]
-    routes["Route plugins<br/>zod validated"]
-    hooks["Webhook receivers<br/>verify, store, ack"]
-    sock["Socket.IO gateway"]
-  end
-  subgraph core["Cross-cutting"]
-    auth["Auth and sessions"]
-    tenancy["Tenant context and<br/>scoped data access"]
-    policy["Permission policies"]
-    audit["Audit log"]
-    idem["Idempotency"]
-    ent["Plans and entitlements"]
-  end
-  subgraph modules["Domain modules"]
-    m1["tenancy"]
-    m3["leads and forms"]
-    m4["sales: clients, quotes"]
-    m6["events and guests"]
-    m7["vendors"]
-    m8["logistics and maps"]
-    m9["operations"]
-    m10["payments"]
-    m11["expenses and P and L"]
-    m12["marketing"]
-    m13["comms"]
-    m14["reports"]
-  end
-  subgraph adapters["Adapters"]
-    gw["PaymentGateway<br/>Stripe, SSLCommerz"]
-    ch["Channel<br/>Web, WhatsApp, Facebook"]
-    maps["MapsProvider<br/>Google, Fake"]
-    mail["Mailer, Push"]
-    store["FileStore R2"]
-  end
-  routes --> auth --> tenancy --> policy
-  policy --> modules
-  hooks --> idem
-  sock --> auth
-  modules --> audit
-  modules --> ent
-  m10 --> gw
-  m3 --> ch
-  m13 --> ch
-  m8 --> maps
-  m13 --> mail
-  m6 --> store
+sequenceDiagram
+  autonumber
+  participant C as Customer
+  participant P as Storefront (Next.js)
+  participant G as gateway
+  participant S as sales
+  participant B as Event bus
+  participant M as money
+  participant E as events
+  participant N as comms
+  C->>P: Book tour, 2 people
+  P->>G: POST /public/offers/:id/bookings
+  G->>S: forward (public, rate-limited)
+  S->>S: hold 2 seats, create booking and link (one transaction + outbox)
+  S-->>C: booking page link
+  S->>B: booking.created
+  B->>M: create deposit invoice
+  B->>E: create event or add to departure
+  B->>N: send link on WhatsApp
+  M->>B: invoice.issued
+  B->>S: update booking_view
 ```
 
-Modules talk to each other only through their public service interfaces and **domain events** (e.g. `quote.accepted` → events module creates the event; payments module emits `payment.succeeded` → invoices, tickets and marketing react). Domain events are written to an outbox table in the same transaction and published to BullMQ (§9).
+### 2.4 Inside a service
+Every service has the same shape, from `packages/service-kit`: config checked by zod, pino logs with redaction, problem+json errors, `/health` and `/ready`, request IDs, OpenTelemetry, context-token checks, tenant-scoped data access (§5), the outbox relay, the event consumer, idempotency keys, and BullMQ for its own delayed jobs.
+
+```text
+services/sales/
+├── src/
+│   ├── routes/        HTTP routes (zod in, zod out)
+│   ├── domain/        business rules, no I/O
+│   ├── db/            drizzle schema, migrations, scoped repositories (schema rally_sales)
+│   ├── events/        handlers for events it listens to
+│   ├── jobs/          its own queues
+│   └── main.ts        startService({ name: "sales", routes, handlers, jobs })
+├── test/
+└── Dockerfile
+```
+
+### 2.5 Running the services
+| Mode | Where | How |
+|---|---|---|
+| Separate | Paid hosting, staging | One container per service; the gateway finds services by URL (`SERVICE_URL_SALES`, …) |
+| Bundle | Free-tier demo (Render free web service), local quick start | `services/bundle` imports every service's `startService` and mounts them in one Fastify process; the gateway calls them in-process. The event bus, schemas and contracts stay the same, so moving a service out needs no code change |
+| Compose | Local and CI feature tests | `docker compose --profile services up` runs each service in its own container, to test the real network paths |
 
 ## 3. Technology choices (ADRs)
 | ADR | Decision | Why | Trade-offs |
 |---|---|---|---|
-| ADR-001 | **Fastify + TypeScript**, modular monolith | Fast, explicit plugin model, first-class zod type provider; shows a second Node framework next to TaskFlow's NestJS | Less built-in structure than NestJS: module rules are enforced by lint (dependency-cruiser) |
+| ADR-001 | **Fastify + TypeScript** for every service. *The modular-monolith part was replaced by ADR-015 on 2026-12-12.* | Fast, explicit plugin model, first-class zod type provider; shows a second Node framework next to TaskFlow's NestJS | Less built-in structure than NestJS: a shared `service-kit` gives every service the same shape |
 | ADR-002 | **MySQL 8 + Drizzle ORM** | Third database and ORM in the portfolio; Drizzle gives typed SQL and plain migrations | No row-level security in MySQL: tenant isolation lives in the data-access layer (§5) |
 | ADR-003 | **Shared database, `tenant_id` on every row** | Cheapest and simplest for 100s of small agencies | Needs disciplined scoping and tests; a noisy-neighbour risk handled with per-tenant rate limits |
 | ADR-004 | **Kotlin Multiplatform + Compose Multiplatform** | One codebase for Android and iOS UI and logic; native performance; new skill for the portfolio | iOS interop for Swift-only SDKs (Stripe) uses small Swift bridges |
@@ -170,39 +188,44 @@ Modules talk to each other only through their public service interfaces and **do
 | ADR-011 | **RFC 9457 problem details** for errors | One error shape for all clients | — |
 | ADR-012 | **PDFs from HTML with headless Chromium** in the worker | Correct Bangla shaping and fonts, which pure-JS PDF libraries get wrong | Memory heavy: one PDF at a time, with a queue |
 | ADR-013 | **OpenAPI-generated clients** (`openapi-typescript` for web, OpenAPI Generator `kotlin` multiplatform for the app) | No hand-written API code; drift caught in CI | Generator quirks |
+| ADR-015 | **Microservices**: 11 business services plus a gateway and a realtime edge (§2.3), each owning its schema and deploying on its own | The owner's decision; teams and features can move and scale separately; a failing area doesn't take down bookings and payments | More moving parts: distributed tracing, contract tests and event versioning are required, not optional |
+| ADR-016 | **Redis Streams as the event bus**, with a transactional outbox per service and idempotent consumers | Redis is already in the stack; consumer groups, replay and back-pressure without a new broker | Not a full broker: retention is capped (7 days); can move to NATS JetStream behind the same `bus` interface |
+| ADR-017 | **One MySQL server, one schema and one database user per service** | Data ownership is enforced by grants, at the cost of one server | No cross-service joins: read models are built from events |
+| ADR-018 | **API gateway** (Fastify) in front of all services, with signed context tokens | One public URL, one place for auth checks, CORS and rate limits | An extra hop (about 5 ms); the gateway must stay thin |
+| ADR-019 | **Bundle mode** for the free tier (§2.5) | Free hosting has one small instance; the demo still costs $0 | Bundle mode can hide network problems, so CI also runs the Compose mode |
 | ADR-014 | **OpenTelemetry for instrumentation; Datadog as the main backend; Sentry for errors; Crashlytics for app crashes** | One vendor-neutral instrumentation; Datadog connects traces, logs, metrics and sessions in one place; Sentry and Crashlytics are free and stay on when Datadog is off | Datadog APM, logs and RUM are paid, so the backend is switchable by an env var (§23.9); four monitoring tools to set up |
 
 ## 4. Repository structure
 ```text
 rally/
+├── services/
+│   ├── gateway/             public entry: routing, token check, rate limits, CORS, merged OpenAPI
+│   ├── realtime/            Socket.IO edge fed by the event bus
+│   ├── identity/  tenancy/  leads/  sales/  events/
+│   ├── logistics/ money/    comms/  marketing/  reports/
+│   │   └── src/ routes, domain, db, events, jobs, main.ts   (same shape everywhere, §2.4)
+│   └── bundle/              runs all services in one process for the free tier (§2.5)
 ├── apps/
-│   ├── api/                 Fastify API (+ in-process worker on free tier)
-│   │   ├── src/
-│   │   │   ├── core/        auth, tenancy, policy, audit, idempotency, errors, entitlements, telemetry
-│   │   │   ├── modules/     tenancy, team, leads, sales, portal, events, vendors,
-│   │   │   │                logistics, operations, payments, expenses, marketing, comms, reports
-│   │   │   ├── adapters/    payments/, channels/, maps/, mail/, push/, files/
-│   │   │   ├── jobs/        queue definitions and processors
-│   │   │   ├── db/          drizzle schema, migrations, scoped repositories
-│   │   │   └── main.ts
-│   │   └── test/            unit, integration, api feature tests
-│   ├── worker/              entry point for the separate worker (paid hosting)
-│   ├── admin/               React + Vite admin and super-admin console
-│   └── portal/              Next.js: public forms, client portal, vendor links
+│   ├── admin/               React + Vite admin for agency staff
+│   ├── console/             React + Vite platform console for the Rally team
+│   └── portal/              Next.js: storefront, booking page, public forms, vendor links
 ├── packages/
-│   ├── shared/              zod schemas, enums, money and date helpers, form schema
-│   ├── api-client/          generated TypeScript client
-│   ├── ui/                  design tokens shared by admin and portal
+│   ├── service-kit/         config, logs, errors, health, context tokens, tenant scoping, outbox, bus, idempotency
+│   ├── contracts/           zod schemas for every API and event, versioned; OpenAPI per service
+│   ├── shared/              enums, money and date helpers, form schema
+│   ├── api-client/          generated TypeScript clients
+│   ├── ui/                  design tokens shared by admin, console and portal
 │   └── telemetry/           OTel setup, log fields and redaction list, RUM and Sentry start-up for web
 ├── mobile/                  Gradle KMP project (shared + androidApp + iosApp)
 ├── tests/
 │   ├── features/            Gherkin feature files (web and API)
+│   ├── contracts/           consumer and provider contract tests between services
 │   ├── e2e/                 Playwright step definitions and fixtures
 │   ├── fakes/               WireMock mappings, webhook signers, fake maps
 │   └── load/                k6 scripts
-├── docs/                    PLAN, BRD, SRS, TDD, TEST-PLAN, setup guides, ADRs
+├── docs/                    PLAN, BRD, SRS, TDD, TEST-PLAN, setup guides, ADRs, design
 ├── ops/datadog/             dashboards, monitors and SLOs as JSON
-├── docker-compose.yml       MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock
+├── docker-compose.yml       MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock (+ "services" profile)
 └── .github/workflows/       ci, mobile, cd, release, nightly
 ```
 
@@ -210,10 +233,10 @@ rally/
 
 ### 5.1 Rules
 1. Every tenant-owned table has `tenant_id CHAR(26) NOT NULL`, and every index used for lookups starts with `tenant_id`.
-2. Code outside `db/` may not import the raw Drizzle client. A lint rule (dependency-cruiser) enforces this.
+2. Code outside a service's `db/` may not import the raw Drizzle client, and no service may connect to another service's schema: each service's database user only has grants on its own schema.
 3. All queries go through `scoped(ctx)`, which adds `tenant_id = ctx.tenantId` to every select, update and delete, and sets it on every insert.
 4. Jobs, socket rooms, cache keys and file keys all carry the tenant ID (`t:{tenantId}:...`).
-5. Cross-tenant access is only possible through the explicit `platform(ctx)` repository, used by super-admin code paths and logged.
+5. Cross-tenant access is only possible through the explicit `platform(ctx)` repository, used only by platform-console routes (context tokens with a platform role) and always audited.
 
 ### 5.2 Resolving the tenant
 ```mermaid
@@ -221,7 +244,7 @@ sequenceDiagram
   autonumber
   participant B as Browser or app
   participant P as Portal (Next.js)
-  participant A as API
+  participant A as gateway + service
   participant R as Redis
   participant D as MySQL
   alt Admin or app request
@@ -578,6 +601,72 @@ erDiagram
 ```
 `WEBHOOK_EVENT (id, provider, provider_event_id UNIQUE, tenant_id, payload, status, attempts)` stores every inbound webhook before it is processed.
 
+### 6.4b Storefront and bookings (`sales`, FR-15, FR-5)
+```mermaid
+erDiagram
+  OFFER ||--o{ OFFER_MEDIA : shows
+  OFFER ||--o{ DEPARTURE : runs
+  OFFER ||--o{ OFFER_SECTION : has
+  OFFER ||--o{ BOOKING : receives
+  DEPARTURE ||--o{ BOOKING : fills
+  BOOKING ||--|| BOOKING_LINK : opens
+  BOOKING ||--|| BOOKING_VIEW : "read model"
+  OFFER {
+    char id PK
+    char tenant_id FK
+    varchar type "tour wedding corporate concert custom"
+    varchar slug
+    varchar title
+    json price "per person or package, minor units"
+    varchar status "draft published archived"
+  }
+  OFFER_MEDIA {
+    char id PK
+    char offer_id FK
+    varchar kind "photo video"
+    varchar file_key
+    int position
+  }
+  OFFER_SECTION {
+    char id PK
+    char offer_id FK
+    varchar kind "itinerary inclusions menu agenda speakers policies custom"
+    json body
+    int position
+  }
+  DEPARTURE {
+    char id PK
+    char offer_id FK
+    date starts_on
+    int seats_total
+    int seats_held
+    int seats_sold
+  }
+  BOOKING {
+    char id PK
+    char tenant_id FK
+    char offer_id FK
+    char departure_id FK
+    int people
+    varchar name
+    varchar phone
+    varchar status "held booked paid cancelled"
+    datetime hold_expires_at
+  }
+  BOOKING_LINK {
+    char booking_id PK
+    char token_hash UK
+    datetime expires_at
+    datetime reset_at
+  }
+  BOOKING_VIEW {
+    char booking_id PK
+    json page "event, quote, invoices, approvals, agenda, documents"
+    datetime updated_at
+  }
+```
+Seat holds use `UPDATE departure SET seats_held = seats_held + ? WHERE id = ? AND seats_total - seats_held - seats_sold >= ?`, so two customers can never take the last seat; a `sales:holds` job releases expired holds.
+
 ### 6.5 Events, vendors and costs
 ```mermaid
 erDiagram
@@ -809,15 +898,15 @@ erDiagram
 ### 7.1 Conventions
 | Topic | Rule |
 |---|---|
-| Base | `https://api…/v1`, JSON, UTF-8 |
-| Auth | `Authorization: Bearer <access JWT>` for staff; portal sessions use an HTTP-only cookie on the portal's own domain, exchanged server-side for a short JWT |
+| Base | `https://api…/v1` on the gateway, JSON, UTF-8. The gateway routes by the first path part (`/v1/quotes` → `sales`); the table in §7.2 shows which service owns each group |
+| Auth | `Authorization: Bearer <access JWT>` for staff and the console; customers and clients use no sign-in: public routes are `/v1/public/…`, and booking-page routes take the booking-link token (`/v1/public/bookings/{token}`) |
 | IDs in URLs | ULIDs; a resource of another agency returns **404** (never 403, so its existence isn't revealed) |
 | Lists | Cursor pagination `?cursor=&limit=` (max 100), returns `{ items, nextCursor }`; filters as query parameters; `?sort=-createdAt` |
 | Writes | `Idempotency-Key` header required on POSTs that create money, tickets, check-ins and offline-synced records; the stored response is replayed for 24 h |
 | Concurrency | `If-Match: <version>` on quotes and agendas; mismatch → 409 |
 | Errors | RFC 9457 `application/problem+json` (below) |
 | Rate limits | Per user, per tenant and per IP; `RateLimit-*` headers; 429 with `Retry-After` |
-| Spec | Generated from zod at `/v1/openapi.json`; Swagger UI at `/docs` in non-production |
+| Spec | Each service generates its OpenAPI from zod; the gateway serves the merged spec at `/v1/openapi.json`; Swagger UI at `/docs` in non-production |
 
 ```json
 {
@@ -833,28 +922,30 @@ erDiagram
 Problem types: `validation`, `unauthenticated`, `forbidden`, `not-found`, `conflict`, `plan-limit`, `rate-limited`, `provider-error`, `demo-blocked`, `internal`.
 
 ### 7.2 Resources
-| Module | Main endpoints |
+| Area (service) | Main endpoints |
 |---|---|
-| Auth (FR-2) | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`, `/auth/two-step/email` (on, off, verify code), `/auth/magic/request`, `/auth/magic/verify`; `GET/DELETE /auth/sessions` |
-| Tenancy (FR-1) | `GET/PATCH /tenant`, `/tenant/branding`, `/tenant/domains`, `/tenant/export`; `/billing/checkout`, `/billing/portal`; `/team/members`, `/team/members/:id/roles`, `/team/invites`, `/team/roles` (list, create, edit permissions, delete) |
-| Super-admin (FR-1.8) | `/platform/tenants`, `/platform/tenants/:id/plan`, `/suspend`, `/support-access`, `/platform/flags` |
-| Forms and leads (FR-3) | `/forms`, `/forms/:id/versions`, `/forms/:id/publish`; public `GET /public/forms/:tenantSlug/:slug`, `POST /public/forms/:id/submissions`, `/public/otp/*`; `/leads`, `/leads/:id/stage`, `/leads/:id/notes`, `/leads/:id/convert`, `/leads/merge`; `/conversations`, `/conversations/:id/messages` |
-| Sales (FR-4) | `/clients`, `/catalog/items`, `/catalog/packages`, `/quotes`, `/quotes/:id/versions`, `/quotes/:id/send`, `/quotes/:id/approve` |
-| Portal (FR-5) | `/portal/home`, `/portal/quotes/:id/accept`, `/portal/quotes/:id/changes`, `/portal/invoices/:id/pay`, `/portal/invoices/:id/offline-payment`, `/portal/approvals/:id`, `/portal/messages`, `/portal/guests/import` |
-| Events (FR-6) | `/events`, `/events/:id/agenda`, `/events/:id/tasks`, `/events/:id/documents`, `/events/:id/guests`, `/events/:id/ticket-types`, `/events/:id/runsheet.pdf` |
-| Vendors (FR-7) | `/vendors`, `/events/:id/bookings`, `/bookings/:id/po`, `/bills`, `/bills/:id/payments`; vendor link `GET/POST /vendor-link/:token/*` |
-| Logistics (FR-8) | `/venues`, `/places/autocomplete`, `/places/:placeId`, `/events/:id/itineraries`, `/itineraries/:id/route`, `/itineraries/:id/optimize`, `/vehicles`, `/runs` |
-| Operations (FR-9) | `/events/:id/shifts`, `/shifts/:id/duty`, `/events/:id/pack` (offline check-in pack), `POST /checkins/batch`, `/events/:id/checkins/stats`, `/incidents`, `/events/:id/broadcast` |
-| Payments (FR-10) | `/providers/stripe/connect`, `/providers/sslcommerz`, `/invoices`, `/invoices/:id/send`, `/orders` (ticket checkout), `/orders/:id/checkout-session`, `/payments`, `/payments/:id/refunds`, `/promo-codes`, `/reconciliation` |
-| Expenses (FR-11) | `/expenses`, `/expenses/:id/approve`, `/expenses/:id/reject`, `/budgets`, `/reimbursements`, `/settle-up`, `/events/:id/pnl` |
-| Marketing (FR-12) | `/meta/connect`, `/meta/assets`, `/marketing/roi`, `/marketing/lead-ad-drafts`, `/marketing/page-posts`, `/marketing/event-kit/:eventId` |
-| Comms (FR-13) | `/templates`, `/announcements`, `/notification-preferences` |
-| Reports (FR-14) | `/dashboard`, `/reports/:name`, `/reports/:name/export`, `/audit-log`, `/search` |
+| Auth (`identity`) | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`, `/auth/two-step/email` (on, off, verify code), `/auth/magic/request`, `/auth/magic/verify`; `GET/DELETE /auth/sessions` |
+| Tenancy (`tenancy`) | `GET/PATCH /tenant`, `/tenant/branding`, `/tenant/domains`, `/tenant/export`; `/billing/checkout`, `/billing/portal`; `/team/members`, `/team/members/:id/roles`, `/team/invites`, `/team/roles` (list, create, edit permissions, delete) |
+| Platform console (`tenancy`) | `/platform/tenants`, `/platform/tenants/:id/plan`, `/suspend`, `/support-access`, `/platform/flags` |
+| Forms and leads (`leads`) | `/forms`, `/forms/:id/versions`, `/forms/:id/publish`; public `GET /public/forms/:tenantSlug/:slug`, `POST /public/forms/:id/submissions`, `/public/otp/*`; `/leads`, `/leads/:id/stage`, `/leads/:id/notes`, `/leads/:id/convert`, `/leads/merge`; `/conversations`, `/conversations/:id/messages` |
+| Sales (`sales`) | `/clients`, `/catalog/items`, `/catalog/packages`, `/quotes`, `/quotes/:id/versions`, `/quotes/:id/send`, `/quotes/:id/approve` |
+| Storefront (`sales`) | `/offers`, `/offers/:id/media`, `/offers/:id/departures`, `/offers/:id/publish`; public `GET /public/stores/:agency`, `GET /public/offers/:slug`, `POST /public/offers/:id/bookings` |
+| Booking page (`sales`) | public `GET /public/bookings/:token` (whole page from `booking_view`), `POST /public/bookings/:token/quote/accept`, `/quote/changes`, `/invoices/:id/pay`, `/invoices/:id/offline-payment`, `/approvals/:id`; staff `POST /bookings/:id/link/reset` |
+| Events (`events`) | `/events`, `/events/:id/agenda`, `/events/:id/tasks`, `/events/:id/documents`, `/events/:id/guests`, `/events/:id/ticket-types`, `/events/:id/runsheet.pdf` |
+| Vendors (`events`) | `/vendors`, `/events/:id/bookings`, `/bookings/:id/po`, `/bills`, `/bills/:id/payments`; vendor link `GET/POST /vendor-link/:token/*` |
+| Logistics (`logistics`) | `/venues`, `/places/autocomplete`, `/places/:placeId`, `/events/:id/itineraries`, `/itineraries/:id/route`, `/itineraries/:id/optimize`, `/vehicles`, `/runs` |
+| Operations (`logistics`) | `/events/:id/shifts`, `/shifts/:id/duty`, `/events/:id/pack` (offline check-in pack), `POST /checkins/batch`, `/events/:id/checkins/stats`, `/incidents`, `/events/:id/broadcast` |
+| Payments (`money`) | `/providers/stripe/connect`, `/providers/sslcommerz`, `/invoices`, `/invoices/:id/send`, `/orders` (ticket checkout), `/orders/:id/checkout-session`, `/payments`, `/payments/:id/refunds`, `/promo-codes`, `/reconciliation` |
+| Expenses (`money`) | `/expenses`, `/expenses/:id/approve`, `/expenses/:id/reject`, `/budgets`, `/reimbursements`, `/settle-up`, `/events/:id/pnl` |
+| Marketing (`marketing`) | `/meta/connect`, `/meta/assets`, `/marketing/roi`, `/marketing/lead-ad-drafts`, `/marketing/page-posts`, `/marketing/event-kit/:eventId` |
+| Comms (`comms`) | `/templates`, `/announcements`, `/notification-preferences` |
+| Reports (`reports`) | `/dashboard`, `/reports/:name`, `/reports/:name/export`, `/audit-log`, `/search` |
 | Files | `POST /files/upload-url` (signed PUT to R2), `GET /files/:key` (signed GET) |
 | Webhooks | `POST /webhooks/stripe`, `/webhooks/stripe-connect`, `/webhooks/sslcommerz/ipn`, `GET/POST /webhooks/meta` |
-| Health | `GET /health` (liveness, DB and Redis status), `GET /ready` |
+| Health | Every service: `GET /health` (liveness, its schema and Redis), `GET /ready`; the gateway's `/health` also lists each service's status |
 
 ## 8. Real-time (Socket.IO)
+Sockets live in the `realtime` service. It holds no data: it listens to the event bus and pushes changes to the rooms below.
 - **Handshake:** the access JWT is sent in `auth.token`, verified, and the socket joins `t:{tenantId}` plus the user's own room.
 - Joining event rooms is authorised per event, following the same rules as the REST API.
 - **Redis adapter:** works across several API instances.
@@ -872,6 +963,8 @@ Problem types: `validation`, `unauthenticated`, `forbidden`, `not-found`, `confl
 | `presence.ping` | `{}` | Every 30 s |
 
 ## 9. Background jobs (BullMQ)
+Each service runs its own queues inside its own process (queue names are prefixed with the service, e.g. `money:reconcile`). The `outbox` relay in every service publishes to the event bus instead of a shared queue.
+
 | Queue | Jobs | Retries and backoff | Schedule |
 |---|---|---|---|
 | `outbox` | Publish domain events from the outbox table | 10, exponential | Every 2 s poll plus a push trigger |
@@ -1493,7 +1586,10 @@ Branding (logo, colours, sender name) is served with each portal response and ap
 |---|---|---|---|
 | Access JWT (EdDSA) | 15 min | Memory (web), encrypted storage (app) | Claims: user, tenant, role, plan, session |
 | Refresh token | 30 days, rotated on each use | HTTP-only cookie (web), Keystore / Keychain (app) | Reuse of an old token revokes the family (as in TaskFlow) |
-| Magic link / one-time code | 15 min / 10 min | Hash in DB | Portal sessions last 30 days, sliding |
+| Booking link token | Until 90 days after the event; reset by the agency at any time | Only its SHA-256 hash in DB | 128-bit random; opens one booking page; no sign-in or code. Pages send `noindex` and `Referrer-Policy: no-referrer`; opens are logged; 20 bad tokens a minute from one IP are blocked |
+| Ticket link token | Until 30 days after the event | Hash in DB | Opens one ticket in the browser or the app |
+| Context token (internal) | 60 s | Header between gateway and services | EdDSA-signed by the gateway: user, tenant, permissions, request ID; services reject anything else |
+| Console session | 8 h, no "keep me signed in" | HTTP-only cookie on the console domain | Email code always required; platform roles only |
 | Vendor link | Until the booking closes plus 30 days | Hash in DB | Scope: one booking |
 | Two-step email code | 10 min, one use | Hash in DB | Only when the user turned two-step on; 5 wrong codes end the attempt |
 | Trusted device token | 30 days | HTTP-only cookie (web), Keystore / Keychain (app); hash in DB | Skips the email code on that device; revoked with "sign out everywhere" |
@@ -1581,14 +1677,22 @@ Compose test tags with `testTagsAsResourceId` (Android) and accessibility identi
 - **Design:** a "field operations" look, separate from TaskFlow's ledger style. Tokens live in `packages/ui`: colours, type scale, and route-line motifs for timelines and maps.
 - **Performance:** route-based code splitting; maps and charts load only on screens that use them.
 
-### 19.2 Portal (Next.js App Router)
+### 19.2 Storefront, booking page and forms (Next.js App Router)
 - **Routes:**
+  - `/{agency}` storefront home and `/{agency}/o/{offer}` offer pages
+  - `/{agency}/b/{token}` the booking page
   - `/{agency}/f/{form}` for forms
-  - `/{agency}/p/...` for the client portal
-  - `/{agency}/v/{token}` for vendors
+  - `/{agency}/v/{token}` for vendors, `/{agency}/t/{token}` for tickets
   - on a custom domain, the `{agency}` segment is implied by the host (middleware rewrites)
-- **Form pages:** server components with minimal client JavaScript (validation, OTP, Turnstile). The budget is 70 KB of compressed JavaScript and LCP ≤ 2.5 s on slow 4G (checked by Lighthouse CI).
+- **Event-type layouts:** each offer type (tour, wedding, corporate and conference, concert and show, custom) is a layout component with its own sections; the same data model drives them all. Galleries use responsive images from R2 through Cloudflare image resizing, with lazy loading and swipe on phones.
+- **Booking page:** one server-rendered page from `sales`' `booking_view`; the only client JavaScript is for accept, pay and approve buttons.
+- **Form pages:** server components with minimal client JavaScript (validation, Turnstile). The budget is 70 KB of compressed JavaScript and LCP ≤ 2.5 s on slow 4G (checked by Lighthouse CI).
 - **Languages:** next-intl for Bangla and English; Noto Sans Bengali is self-hosted with `font-display: swap`.
+
+### 19.3 Platform console (Vite SPA)
+- Same stack as the admin, deployed to its own domain (`console.rally.app`), never linked from the admin or the storefront.
+- Its own sign-in against `identity` with platform roles; the email code is always required; sessions last 8 hours.
+- A dark red top bar on every screen, so the Rally team always knows they are acting on the platform.
 
 ## 20. CI/CD
 
@@ -1601,7 +1705,8 @@ flowchart LR
     j2["Unit tests and coverage"]
     j3["Integration tests<br/>Testcontainers MySQL, Redis"]
     j4["Migrations on empty DB<br/>OpenAPI drift check"]
-    j5["Build all apps"]
+    j5["Build changed services and apps<br/>turbo --filter=...[origin/main]"]
+    j8["Contract tests<br/>events and APIs between services"]
     j6["Feature tests<br/>Playwright on Compose stack"]
     j7["Security<br/>gitleaks, audit, CodeQL"]
   end
@@ -1612,8 +1717,8 @@ flowchart LR
   gate -->|Yes| merge["Merge to main"]
   merge --> cd
   subgraph cd["cd.yml"]
-    d1["Re-run CI on main"] --> d2["Deploy API<br/>Render deploy hook"]
-    d2 --> d3["Wait for /health<br/>with new version"]
+    d1["Re-run CI on main"] --> d2["Deploy each changed service<br/>Render deploy hooks"]
+    d2 --> d3["Wait for each service's /health<br/>with new version"]
     d3 --> d4["Deploy admin and portal<br/>Vercel CLI --prod"]
     d4 --> d5["Smoke tests on live"]
   end
@@ -1745,18 +1850,24 @@ flowchart TB
 |---|---|---|
 | Local | `docker compose up` (MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock) + `pnpm dev` | Seed agencies, fake maps unless a key is set |
 | CI | The same Compose stack, built from the PR | Fresh per run |
-| Production (demo) | Render + Vercel + Aiven + R2 | Demo agency reset nightly; test-mode payments; WhatsApp test number |
-| Production (paid, later) | Render paid plans (separate worker, no cold start), managed MySQL with backups | Real agencies |
+| Production (demo) | Render free web service running `services/bundle`, Vercel, Aiven, R2 | Demo agency reset nightly; test-mode payments; WhatsApp test number |
+| Production (paid, later) | One Render service per microservice (paid, no cold start), managed MySQL with backups | Real agencies |
 
-### 22.3 API environment variables
+### 22.3 Service environment variables
+Every service reads the common variables below; each service reads only the provider keys it needs (for example only `money` has Stripe and SSLCommerz keys, only `leads`, `comms` and `marketing` have Meta keys). Each service has its own `DATABASE_URL` user and schema.
+
 | Variable | Purpose |
 |---|---|
+| `SERVICE_NAME` | `gateway`, `identity`, `sales`, … (also the OTel service name) |
+| `SERVICE_URL_<NAME>` | Gateway only: where each service lives; empty in bundle mode |
+| `CONTEXT_SIGNING_KEY`, `CONTEXT_PUBLIC_KEY` | Gateway signs, services verify context tokens |
+| `BUS_STREAM_PREFIX` | `rally:` stream names on Redis |
 | `DATABASE_URL` | MySQL connection (TLS) |
 | `REDIS_URL` | Queues, cache, sockets |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | EdDSA access tokens |
 | `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY_VERSION` | Envelope encryption |
 | `WEB_ADMIN_URL`, `PORTAL_URL`, `CORS_ORIGINS` | Links and CORS |
-| `WORKER_IN_PROCESS` | `true` on the free tier |
+| `BUNDLE_SERVICES` | Bundle mode only: which services to start in one process, e.g. `all` |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | R2 files |
 | `GOOGLE_MAPS_SERVER_KEY` | Places, Geocoding, Routes |
 | `GOOGLE_CLIENT_ID` | Google sign-in |
@@ -1772,7 +1883,7 @@ flowchart TB
 | `TELEMETRY_BACKEND` | `datadog`, `otlp` or `none` (§23.9) |
 | `DD_API_KEY`, `DD_SITE` | Datadog intake (when `TELEMETRY_BACKEND=datadog`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Any other OTLP backend, such as Grafana Cloud or a Collector (when `otlp`) |
-| `OTEL_SERVICE_NAME`, `DD_ENV` | `rally-api`; `demo` or `production`. The version comes from `RENDER_GIT_COMMIT` |
+| `OTEL_SERVICE_NAME`, `DD_ENV` | `rally-<service>`; `demo` or `production`. The version comes from `RENDER_GIT_COMMIT` |
 | `LOG_LEVEL`, `TRACE_SAMPLE_RATE` | `info`; `0.2` in production, `1` in the demo |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Error tracking |
 | `HEARTBEAT_URL_DEMO_RESET`, `HEARTBEAT_URL_RECONCILE`, `HEARTBEAT_URL_FX` | Better Stack heartbeats for nightly and daily jobs |
@@ -2011,7 +2122,7 @@ Outside Datadog:
 ## 24. Cost estimate (monthly)
 | Item | Demo (portfolio) | Small production (about 20 agencies) |
 |---|---|---|
-| Render | $0 (free web service, cold starts) | About $7–25 for API and worker instances |
+| Render | $0 (one free web service in bundle mode, cold starts) | About $85–100: 12 small instances at about $7 each |
 | Redis | $0 (Render Key Value free) | About $10 (persistent) |
 | MySQL | $0 (Aiven free plan) | About $20–50 (managed, backups) |
 | Vercel | $0 (Hobby, non-commercial) | $20 (Pro, needed for commercial use) |
@@ -2022,7 +2133,7 @@ Outside Datadog:
 | Email (Brevo) | $0 (300 a day) | About $10–25 |
 | Datadog (APM, logs, RUM) | $0 on a trial or the student offer; otherwise switched to Grafana Cloud Free or off | About $50–150, driven by hosts, log GB and RUM sessions |
 | Sentry, Crashlytics, Better Stack | $0 (free plans) | $0–50 |
-| **Total** | **$0** | **About $140–350** |
+| **Total** | **$0** | **About $220–430** (microservices add about $80 of hosting over a single service) |
 
 Prices are approximate (December 2026) and must be checked before launch.
 
@@ -2030,7 +2141,10 @@ Prices are approximate (December 2026) and must be checked before launch.
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Free Redis loses data on restart | Delayed jobs lost | Scheduled work also stored in MySQL and re-queued at boot; idempotent jobs |
-| One free Render instance runs both API and worker | Slow API during heavy jobs | Low job concurrency; PDFs one at a time; move the worker out on paid hosting |
+| One free Render instance runs every service (bundle mode) | Slow pages during heavy jobs | Low job concurrency; PDFs one at a time; separate services on paid hosting |
+| Microservices drift apart (event or API changes break another service) | Broken flows in production | Versioned contracts in `packages/contracts`, contract tests in CI, additive-only event changes, consumers ignore unknown fields |
+| Events lost or handled twice | Wrong money or seat counts | Outbox in the same transaction; idempotent consumers with `processed_event`; daily reconciliation in `money` |
+| A slow service slows others | Timeouts across the app | 2 s timeouts, circuit breakers, read models instead of chains of calls |
 | Chromium memory for PDFs | Out-of-memory crashes | Concurrency 1, page reuse, timeouts; fallback to a later retry |
 | KMP iOS interop with Swift-only SDKs | Delays | Thin Swift bridges behind Kotlin interfaces; build iOS early in the mobile phase |
 | Webhooks arriving out of order | Wrong states | Forward-only state machines; provider timestamps; reconciliation |

@@ -15,7 +15,7 @@ This plan explains how Rally is tested, from single functions up to full journey
 
 > **Every acceptance criterion in the SRS is a runnable feature test**, tagged with its requirement ID, so the coverage matrix shows which tests prove which requirement.
 
-**In scope:** the API, worker, web admin, portal and forms, the mobile app (Android and iOS), and the integrations with fakes (and real sandboxes for manual checks).
+**In scope:** the gateway and every service, the web admin, the platform console, the storefront, booking page and forms, the mobile app (Android and iOS), and the integrations with fakes (and real sandboxes for manual checks).
 
 **Out of scope:** testing Meta, Google, Stripe or SSLCommerz themselves.
 
@@ -43,6 +43,12 @@ The base is fast and broad. Each layer up covers fewer, more valuable paths. Mon
 | Feature (mobile) | App journeys, including offline | Maestro flows on an Android emulator and the iOS Simulator | Developer / QA | PR (Android), nightly (iOS) |
 | Non-functional | Performance, accessibility, security, page weight | k6, Lighthouse CI, axe-core, OWASP ZAP | Developer | Nightly and before release |
 | Exploratory and sandbox | Real WhatsApp, Meta test tools, Stripe CLI, SSLCommerz sandbox, real phones | Manual checklist (§15) | QA | Before each release |
+
+### 2.3 Testing microservices
+- **Each service alone:** unit and integration tests run per service with Testcontainers (its own schema, Redis); turbo runs only the services a pull request changes.
+- **Contracts between services:** every event and internal API has a zod schema in `packages/contracts`. Consumer tests record what each consumer reads; provider tests check the producer still matches. A breaking change fails CI.
+- **Together:** feature tests run against the Compose stack with each service in its own container (profile `services`), and once a night in bundle mode too.
+- **Failure:** a nightly chaos smoke stops one service at a time and checks the others' smoke tests still pass (NFR-17).
 
 ## 3. Test environments
 ```mermaid
@@ -125,16 +131,20 @@ tests/
 │   │                 custom-domain.feature, super-admin.feature, export-closure.feature, isolation.feature
 │   ├── auth/         sign-in.feature, google.feature, invites.feature, roles.feature, assignment.feature,
 │   │                 two-step-email.feature, role-editor.feature, multiple-roles.feature,
-│   │                 sessions.feature, magic-link.feature, lockout.feature
+│   │                 sessions.feature, booking-link.feature, lockout.feature
 │   ├── leads/        form-builder.feature, form-settings.feature, form-versions.feature, share-link.feature,
-│   │                 otp.feature, spam.feature, whatsapp-flow.feature, whatsapp-inbox.feature,
+│   │                 spam.feature, whatsapp-flow.feature, whatsapp-inbox.feature,
 │   │                 lead-ads.feature, messenger.feature, inbox.feature, pipeline.feature,
 │   │                 lead-detail.feature, duplicates.feature, assignment-rules.feature,
 │   │                 convert.feature, bulk-import-export.feature, response-time.feature
 │   ├── sales/        clients.feature, catalogue.feature, quote-builder.feature, quote-approval.feature,
 │   │                 quote-send.feature, quote-accept.feature, quote-expiry.feature
-│   ├── portal/       portal-home.feature, pay-invoice.feature, approvals.feature, portal-event.feature,
-│   │                 portal-messages.feature, guest-import.feature
+│   ├── booking/      booking-page.feature, accept-quote.feature, pay-invoice.feature, approvals.feature,
+│   │                 link-reset.feature, whatsapp-buttons.feature
+│   ├── storefront/   storefront-home.feature, tour-offer.feature, wedding-offer.feature, conference-offer.feature,
+│   │                 gallery.feature, book-offer.feature, seat-holds.feature, share-preview.feature
+│   ├── console/      console-sign-in.feature, overview.feature, agency-detail.feature, plans.feature,
+│   │                 billing-ops.feature, flags-announcements.feature, service-status.feature
 │   ├── events/       events.feature, templates.feature, agenda.feature, tasks.feature, documents.feature,
 │   │                 guests-rsvp.feature, ticket-types.feature, runsheet.feature
 │   ├── vendors/      directory.feature, bookings.feature, purchase-orders.feature, vendor-link.feature,
@@ -169,7 +179,9 @@ mobile/maestro/       checkin-online.yaml, checkin-offline.yaml, expense-offline
 | 2 Auth and team | `auth/*.feature` | FR-2.1 – FR-2.9 | web, api, mobile |
 | 3 Forms, leads, inbox | `leads/*.feature` | FR-3.1 – FR-3.18 | web, api |
 | 4 Clients and quotes | `sales/*.feature` | FR-4.1 – FR-4.8 | web, api |
-| 5 Client portal | `portal/*.feature` | FR-5.1 – FR-5.7 | web (WhatsApp in-app viewport) |
+| 5 Booking page | `booking/*.feature` | FR-5.1 – FR-5.8 | web (WhatsApp in-app viewport) |
+| 15 Storefront | `storefront/*.feature` | FR-15.1 – FR-15.9 | web (WhatsApp in-app viewport and desktop) |
+| 1 Platform console | `console/*.feature` | FR-1.8, FR-1.10 – FR-1.14 | web (desktop) |
 | 6 Events and planning | `events/*.feature`, `attendee-ticket.yaml` | FR-6.1 – FR-6.9 | web, api, mobile |
 | 7 Vendors | `vendors/*.feature` | FR-7.1 – FR-7.6 | web, api |
 | 8 Venues, maps, routing | `logistics/*.feature`, `driver-run.yaml` | FR-8.1 – FR-8.8 | web, api, mobile |
@@ -484,11 +496,13 @@ The full matrix is generated from tags (§7). This summary shows which Must requ
 | FR-1.9 | `tenancy/export-closure.feature` |
 | FR-2.1, FR-2.9 | `auth/sign-in.feature`, `auth/lockout.feature` |
 | FR-2.3, FR-2.4 | `auth/invites.feature`, `auth/roles.feature` |
-| FR-2.7, FR-2.8 | `auth/sessions.feature`, `auth/magic-link.feature` |
+| FR-2.7, FR-2.8 | `auth/sessions.feature`, `auth/booking-link.feature` |
 | FR-3.1 – FR-3.4, FR-3.6 | `leads/form-builder.feature`, `leads/form-settings.feature`, `leads/form-versions.feature`, `leads/share-link.feature`, `leads/spam.feature` |
 | FR-3.11 – FR-3.13, FR-3.16 | `leads/inbox.feature`, `leads/pipeline.feature`, `leads/lead-detail.feature`, `leads/convert.feature` |
 | FR-4.1 – FR-4.3, FR-4.5 – FR-4.7 | `sales/*.feature`, `journeys/lead-to-booked-event.feature` |
-| FR-5.1 – FR-5.3 | `portal/portal-home.feature`, `portal/pay-invoice.feature` |
+| FR-5.1 – FR-5.3 | `booking/booking-page.feature`, `booking/pay-invoice.feature` |
+| FR-15.1 – FR-15.6 | `storefront/*.feature` |
+| NFR-17 | `tests/contracts/*`, chaos smoke (stop one service at a time) |
 | FR-6.1, FR-6.3, FR-6.4, FR-6.6, FR-6.7, FR-6.9 | `events/*.feature`, `attendee-ticket.yaml` |
 | FR-7.1, FR-7.2, FR-7.5 | `vendors/directory.feature`, `vendors/bookings.feature`, `vendors/payables.feature` |
 | FR-8.1 – FR-8.4, FR-8.6, FR-8.7 | `logistics/*.feature`, `driver-run.yaml` |
@@ -503,7 +517,7 @@ The full matrix is generated from tags (§7). This summary shows which Must requ
 ## 15. Manual and sandbox checklist (before each release)
 Run with real phones and real test accounts. Nothing here spends money.
 
-- [ ] Open a form link from a real WhatsApp chat (Android and iPhone) and from a Facebook post; check the preview, load time, Bangla text and the OTP.
+- [ ] Open a form link from a real WhatsApp chat (Android and iPhone) and from a Facebook post; check the preview, load time and Bangla text, and that no code is asked.
 - [ ] Complete a WhatsApp Flow on the **Meta test number**; the submission appears in the inbox.
 - [ ] Reply inside the 24-hour window; after the window, only templates are offered.
 - [ ] Send a test lead with Meta's **Lead Ads Testing Tool**; it arrives within 30 seconds.
