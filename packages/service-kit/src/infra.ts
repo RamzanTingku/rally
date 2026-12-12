@@ -1,6 +1,6 @@
 import { Redis } from "ioredis";
 import { createPool, type Pool } from "mysql2/promise";
-import type { Config } from "../config.js";
+import type { Config } from "./config.js";
 import type { Check } from "./health.js";
 
 /** Connections shared by the whole process. The Drizzle ticket builds the db layer on this pool. */

@@ -1,6 +1,6 @@
 import { pino, type DestinationStream, type Logger, type LoggerOptions } from "pino";
 import { REDACT_CENSOR, REDACT_PATHS } from "@rally/telemetry";
-import type { Config } from "../config.js";
+import type { Config } from "./config.js";
 
 interface SerializedRequest {
   method: string;

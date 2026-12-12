@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "../src/core/errors.js";
+import { AppError } from "@rally/service-kit";
 import { makeApp, type TestApp } from "./helpers/app.js";
 
 let t: TestApp;
