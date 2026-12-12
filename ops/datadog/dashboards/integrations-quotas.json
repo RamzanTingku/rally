@@ -32,7 +32,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "max:rally.maps.quota_used_pct{service:rally-api,$env} by {api}",
+                      "query": "max:rally.maps.quota_used_pct{service:rally-*,$env} by {api}",
                       "aggregator": "last"
                     }
                   ],
@@ -79,7 +79,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.maps.calls{service:rally-api,$env} by {api}.as_count()"
+                      "query": "sum:rally.maps.calls{service:rally-*,$env} by {api}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -105,7 +105,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.maps.calls{service:rally-api,$env} by {plan}.as_count()"
+                      "query": "sum:rally.maps.calls{service:rally-*,$env} by {plan}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -140,7 +140,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "min:rally.meta.token_days_left{service:rally-api,$env}",
+                      "query": "min:rally.meta.token_days_left{service:rally-*,$env}",
                       "aggregator": "min"
                     }
                   ],
@@ -184,7 +184,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "max:rally.meta.app_usage_pct{service:rally-api,$env}"
+                      "query": "max:rally.meta.app_usage_pct{service:rally-*,$env}"
                     }
                   ],
                   "formulas": [
@@ -211,7 +211,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.meta.calls{service:rally-api,$env} by {api}.as_count()"
+                      "query": "sum:rally.meta.calls{service:rally-*,$env} by {api}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -237,7 +237,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.whatsapp.messages{service:rally-api,$env} by {kind}.as_count()"
+                      "query": "sum:rally.whatsapp.messages{service:rally-*,$env} by {kind}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -261,7 +261,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.meta.errors{service:rally-api,$env} by {code}.as_count()",
+                      "query": "sum:rally.meta.errors{service:rally-*,$env} by {code}.as_count()",
                       "aggregator": "sum"
                     }
                   ],

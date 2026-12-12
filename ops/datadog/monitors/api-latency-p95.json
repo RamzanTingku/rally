@@ -1,12 +1,12 @@
 {
   "name": "[Rally] API p95 latency above 600 ms",
   "type": "query alert",
-  "query": "percentile(last_15m):p95:rally.http.duration{service:rally-api,env:__ENV__} > 600",
+  "query": "percentile(last_15m):p95:rally.http.duration{service:rally-*,env:__ENV__} > 600",
   "message": "{{#is_alert}}API p95 latency has been above 600 ms for 15 minutes ({{value}} ms).{{/is_alert}}\n{{#is_warning}}Early warning: aPI p95 latency has been above 600 ms for 15 minutes ({{value}} ms).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: slowest routes on the Rally · API overview dashboard, then their traces in APM (database or outside-service spans).\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
   "priority": 2,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:api",
     "managed-by:ops-datadog"

@@ -6,7 +6,7 @@
   "priority": 2,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:slo",
     "managed-by:ops-datadog"

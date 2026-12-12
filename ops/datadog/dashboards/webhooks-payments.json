@@ -28,13 +28,13 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.webhook.processed{service:rally-api,$env,on_time:true}.as_count()",
+                "query": "sum:rally.webhook.processed{service:rally-*,$env,on_time:true}.as_count()",
                 "aggregator": "sum"
               },
               {
                 "data_source": "metrics",
                 "name": "q2",
-                "query": "sum:rally.webhook.processed{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.webhook.processed{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -78,13 +78,13 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.webhook.failed{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.webhook.failed{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               },
               {
                 "data_source": "metrics",
                 "name": "q2",
-                "query": "sum:rally.webhook.received{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.webhook.received{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -128,7 +128,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "max:rally.payments.reconcile_mismatch{service:rally-api,$env}",
+                "query": "max:rally.payments.reconcile_mismatch{service:rally-*,$env}",
                 "aggregator": "last"
               }
             ],
@@ -166,7 +166,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.webhook.received{service:rally-api,$env} by {provider}.as_count()"
+                "query": "sum:rally.webhook.received{service:rally-*,$env} by {provider}.as_count()"
               }
             ],
             "formulas": [
@@ -192,7 +192,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "p95:rally.webhook.lag_s{service:rally-api,$env} by {provider}"
+                "query": "p95:rally.webhook.lag_s{service:rally-*,$env} by {provider}"
               }
             ],
             "formulas": [
@@ -216,7 +216,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.webhook.rejected{service:rally-api,$env} by {provider,reason}.as_count()",
+                "query": "sum:rally.webhook.rejected{service:rally-*,$env} by {provider,reason}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -246,7 +246,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.payments.recorded{service:rally-api,$env} by {provider}.as_count()"
+                "query": "sum:rally.payments.recorded{service:rally-*,$env} by {provider}.as_count()"
               }
             ],
             "formulas": [

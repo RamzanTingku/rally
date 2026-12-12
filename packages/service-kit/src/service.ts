@@ -164,6 +164,7 @@ export async function prepareService(
         .then((n) => n && logger.info({ requeued: n }, "scheduled jobs re-queued"))
         .catch((e: unknown) => logger.error({ err: e }, "could not re-queue scheduled jobs"));
       // JOBS_WORKERS=off leaves the work to another process running the same service.
+      jobs.observeQueues();
       if (env.JOBS_WORKERS !== "off") jobs.startWorkers();
     }
     closeInfra = async () => {

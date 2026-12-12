@@ -177,7 +177,7 @@ export const epics = [
       story("Traces, logs and metrics from the API", "As the on-call developer, I want every request and job traced, logged and measured, so that I can find the cause of a problem in minutes.", [
         t("OpenTelemetry setup for API and worker with the TELEMETRY_BACKEND switch", "H", ["api", "infra", "monitoring"], "TDD §23.2, §23.9, ADR-014", "With otlp a local OTLP receiver gets traces, metrics and logs; with none nothing is sent", { done: true }),
         t("Logging standard: pino with trace_id, request and tenant fields, redaction allow-list", "H", ["api", "security", "monitoring"], "TDD §23.3, TEST-PLAN §9.6", "Redaction suite passes; every request log line has requestId and trace_id", { done: true }),
-        t("Metrics helper plus HTTP and queue metrics (requests, duration, fast tag, queue depth and age, job outcomes)", "H", ["api", "jobs", "monitoring"], "TDD §23.4", "API overview and Queues and jobs dashboards fill with data"),
+        t("Metrics helper plus HTTP and queue metrics (requests, duration, fast tag, queue depth and age, job outcomes)", "H", ["api", "jobs", "monitoring"], "TDD §23.4", "API overview and Queues and jobs dashboards fill with data", { done: true }),
         t("Trace propagation through BullMQ jobs and outgoing calls", "M", ["api", "jobs", "monitoring"], "TDD §23.2, TEST-PLAN §9.6", "Request, its job and the outgoing call share one trace_id in the integration test", { done: true }),
         t("Send API telemetry to Datadog through the agentless OTLP intake", "M", ["infra", "monitoring"], "TDD §23.2, setup/monitoring.md Part B", "Traces, logs and metrics from Render visible in Datadog"),
       ]),

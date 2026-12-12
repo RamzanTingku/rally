@@ -2,7 +2,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
-import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
+import { AggregationType, InstrumentType, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
@@ -78,6 +78,9 @@ export function startTelemetry(env: NodeJS.ProcessEnv = process.env): Telemetry 
   const endpoints = telemetryEndpoints(env);
   if (!endpoints) return { shutdown: async () => {} };
   const headers = endpoints.headers;
+  // TDD §23.4: delta temporality (the exporter reads this standard variable), and histograms as
+  // exponential histograms (the view below), which Datadog stores as distributions.
+  env.OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE ??= "delta";
   const sdk = new NodeSDK({
     resource: resourceFromAttributes({
       "service.name": env.OTEL_SERVICE_NAME ?? "rally",
@@ -91,6 +94,7 @@ export function startTelemetry(env: NodeJS.ProcessEnv = process.env): Telemetry 
         exportIntervalMillis: Number(env.OTEL_METRIC_EXPORT_INTERVAL ?? 60_000),
       }),
     ],
+    views: [{ instrumentType: InstrumentType.HISTOGRAM, aggregation: { type: AggregationType.EXPONENTIAL_HISTOGRAM } }],
     logRecordProcessors: [
       new BatchLogRecordProcessor({ exporter: new OTLPLogExporter({ url: endpoints.logs, headers }) }),
     ],

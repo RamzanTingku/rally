@@ -6,6 +6,7 @@ import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
 import { CONTEXT_HEADER, requireContext } from "./context.js";
 import { newTraceparent, traceFields } from "./log-fields.js";
+import { recordHttp } from "./metrics.js";
 
 const header = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 import { registerIdempotency, type IdempotencyStore } from "./idempotency.js";
@@ -66,6 +67,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.addHook("onResponse", async (req, reply) => {
     const route = req.routeOptions.url;
     if (route === "/health" || route === "/ready") return;
+    // Unmatched URLs share one tag value: a raw URL would make a new series per probe.
+    recordHttp(route ?? "(no route)", req.method, reply.statusCode, reply.elapsedTime);
     req.log.info(
       {
         method: req.method,

@@ -1,12 +1,12 @@
 {
   "name": "[Rally] Jobs moved to the dead-letter queue",
   "type": "query alert",
-  "query": "sum(last_10m):sum:rally.job.dead_lettered{service:rally-api,env:__ENV__} by {queue}.as_count() > 0",
+  "query": "sum(last_10m):sum:rally.job.dead_lettered{service:rally-*,env:__ENV__} by {queue}.as_count() > 0",
   "message": "{{#is_alert}}A job in queue {{queue.name}} used all its retries and was dead-lettered.{{/is_alert}}\n{{#is_warning}}Early warning: a job in queue {{queue.name}} used all its retries and was dead-lettered.{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: logs with `queue:{{queue.name}} status:error`; fix the cause and retry from the super-admin console.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
   "priority": 2,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:jobs",
     "managed-by:ops-datadog"

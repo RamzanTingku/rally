@@ -25,6 +25,7 @@ const jobs = new Jobs({
     }),
   ],
 });
+jobs.observeQueues();
 jobs.startWorkers();
 const app = await buildServer({
   config,
@@ -40,6 +41,7 @@ const app = await buildServer({
 const address = await app.listen({ port: 0, host: "127.0.0.1" });
 await fetch(`${address}/v1/bookings`, { method: "POST" });
 await Promise.race([done, new Promise((r) => setTimeout(r, 8000))]);
+await new Promise((r) => setTimeout(r, 1200)); // one metrics export reads the queue gauges
 await jobs.close();
 await app.close();
 process.kill(process.pid, "SIGTERM");
