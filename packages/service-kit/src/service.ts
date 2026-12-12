@@ -11,6 +11,7 @@ const createRedisFor = (config: Config) => createRedis(config.redisUrl);
 import { createLogger } from "./logger.js";
 import { buildServer } from "./server.js";
 import { migrateWithLock } from "./db/migrate.js";
+import { Jobs, type QueueDefinition } from "./jobs/index.js";
 import { memoryIdempotencyStore, redisIdempotencyStore, type IdempotencyStore } from "./idempotency.js";
 import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
 
@@ -25,6 +26,8 @@ export interface ServiceDefinition {
   routes?: (v1: FastifyInstance) => Promise<void> | void;
   /** The drizzle-kit migrations folder, applied at start-up under a lock (TDD §6.8). */
   migrations?: string | URL;
+  /** Background job queues (TDD §9). Needs a database for scheduled_job. */
+  queues?: QueueDefinition<never>[];
   /** Events this service listens to (TDD §2.3). Needs a database for processed_event. */
   handlers?: Handler[];
 }
@@ -111,6 +114,7 @@ export async function prepareService(
 
   let checks: Check[];
   let idempotencyStore: IdempotencyStore;
+  let jobs: Jobs | undefined;
   let closeInfra: () => Promise<void>;
   if (def.database) {
     const infra = createInfra(config);
@@ -136,9 +140,27 @@ export async function prepareService(
         })
       : undefined;
     consumer?.start();
+    if (def.queues?.length) {
+      jobs = new Jobs({
+        service: def.name,
+        queues: def.queues,
+        pool: infra.mysql,
+        connection: { url: config.redisUrl, maxRetriesPerRequest: null },
+        logger,
+      });
+      // Delayed jobs Redis lost (no persistence on the free tier) come back from scheduled_job.
+      await jobs
+        .init()
+        .then(() => jobs!.requeueScheduled())
+        .then((n) => n && logger.info({ requeued: n }, "scheduled jobs re-queued"))
+        .catch((e: unknown) => logger.error({ err: e }, "could not re-queue scheduled jobs"));
+      // JOBS_WORKERS=off leaves the work to another process running the same service.
+      if (env.JOBS_WORKERS !== "off") jobs.startWorkers();
+    }
     closeInfra = async () => {
       await relay.stop();
       await consumer?.stop();
+      await jobs?.close();
       await infra.close();
     };
   } else {
@@ -151,6 +173,7 @@ export async function prepareService(
   }
 
   const app = await buildService(def, { config, logger, publicKey, healthChecks: checks, idempotencyStore });
+  if (jobs) app.decorate("jobs", jobs);
   return {
     config,
     logger,
