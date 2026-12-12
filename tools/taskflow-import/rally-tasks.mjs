@@ -148,7 +148,7 @@ export const epics = [
     feature("App shells and design system", "The 'field operations' look, admin SPA, portal and KMP app shells.", [
       story("Visual identity and app shells", "As a user of any Rally app, I want one consistent look and a working shell, so that every screen feels like the same product.", [
         t("Design tokens package for the chosen UI/UX direction", "M", ["design"], "SRS §6.1, TDD §19.1, docs/design/README.md", "packages/ui exports the tokens from the design phase; admin and portal use them; style guide page", { done: true, formerly: "Design tokens and the 'field operations' visual identity" }),
-        t("Admin SPA scaffold: Vite, TanStack Router and Query, auth shell, Bangla/English", "M", ["admin"], "ADR-007, TDD §19.1", "Signed-in shell with navigation from SRS §5.1"),
+        t("Admin SPA scaffold: Vite, TanStack Router and Query, auth shell, Bangla/English", "M", ["admin"], "ADR-007, TDD §19.1", "Signed-in shell with navigation from SRS §5.1", { done: true }),
         t("Portal scaffold: Next.js App Router, agency and host routing, next-intl, Bangla font", "M", ["portal"], "TDD §19.2", "/{agency}/f/{form} and custom-host rewrite both resolve the tenant"),
         t("KMP project scaffold: shared ui/domain/data/platform, androidApp, iosApp, Koin, Ktor, SQLDelight", "M", ["mobile"], "ADR-004, TDD §18.1", "Android and iOS builds show a shared Compose screen"),
       ]),
