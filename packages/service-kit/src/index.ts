@@ -39,3 +39,4 @@ export {
   type IdempotencyOptions,
   type IdempotencyStore,
 } from "./idempotency.js";
+export { Jobs, SCHEDULED_JOB_TABLE, defineQueue, type JobsOptionsInit, type QueueDefinition } from "./jobs/index.js";

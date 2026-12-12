@@ -33,6 +33,7 @@
     "@rally/contracts": "workspace:*",
     "@rally/shared": "workspace:*",
     "@rally/telemetry": "workspace:*",
+    "bullmq": "^6.7.14",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
     "fastify-type-provider-zod": "^7.0.0",
