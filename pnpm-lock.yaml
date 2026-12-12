@@ -111,6 +111,9 @@ importers:
 
   packages/service-kit:
     dependencies:
+      '@rally/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@rally/shared':
         specifier: workspace:*
         version: link:../shared
