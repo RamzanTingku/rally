@@ -11,6 +11,7 @@ const createRedisFor = (config: Config) => createRedis(config.redisUrl);
 import { createLogger } from "./logger.js";
 import { buildServer } from "./server.js";
 import { migrateWithLock } from "./db/migrate.js";
+import { memoryIdempotencyStore, redisIdempotencyStore, type IdempotencyStore } from "./idempotency.js";
 import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
 
 /** What makes one service (TDD §2.4). Bundle mode will start several of these in one process. */
@@ -64,6 +65,8 @@ export interface BuildServiceDeps {
   publicKey: KeyObject;
   healthChecks: Check[];
   readinessChecks?: Check[];
+  /** Where Idempotency-Key claims and stored responses live; memory when left out. */
+  idempotencyStore?: IdempotencyStore;
 }
 
 /** Builds a service's server without listening, for tests and bundle mode. */
@@ -74,6 +77,7 @@ export function buildService(def: ServiceDefinition, deps: BuildServiceDeps): Pr
     healthChecks: deps.healthChecks,
     readinessChecks: deps.readinessChecks ?? [],
     context: { publicKey: deps.publicKey, service: def.name },
+    idempotency: { store: deps.idempotencyStore ?? memoryIdempotencyStore(), service: def.name },
     ...(def.routes ? { routes: def.routes } : {}),
   });
 }
@@ -106,10 +110,12 @@ export async function prepareService(
   const prefix = env.BUS_STREAM_PREFIX ?? "rally:";
 
   let checks: Check[];
+  let idempotencyStore: IdempotencyStore;
   let closeInfra: () => Promise<void>;
   if (def.database) {
     const infra = createInfra(config);
     checks = infra.checks;
+    idempotencyStore = redisIdempotencyStore(infra.redis, prefix);
     // Migrations first: a failure here stops the service rather than running it on an old schema.
     if (def.migrations) await migrateWithLock(infra.mysql, { folder: def.migrations, service: def.name, logger });
     // The outbox relay and the event consumer (ADR-016). They retry on their own if MySQL or Redis
@@ -137,13 +143,14 @@ export async function prepareService(
     };
   } else {
     const redis = createRedis(config.redisUrl);
+    idempotencyStore = redisIdempotencyStore(redis, prefix);
     checks = [redisCheck(redis)];
     closeInfra = async () => {
       await redis.quit().catch(() => undefined);
     };
   }
 
-  const app = await buildService(def, { config, logger, publicKey, healthChecks: checks });
+  const app = await buildService(def, { config, logger, publicKey, healthChecks: checks, idempotencyStore });
   return {
     config,
     logger,

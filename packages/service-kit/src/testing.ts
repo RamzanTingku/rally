@@ -3,12 +3,13 @@ import type { FastifyInstance } from "fastify";
 import { loadConfig } from "./config.js";
 import { CONTEXT_HEADER, generateContextKeys, signContext, type RallyContext } from "./context.js";
 import type { Check } from "./health.js";
+import type { IdempotencyStore } from "./idempotency.js";
 import { buildService, serviceEnv, type ServiceDefinition } from "./service.js";
 
 /** A service built for tests: no network, checks that pass, and a key pair to sign context tokens with. */
 export async function testService(
   def: ServiceDefinition,
-  opts: { healthChecks?: Check[] } = {},
+  opts: { healthChecks?: Check[]; idempotencyStore?: IdempotencyStore } = {},
 ): Promise<{ app: FastifyInstance; contextHeaders: (ctx?: Partial<RallyContext>) => Record<string, string> }> {
   const keys = generateContextKeys();
   const config = loadConfig(
@@ -24,6 +25,7 @@ export async function testService(
     logger: pino({ level: "silent" }),
     publicKey: keys.publicKey,
     healthChecks: opts.healthChecks ?? [{ name: def.database ? "mysql" : "redis", run: async () => {} }],
+    ...(opts.idempotencyStore ? { idempotencyStore: opts.idempotencyStore } : {}),
   });
   await app.ready();
   return {

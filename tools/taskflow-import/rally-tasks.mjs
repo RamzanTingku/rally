@@ -131,7 +131,7 @@ export const epics = [
       story("API foundation", "As a developer, I want a Fastify API with config, errors, health checks, migrations and idempotency, so that every feature builds on the same solid base.", [
         t("Fastify API skeleton: config, pino logs with redaction, problem+json errors, /health, /ready", "H", ["api"], "ADR-011, TDD §7.1, §23", "Unknown route returns RFC 9457 problem; logs carry requestId; secrets redacted", { done: true }),
         t("Drizzle + MySQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check", "H", ["api", "db"], "ADR-002, TDD §6.8", "Two API instances starting together migrate once", { done: true }),
-        t("Idempotency-Key middleware backed by Redis", "H", ["api"], "TDD §7.1", "Same key replays the stored response for 24 h; different body with the same key gets 409"),
+        t("Idempotency-Key middleware backed by Redis", "H", ["api"], "TDD §7.1", "Same key replays the stored response for 24 h; different body with the same key gets 409", { done: true }),
       ]),
       story("Tenant-safe data access", "As an agency owner, I want my data walled off from every other agency, so that no one else can ever see my clients or money.", [
         t("Scoped data access layer and lint rule banning raw db imports", "U", ["api", "security"], "TDD §5.1, §5.3", "dependency-cruiser fails on a raw db import outside db/; scoped() adds tenant_id to every query"),
