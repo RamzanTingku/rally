@@ -8,6 +8,7 @@ export const service = defineService({
   name: "events",
   port: 4105,
   database: true,
+  migrations: new URL("../drizzle", import.meta.url),
   // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
   routes: () => {},
 });
