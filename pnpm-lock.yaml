@@ -222,7 +222,11 @@ importers:
 
   packages/telemetry: {}
 
-  packages/ui: {}
+  packages/ui:
+    devDependencies:
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   services/bundle:
     dependencies:
