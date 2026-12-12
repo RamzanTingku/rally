@@ -129,7 +129,7 @@ export const epics = [
     ]),
     feature("API platform", "Fastify, Drizzle, tenancy guard, contracts, jobs, sockets and files.", [
       story("API foundation", "As a developer, I want a Fastify API with config, errors, health checks, migrations and idempotency, so that every feature builds on the same solid base.", [
-        t("Fastify API skeleton: config, pino logs with redaction, problem+json errors, /health, /ready", "H", ["api"], "ADR-011, TDD §7.1, §23", "Unknown route returns RFC 9457 problem; logs carry requestId; secrets redacted"),
+        t("Fastify API skeleton: config, pino logs with redaction, problem+json errors, /health, /ready", "H", ["api"], "ADR-011, TDD §7.1, §23", "Unknown route returns RFC 9457 problem; logs carry requestId; secrets redacted", { done: true }),
         t("Drizzle + MySQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check", "H", ["api", "db"], "ADR-002, TDD §6.8", "Two API instances starting together migrate once"),
         t("Idempotency-Key middleware backed by Redis", "H", ["api"], "TDD §7.1", "Same key replays the stored response for 24 h; different body with the same key gets 409"),
       ]),
