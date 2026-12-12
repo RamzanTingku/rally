@@ -18,11 +18,13 @@
     "db:services": "docker compose exec -T mysql sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\"' < ops/mysql/init/10-service-schemas.sql",
     "keys:dev": "node tools/dev-keys.mjs",
     "services:up": "docker compose --profile services up --build --wait",
-    "db:check": "turbo db:check"
+    "db:check": "turbo db:check",
+    "lint:deps": "node tools/lint-deps.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.19.0",
+    "dependency-cruiser": "^18.9.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
