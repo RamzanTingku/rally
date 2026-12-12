@@ -108,7 +108,7 @@ The baselines are assumptions to confirm in agency interviews (see §13).
 | New leads a month | 300 | 2,000 | 10,000 |
 | Web forms and WhatsApp share links | ✓ | ✓ | ✓ |
 | Quotes, invoices, SSLCommerz payments | ✓ | ✓ | ✓ |
-| Client portal and vendor links | — | ✓ | ✓ |
+| Booking page and vendor links | — | ✓ | ✓ |
 | WhatsApp Cloud API number (Flows, templates) | — | 1 | 3 |
 | Facebook Lead Ads and Messenger | — | ✓ | ✓ |
 | Stripe Connect (international cards) | — | ✓ | ✓ |
@@ -126,7 +126,7 @@ The baselines are assumptions to confirm in agency interviews (see §13).
 | WhatsApp, Facebook Page, Excel and bKash | Free and familiar | No structure, no history, no profit view, everything lives on one person's phone |
 | Generic CRMs (free CRMs, Zoho-style suites) | Good sales pipelines | No vendors, event operations, routing or ticketing; limited local payment and WhatsApp-form support |
 | Ticketing platforms | Ticket sales and check-in | Built for the event organiser, not for an agency managing clients, quotes and vendors |
-| Foreign planner and agency software | Proposals and client portals | Priced in USD; no bKash, Nagad or SSLCommerz; no Bangla; no forms inside WhatsApp; weak on event-day logistics |
+| Foreign planner and agency software | Proposals and booking pages | Priced in USD; no bKash, Nagad or SSLCommerz; no Bangla; no forms inside WhatsApp; weak on event-day logistics |
 
 **What only Rally offers:**
 1. Forms and conversations native to WhatsApp and Facebook, in one inbox.
@@ -141,7 +141,7 @@ The baselines are assumptions to confirm in agency interviews (see §13).
 ### 6.1 Stakeholders
 | Stakeholder | Interest | Involvement |
 |---|---|---|
-| Platform owner (Rally) | Revenue, retention, low support cost | Builds and runs Rally; uses the super-admin console |
+| Platform owner (Rally) | Revenue, retention, low support cost | Builds and runs Rally; uses the platform console |
 | Agency owner | Growth, cash flow, margin, control | Buyer and main user; approves the plan purchase |
 | Planner (account manager) | Close leads, run events smoothly | Daily user of the inbox, quotes and events |
 | Finance officer | Accurate money records | Invoices, payments, expenses, reconciliation |
@@ -168,7 +168,7 @@ flowchart LR
   subgraph people["People"]
     team["Agency team<br/>owner, planners, finance<br/>(web admin)"]
     staff["Field staff and drivers<br/>(mobile app)"]
-    client["Agency's clients<br/>(client portal)"]
+    client["Agency's clients<br/>(booking page)"]
     guest["Guests and attendees<br/>(forms, tickets, app)"]
     vendor["Vendors<br/>(vendor link)"]
     owner["Platform owner<br/>(super-admin)"]
@@ -199,7 +199,7 @@ flowchart LR
   - self-service agency sign-up and trial
   - plans and limits
   - branding and custom domain
-  - super-admin console
+  - a platform console for the Rally team (agencies, plans, billing, flags, support, service health)
 - **Team:** built-in and custom roles managed by the Owner or an Admin, more than one role per person, invites, optional two-step sign-in by email code, access to assigned events only.
 - **Leads:**
   - form builder
@@ -207,8 +207,9 @@ flowchart LR
   - WhatsApp Flows and conversations
   - Facebook Lead Ads and Messenger
   - unified inbox and pipeline
+- **Storefront:** a public site per agency where customers browse its events (tours, weddings, corporate, concerts) with a rich gallery and full details, and book in a few taps without an account.
 - **Sales:** clients, a package catalogue, quotes with margin, online acceptance, payment schedules.
-- **Client portal:** quotes, invoices, approvals, progress, messages.
+- **Booking page:** one simple page per booking, opened from a shared link with no sign-in or code: progress, quote, payments, approvals and the plan.
 - **Events:** templates, agenda, tasks, documents, guests and RSVPs, tickets.
 - **Vendors:** directory, bookings, purchase orders, vendor links, payables.
 - **Money:**
@@ -222,7 +223,8 @@ flowchart LR
 - **Communications:** email, push, WhatsApp templates, scheduled reminders, consent.
 - **Meta marketing:** Pixel and Conversions API, ad insights and ROI, Lead Ads drafts, Page posts.
 - **Reports, audit log and demo mode.**
-- **Apps:** web admin, client portal and forms, super-admin console, Android and iOS app (staff and attendee modes).
+- **Apps:** web admin, storefront, booking page and forms, platform console, Android and iOS app (staff, client and attendee modes).
+- **Architecture:** microservices behind one gateway, so each business area can change, scale and fail on its own (see [TDD §2](TDD.md#2-architecture)).
 
 ### 7.2 Out of scope for version 1.0
 - A shared vendor marketplace across agencies.
@@ -263,11 +265,13 @@ flowchart TD
 **With Rally**
 ```mermaid
 flowchart TD
+  b0["Customer browses the agency's storefront<br/>gallery, details, dates and price"] --> b0b["Books in one short form<br/>no account, no code"]
+  b0b --> b3
   b1["Client taps the agency's link or ad<br/>on WhatsApp or Facebook"] --> b2["Fills a short form inside the chat<br/>or the in-app browser"]
   b2 --> b3["Lead appears in the Rally inbox<br/>assigned to a planner, who is notified"]
   b3 --> b4["Planner replies on WhatsApp<br/>from Rally within minutes"]
   b4 --> b5["Quote built from packages<br/>with live margin"]
-  b5 --> b6["Quote link sent<br/>client opens the portal"]
+  b5 --> b6["Booking link sent on WhatsApp<br/>client opens one page, no sign-in"]
   b6 --> b7{"Client decides"}
   b7 -->|Asks for changes| b5
   b7 -->|Declines or quote expires| b8["Lead marked lost<br/>with a reason"]
@@ -289,7 +293,7 @@ flowchart TD
   c5 -->|No, after 48 hours| c6["Reminder, or choose<br/>another vendor"]
   c6 --> c3
   c5 -->|Yes| c7["Booking confirmed<br/>cost added to event costs"]
-  c7 --> c8["Changes the client must approve<br/>sent to the portal"]
+  c7 --> c8["Changes the client must approve<br/>sent to the booking page"]
   c8 --> c9{"Client approves?"}
   c9 -->|Yes| c10["Budget and invoice schedule updated"]
   c9 -->|No| c3
@@ -355,7 +359,7 @@ Today: profit is worked out weeks later in Excel, if at all.
 
 ```mermaid
 flowchart TD
-  g1["Payment schedule from the quote<br/>e.g. 30% / 50% / 20%"] --> g2["Invoices issued on schedule<br/>and sent to the portal"]
+  g1["Payment schedule from the quote<br/>e.g. 30% / 50% / 20%"] --> g2["Invoices issued on schedule<br/>and sent to the booking page"]
   g2 --> g3{"Paid by the due date?"}
   g3 -->|No| g4["Automatic reminders<br/>by email and WhatsApp"]
   g4 --> g3
@@ -428,6 +432,8 @@ Priorities use MoSCoW: **M** must have, **S** should have, **C** could have.
 | BR-37 | Sales (Rally) | Prospects can try a realistic demo instantly | Sales and portfolio | M | Platform |
 | BR-38 | Apps | Field staff and attendees have a mobile app | Work happens on phones | M | G7 |
 | BR-39 | Apps | Rally is available in Bangla and English | Usable by every staff member | S | — |
+| BR-40 | Sales | Customers browse the agency's events on a public storefront with a rich gallery and full details, and book in a few taps without an account | More bookings with less back-and-forth | M | G1, G5 |
+| BR-41 | Sales | The storefront fits the agency's kind of business (tours, weddings, corporate, concerts) | Each agency looks like a specialist | S | G1 |
 
 ## 10. Business rules
 | ID | Rule |
@@ -500,7 +506,7 @@ gantt
   section Revenue engine
   Forms, inbox and share links          :r1, after f2, 14d
   WhatsApp and Facebook channels        :r2, after r1, 14d
-  Clients, quotes, portal and invoices  :r3, after r2, 21d
+  Clients, quotes, storefront and invoices  :r3, after r2, 21d
   section Operations
   Events, vendors, expenses and P and L :o1, after r3, 21d
   Maps and routing                      :o2, after o1, 14d

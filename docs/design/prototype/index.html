@@ -55,63 +55,71 @@
 <main id="main"><div class="stage" id="stage"><iframe id="fr" title="Screen"></iframe><div class="tap" id="tap"></div></div></main>
 <script>
 const FLOWS = {
-  agency: { name: "1 · Agency: from enquiry to profit", steps: [
-    ["admin/SignIn", "Sign in", "Staff sign in with email and password or Google. No authenticator app needed.", "Sign in"],
-    ["admin/SignInCode", "Email code (optional)", "Only if this person turned on two-step sign-in: a 6-digit code arrives by email. They can trust this device for 30 days.", "Verify and sign in"],
-    ["admin/Dashboard", "Dashboard", "Today at a glance: new enquiries, replies due, deposits, and each event's progress line.", "Open inbox →"],
-    ["admin/Inbox", "Inbox", "WhatsApp, Messenger and form enquiries in one place, with the 24-hour reply clock.", null],
-    ["admin/Pipeline", "Pipeline", "Every lead by stage, with its value. Drag a card to move it on.", null],
-    ["admin/LeadDetail", "Lead detail", "The full story of one enquiry: messages, answers from the form, notes and next step.", null],
-    ["admin/QuoteBuilder", "Quote builder", "Build the quote from the catalogue. Margin shows per line; low margins need an Owner or Admin to approve.", null],
-    ["admin/EventOverview", "Event workspace", "Once the deposit is paid the lead becomes an event, with tabs for agenda, tasks, guests, vendors, logistics and money.", null],
-    ["admin/EventLiveOps", "Live operations", "On the day: staff on the map, shuttle runs, check-ins and incidents as they happen.", null],
-    ["admin/EventMoney", "Event money", "Invoices, payments, vendor costs and expenses for this event, and its profit.", null],
-    ["admin/Reports", "Reports", "Profit by event and by month, ready for the owner.", null]]},
-  team: { name: "2 · Team, roles and access", steps: [
-    ["admin/Team", "Team", "The Owner or an Admin sees everyone, their roles, which events they can open, and whether they use two-step sign-in.", "Invite people"],
-    ["admin/Team", "Give someone several roles", "Tania is both Planner and Event coordinator: she can do anything either role allows, but only on her 3 assigned events.", "Save changes"],
-    ["admin/Roles", "Roles and access", "Edit what each built-in role can do, or make your own role such as Event coordinator. Owner stays locked.", "New role"],
-    ["admin/Roles", "Set each permission", "Pick None, View or Edit per area, the expense auto-approve limit, and assigned events or all events.", "Save role"],
-    ["admin/MyAccount", "My account", "Each person turns two-step sign-in by email on or off for themselves, and manages trusted devices and sessions.", "Sign out everywhere else"]]},
-  client: { name: "3 · Client and guest (portal)", steps: [
-    ["portal/PublicForm", "Enquiry form (Bangla)", "A client fills the agency's form from Facebook or WhatsApp. Bangla first, English one tap away.", null],
-    ["portal/FormOtp", "Phone check", "A one-time code confirms the phone number, which keeps spam out of the inbox.", null],
-    ["portal/FormSuccess", "Sent", "The client sees what happens next. The lead lands in the agency inbox.", null],
-    ["portal/MagicLink", "Portal sign-in", "No password: a link or code by email or WhatsApp opens the client's own page.", null],
-    ["portal/ClientHome", "Client home", "Where the wedding plan stands, what's due, and what needs their answer.", null],
-    ["portal/QuoteView", "Quote", "Read and accept the quote, or ask for changes.", null],
-    ["portal/InvoicePay", "Pay", "Pay the deposit or balance by bKash, Nagad or card.", null],
-    ["portal/Approvals", "Approvals", "Approve décor, menu and other choices with photos.", null],
-    ["portal/EventView", "Event day plan", "The agenda and who's coming, shared by the agency.", null]]},
-  tickets: { name: "4 · Ticketed event: buy, check in", steps: [
-    ["portal/TicketCheckout", "Buy a ticket", "A guest picks a ticket and pays.", null],
-    ["app/AttendeeTicket", "Ticket in the app", "The QR ticket, also available offline.", null],
-    ["app/Scanner", "Gate scan", "Staff scan tickets at the gate. Works offline and syncs later.", null],
-    ["app/ScannerRejected", "Rejected scan", "A ticket used twice is stopped, with who scanned it first and where.", null],
-    ["app/AttendeeAgenda", "Agenda", "Guests see the schedule and where to go.", null],
-    ["app/AttendeeNews", "Announcements", "Live updates from the organisers.", null]]},
-  staff: { name: "5 · Event day: staff app", steps: [
-    ["app/SignIn", "Choose mode", "One app: event staff or attendee.", null],
-    ["app/MyEvents", "My events", "Only the events this person is assigned to.", null],
-    ["app/RunSheet", "Run sheet", "What happens when, and what's theirs to do.", null],
-    ["app/Duty", "On duty", "Location is shared only while on duty.", null],
-    ["app/DriverRuns", "Driver runs", "Shuttle pickups with boarded counts.", null],
-    ["app/AddExpense", "Expense", "Snap the receipt; small amounts are approved automatically by role.", null],
-    ["app/Incident", "Incident", "Report a problem; the planner sees it on the live map.", null]]},
-  vendor: { name: "6 · Vendor booking", steps: [
-    ["admin/EventVendors", "Book vendors", "The planner books vendors for the event and sends each a link.", null],
-    ["portal/VendorBooking", "Vendor confirms (Bangla)", "The vendor opens the link, no password, and confirms the booking.", null]]},
+  tour: { name: "1 · Customer: browse a tour and book", steps: [
+    ["storefront/ToursHome", "Storefront (desktop)", "A tour agency's own site: tours by place and date, with photos. No account needed.", "Search"],
+    ["storefront/TourOffer", "Tour page with gallery", "Big gallery, day-by-day plan, what's included, route, and departures with seats left.", "Book · pay ৳5,100 now"],
+    ["portal/StorefrontTours", "Same storefront on a phone", "Most customers open it from WhatsApp or Facebook on a phone.", null],
+    ["portal/OfferTour", "Tour on a phone", "Swipe the gallery, pick a departure. Sold-out dates are greyed out.", "Book this tour"],
+    ["portal/OfferTourItinerary", "Day by day and route", "Everything needed to decide, on the same page.", null],
+    ["portal/BookOffer", "Book in one short form", "People, name, WhatsApp number. Seats are held for 15 minutes while paying. No code, no sign-in.", null],
+    ["portal/BookingPage", "Their booking page", "After booking, the customer gets one link on WhatsApp. It opens this page, with no sign-in.", null]]},
+  event: { name: "2 · Other event types", steps: [
+    ["portal/OfferWedding", "Wedding planner's offer", "Same storefront, different layout: packages, décor gallery, Ask or Book.", "Book Royal"],
+    ["portal/OfferConference", "Conference with tickets", "Agenda, speakers and ticket types.", "Get tickets"],
+    ["portal/TicketCheckout", "Ticket checkout", "Pick tickets; seats are held while paying.", null],
+    ["portal/FormSuccess", "Ticket ready", "The ticket, calendar, directions and share.", null]]},
+  client: { name: "3 · Client: one link, one page", steps: [
+    ["portal/BookingPage", "Booking page", "Progress, what needs the client now, and the quote. Opened from a shared link: no sign-in, no code.", "Pay"],
+    ["portal/BookingPageMore", "Payments, approvals, plan", "Pay what's due, approve changes, see the plan, and WhatsApp or call the planner.", "Approve"],
+    ["portal/Pay", "Pay", "bKash, Nagad, card, or tell us you paid in cash.", null],
+    ["app/ClientBooking", "Or in the app", "The same booking in the app's client mode, with payment reminders.", null],
+    ["app/ClientExplore", "Explore and book more", "Other offers from the same agency.", null]]},
+  agency: { name: "4 · Agency: from enquiry to profit", steps: [
+    ["admin/SignIn", "Sign in", "Email and password or Google.", "Sign in"],
+    ["admin/SignInCode", "Email code (optional)", "Only for people who turned on two-step sign-in.", "Verify and sign in"],
+    ["admin/Dashboard", "Dashboard", "Today at a glance.", "Open inbox →"],
+    ["admin/Inbox", "Inbox", "Bookings, WhatsApp, Messenger and form enquiries in one place.", null],
+    ["admin/QuoteBuilder", "Quote builder", "Quotes from the catalogue with live margin.", null],
+    ["admin/Storefront", "Storefront", "The agency's offers, visits and bookings from the storefront.", "New offer"],
+    ["admin/OfferEditor", "Offer editor", "Pick the event type; the sections follow. Add photos, departures and booking rules.", "Publish"],
+    ["admin/EventOverview", "Event workspace", "Every booked event, with agenda, guests, vendors, logistics and money.", null],
+    ["admin/EventLiveOps", "Live operations", "Staff, shuttles and check-ins on the day.", null],
+    ["admin/Reports", "Reports", "Profit by event and month.", null]]},
+  team: { name: "5 · Team, roles and access", steps: [
+    ["admin/Team", "Team", "Everyone, their roles and event access.", "Invite people"],
+    ["admin/Team", "Several roles", "One person can hold several roles.", "Save changes"],
+    ["admin/Roles", "Roles and access", "Edit built-in roles or make your own.", "Save role"],
+    ["admin/MyAccount", "My account", "Each person turns the email code on or off.", null]]},
+  console: { name: "6 · Rally team: platform console", steps: [
+    ["console/SignIn", "Console sign-in", "Rally staff only, on its own domain. The email code is always on here.", "Continue"],
+    ["console/Overview", "Overview", "Revenue, trials to watch, signups and every service's health.", null],
+    ["console/Agencies", "Agencies", "Every agency with its business type, plan, usage and status.", null],
+    ["console/AgencyDetail", "Agency detail", "Usage against limits, billing, support access with a reason, notes.", "Extend trial"],
+    ["console/Plans", "Plans and prices", "Change prices and limits without a deploy.", "Save changes"],
+    ["console/Billing", "Billing", "Failed payments, retries, credits and annual invoices.", null],
+    ["console/Flags", "Flags and announcements", "Turn features on per plan; schedule maintenance banners.", "Schedule banner"],
+    ["console/Services", "Services", "Each microservice's health. Here marketing is down, and bookings keep working.", null],
+    ["console/AuditLog", "Audit log", "Every console action, with who and why.", null]]},
+  staff: { name: "7 · Event day: staff app", steps: [
+    ["app/SignIn", "Choose mode", "Staff, client or attendee.", "Sign in"],
+    ["app/MyEvents", "My events", "Only assigned events.", null],
+    ["app/RunSheet", "Run sheet", "What happens when.", null],
+    ["app/Scanner", "Gate scan", "Works offline.", null],
+    ["app/ScannerRejected", "Rejected scan", "A ticket used twice is stopped.", null],
+    ["app/DriverRuns", "Driver runs", "Shuttle pickups.", null],
+    ["app/AddExpense", "Expense", "Snap the receipt.", null]]},
 };
+
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-let flow = q.get("flow") || "agency", step = +(q.get("step") || 0), timer = null;
+let flow = q.get("flow") || "tour", step = +(q.get("step") || 0), timer = null;
 if (q.has("video")) document.body.classList.add("video");
 for (const [k, f] of Object.entries(FLOWS)) $("flow").add(new Option(f.name, k));
 
 function fit() {
-  const s = FLOWS[flow].steps[step], phone = !s[0].startsWith("admin/");
+  const s = FLOWS[flow].steps[step], phone = !/^(admin|console|storefront)\//.test(s[0]);
   const fr = $("fr"), st = $("stage"), m = $("main");
-  const w = phone ? 390 : 1280, h = phone ? 844 : 900;
+  const w = phone ? 390 : 1280, h = phone ? 844 : (s[0].startsWith("storefront/") ? 1000 : 900);
   fr.width = w; fr.height = h; st.className = "stage " + (phone ? "phone" : "desk");
   const k = Math.min((m.clientWidth - 48) / w, (m.clientHeight - 48) / h, 1.2);
   st.style.transform = `scale(${k})`; st.style.width = w + "px"; st.style.height = h + "px";
