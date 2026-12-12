@@ -1,6 +1,6 @@
-import { int, mysqlTable, varchar } from "drizzle-orm/mysql-core";
+import { integer, pgTable, varchar } from "drizzle-orm/pg-core";
 
-export const widget = mysqlTable("widget", {
+export const widget = pgTable("widget", {
   id: varchar("id", { length: 26 }).primaryKey(),
-  count: int("count").notNull(),
+  count: integer("count").notNull(),
 });

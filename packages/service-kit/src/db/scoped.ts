@@ -1,19 +1,19 @@
 import { and, eq, type InferInsertModel, type SQL } from "drizzle-orm";
-import { char, type MySqlColumn, type MySqlTable } from "drizzle-orm/mysql-core";
-import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
-import type { Pool } from "mysql2/promise";
+import { char, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { DbPool } from "./pg.js";
 import type { RallyContext } from "../context.js";
 import { AppError } from "../errors.js";
 
 /** The tenant_id column every agency-owned table starts with (TDD §5.1 rule 1). */
 export const tenantIdColumn = () => char("tenant_id", { length: 26 }).notNull();
 
-export type TenantTable = MySqlTable & { tenantId: MySqlColumn };
-export type Db = MySql2Database<Record<string, never>>;
+export type TenantTable = PgTable & { tenantId: PgColumn };
+export type Db = NodePgDatabase<Record<string, never>>;
 type Insert<T extends TenantTable> = Omit<InferInsertModel<T>, "tenantId">;
 
 /** The raw Drizzle client. Only a service's own src/db/ may hold it (TDD §5.1 rule 2; checked by pnpm lint:deps). */
-export const createDb = (pool: Pool): Db => drizzle({ client: pool });
+export const createDb = (pool: DbPool): Db => drizzle({ client: pool });
 
 /**
  * Every query for one agency (TDD §5.1 rule 3, §5.3): selects, updates and deletes are filtered by
@@ -28,7 +28,7 @@ export function scoped(db: Db, ctx: Pick<RallyContext, "tenantId">) {
     select<T extends TenantTable>(table: T, where?: SQL) {
       return db
         .select()
-        .from(table as MySqlTable)
+        .from(table as PgTable)
         .where(mine(table, where)) as unknown as Promise<T["$inferSelect"][]> & {
         toSQL(): { sql: string; params: unknown[] };
       };

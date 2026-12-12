@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Events, agenda, tasks, documents, approvals, guests, tickets and vendors (FR-6, FR-7).
- * Owns the MySQL schema `rally_events`, reached as user `rally_events`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_events`, reached as role `rally_events`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "events",

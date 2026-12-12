@@ -47,7 +47,7 @@ describe("context token", () => {
 
 describe("a service behind the gateway", () => {
   it("refuses /v1 calls without a valid context token but still answers /health", async () => {
-    const config = loadConfig({ DATABASE_URL: "mysql://a:b@localhost/x", REDIS_URL: "redis://localhost:6379" });
+    const config = loadConfig({ DATABASE_URL: "postgres://a:b@localhost/x", REDIS_URL: "redis://localhost:6379" });
     const app = await buildServer({
       config,
       logger: pino({ level: "silent" }),

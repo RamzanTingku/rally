@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Email, WhatsApp sends, push, templates, announcements, reminders and PDFs (FR-13).
- * Owns the MySQL schema `rally_comms`, reached as user `rally_comms`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_comms`, reached as role `rally_comms`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "comms",

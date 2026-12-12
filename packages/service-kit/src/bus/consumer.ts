@@ -1,4 +1,4 @@
-import type { Pool, PoolConnection, ResultSetHeader } from "mysql2/promise";
+import type { DbClient, DbPool } from "../db/pg.js";
 import type { Redis } from "ioredis";
 import { Envelope, type EventDefinition, type EventOf } from "@rally/contracts";
 import { streamName } from "./outbox.js";
@@ -6,7 +6,7 @@ import { streamName } from "./outbox.js";
 export interface Handler<D extends EventDefinition = EventDefinition> {
   event: D;
   /** Runs inside a transaction together with the processed_event record: both commit or neither. */
-  handle: (event: EventOf<D>, db: PoolConnection) => Promise<void>;
+  handle: (event: EventOf<D>, db: DbClient) => Promise<void>;
 }
 
 export const on = <D extends EventDefinition>(event: D, handle: Handler<D>["handle"]): Handler =>
@@ -16,7 +16,7 @@ export interface ConsumerOptions {
   /** The consuming service; also its consumer group and its key in processed_event. */
   service: string;
   handlers: Handler[];
-  pool: Pool;
+  pool: DbPool;
   redis: Redis;
   prefix: string;
   /** This process's name within the group. */
@@ -76,22 +76,22 @@ export class Consumer {
     const data = handler.event.data.safeParse(env.data);
     if (!data.success) return this.deadLetter(entryId, fields, `data does not match ${env.type}.v${env.version}`);
 
-    const conn = await this.o.pool.getConnection();
+    const conn = await this.o.pool.connect();
     try {
-      await conn.beginTransaction();
-      const [res] = await conn.query<ResultSetHeader>(
-        "INSERT IGNORE INTO processed_event (consumer, event_id) VALUES (?, ?)",
+      await conn.query("BEGIN");
+      const res = await conn.query(
+        "INSERT INTO processed_event (consumer, event_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         [this.o.service, env.id],
       );
-      if (res.affectedRows === 0) {
-        await conn.rollback();
+      if (res.rowCount === 0) {
+        await conn.query("ROLLBACK");
         return true; // already handled
       }
       await handler.handle({ ...env, data: data.data } as EventOf<EventDefinition>, conn);
-      await conn.commit();
+      await conn.query("COMMIT");
       return true;
     } catch (e) {
-      await conn.rollback().catch(() => undefined);
+      await conn.query("ROLLBACK").catch(() => undefined);
       this.o.log?.warn({ err: e, eventId: env.id, type: env.type, deliveries }, "event handler failed");
       if (deliveries >= (this.o.maxDeliveries ?? 5)) return this.deadLetter(entryId, fields, String(e));
       return false;

@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Forms, submissions, the inbox, and the WhatsApp and Facebook channels (FR-3).
- * Owns the MySQL schema `rally_leads`, reached as user `rally_leads`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_leads`, reached as role `rally_leads`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "leads",

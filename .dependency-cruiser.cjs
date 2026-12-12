@@ -10,8 +10,8 @@ module.exports = {
         "Only a service's own src/db/ may hold the raw database client; everything else goes through its scoped repositories (TDD §5.1 rule 2).",
       from: { path: "^services/[^/]+/src/", pathNot: "^services/[^/]+/src/db/" },
       to: {
-        // mysql2 itself and drizzle-orm/mysql2, plus @rally/service-kit/db (createDb, scoped).
-        path: ["(^|/)mysql2(/|$)", "^packages/service-kit/(src|dist)/db/"],
+        // The pg driver and drizzle-orm/node-postgres, plus @rally/service-kit/db (createDb, scoped).
+        path: ["(^|/)pg(/|$)", "(^|/)node-postgres(/|$)", "^packages/service-kit/(src|dist)/db/"],
         dependencyTypesNot: ["type-only"],
       },
     },

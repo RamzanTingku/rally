@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Dashboards, reports, search and the audit log, from read models built from events (FR-14).
- * Owns the MySQL schema `rally_reports`, reached as user `rally_reports`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_reports`, reached as role `rally_reports`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "reports",

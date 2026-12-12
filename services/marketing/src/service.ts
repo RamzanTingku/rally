@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Meta Pixel, Conversions API, ad insights, Lead Ads and Page posts (FR-12).
- * Owns the MySQL schema `rally_marketing`, reached as user `rally_marketing`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_marketing`, reached as role `rally_marketing`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "marketing",

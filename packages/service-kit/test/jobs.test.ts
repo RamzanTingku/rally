@@ -1,31 +1,28 @@
 import { randomUUID } from "node:crypto";
 import { Redis } from "ioredis";
-import { createPool, type Pool, type RowDataPacket } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Jobs, defineQueue } from "../src/index.js";
+import type { DbPool } from "../src/db/pg.js";
+import { freshDatabase } from "./helpers/pg.js";
 
-// Runs against the local Docker MySQL and Redis. Skipped when they aren't there.
-const ROOT_URL = process.env.TEST_MYSQL_ROOT_URL ?? "mysql://root:rally-root@127.0.0.1:3306";
+// Runs against the local Docker Postgres and Redis. Skipped when they aren't there.
 const REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:6379";
-const DB = "rally_jobs_test";
 const connection = { url: REDIS_URL, maxRetriesPerRequest: null };
-let pool: Pool;
+let pool: DbPool;
 let redis: Redis;
 let available = false;
 const open: Jobs[] = [];
 
 beforeAll(async () => {
+  const p = await freshDatabase("rally_jobs_test", "job");
+  if (!p) return;
+  pool = p;
+  redis = new Redis(REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
   try {
-    const root = createPool({ uri: ROOT_URL, ssl: { rejectUnauthorized: false }, connectTimeout: 2000 });
-    await root.query(`DROP DATABASE IF EXISTS ${DB}`);
-    await root.query(`CREATE DATABASE ${DB}`);
-    await root.end();
-    pool = createPool({ uri: `${ROOT_URL}/${DB}`, ssl: { rejectUnauthorized: false } });
-    redis = new Redis(REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
     await redis.connect();
     available = true;
   } catch (e) {
-    console.warn(`job tests skipped: local MySQL or Redis not reachable (${(e as Error).message})`);
+    console.warn(`job tests skipped: local Redis not reachable (${(e as Error).message})`);
   }
 });
 afterAll(async () => {
@@ -69,7 +66,7 @@ function reminders(prefix: string, seen: unknown[], failFirst = 0) {
 }
 
 describe.runIf(() => available)("jobs (TDD §9)", () => {
-  it("runs a delayed job after Redis lost it, re-queued from MySQL at start-up", async () => {
+  it("runs a delayed job after Redis lost it, re-queued from Postgres at start-up", async () => {
     const prefix = `test-jobs:${randomUUID().slice(0, 8)}`;
     const seen: unknown[] = [];
     const before = reminders(prefix, seen);
@@ -90,7 +87,7 @@ describe.runIf(() => available)("jobs (TDD §9)", () => {
     await until(() => seen.length === 1);
     expect(seen).toEqual([{ eventId: "ev1", tenantId: "T".repeat(26), attempt: 1 }]);
 
-    const [rows] = await pool.query<RowDataPacket[]>("SELECT done_at FROM scheduled_job WHERE id = 'reminder:ev1'");
+    const { rows } = await pool.query("SELECT done_at FROM scheduled_job WHERE id = 'reminder:ev1'");
     expect(rows[0]!.done_at).not.toBeNull();
     expect(await after.requeueScheduled()).toBe(0);
   });
@@ -100,10 +97,10 @@ describe.runIf(() => available)("jobs (TDD §9)", () => {
     const seen: unknown[] = [];
     const jobs = reminders(prefix, seen);
     await jobs.init();
-    const conn = await pool.getConnection();
-    await conn.beginTransaction();
+    const conn = await pool.connect();
+    await conn.query("BEGIN");
     await jobs.schedule(conn, "reminders", "reminder:gone", { eventId: "gone" }, new Date());
-    await conn.rollback();
+    await conn.query("ROLLBACK");
     conn.release();
     await jobs.add("reminders", "marker", { eventId: "marker" });
     jobs.startWorkers();

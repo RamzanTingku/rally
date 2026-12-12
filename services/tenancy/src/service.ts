@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Agencies, plans, subscriptions, branding, domains, flags and the platform console API (FR-1).
- * Owns the MySQL schema `rally_tenancy`, reached as user `rally_tenancy`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_tenancy`, reached as role `rally_tenancy`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "tenancy",

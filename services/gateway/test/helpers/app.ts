@@ -57,7 +57,7 @@ export async function makeApp(
     settings: testSettings(opts.settings),
     config: testConfig,
     logger,
-    healthChecks: opts.healthChecks ?? [{ name: "mysql", run: async () => {} }],
+    healthChecks: opts.healthChecks ?? [{ name: "postgres", run: async () => {} }],
     readinessChecks: opts.readinessChecks ?? [],
   });
   opts.setup?.(app);

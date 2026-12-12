@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 
 /**
  * Payment providers, invoices, orders, payments, refunds, ledger, expenses and profit (FR-10, FR-11).
- * Owns the MySQL schema `rally_money`, reached as user `rally_money`; no other service reads it (ADR-017).
+ * Owns the Postgres schema `rally_money`, reached as role `rally_money`; no other service reads it (ADR-017).
  */
 export const service = defineService({
   name: "money",

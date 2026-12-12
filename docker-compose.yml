@@ -12,8 +12,7 @@ x-rally-service: &rally-service
   profiles: [services]
   restart: unless-stopped
 
-x-rally-env:
-  &rally-env # Local containers: production settings with TLS to MySQL left unverified (self-signed local certificate).
+x-rally-env: &rally-env # Local containers: production settings, talking to the local Postgres without TLS.
   NODE_ENV: production
   DATABASE_TLS: local
   LOG_LEVEL: info
@@ -27,25 +26,23 @@ x-rally-health: &rally-health
   start_period: 5s
 
 services:
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:17-alpine
     environment:
-      MYSQL_DATABASE: rally
-      MYSQL_USER: rally
-      MYSQL_PASSWORD: rally
-      MYSQL_ROOT_PASSWORD: rally-root
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
-    ports: ["${MYSQL_PORT:-3306}:3306"]
+      POSTGRES_DB: rally
+      POSTGRES_USER: rally
+      POSTGRES_PASSWORD: rally-root
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
     volumes:
-      - mysql-data:/var/lib/mysql
-      # Creates rally_<service> schemas and users on first start (ADR-017).
-      - ./ops/mysql/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql/data
+      # Creates the rally_<service> schemas and roles on first start (ADR-017).
+      - ./ops/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -urally -prally --silent"]
+      test: ["CMD-SHELL", "pg_isready -U rally -d rally"]
       interval: 3s
       timeout: 3s
       retries: 40
-      start_period: 10s
+      start_period: 5s
 
   redis:
     image: redis:7-alpine
@@ -162,13 +159,13 @@ services:
       <<: *rally-env
       PORT: "4101"
       OTEL_SERVICE_NAME: rally-identity
-      DATABASE_URL: mysql://rally_identity:rally-identity-dev@mysql:3306/rally_identity
+      DATABASE_URL: postgres://rally_identity:rally-identity-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4101/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   tenancy:
     <<: *rally-service
@@ -177,13 +174,13 @@ services:
       <<: *rally-env
       PORT: "4102"
       OTEL_SERVICE_NAME: rally-tenancy
-      DATABASE_URL: mysql://rally_tenancy:rally-tenancy-dev@mysql:3306/rally_tenancy
+      DATABASE_URL: postgres://rally_tenancy:rally-tenancy-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4102/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   leads:
     <<: *rally-service
@@ -192,13 +189,13 @@ services:
       <<: *rally-env
       PORT: "4103"
       OTEL_SERVICE_NAME: rally-leads
-      DATABASE_URL: mysql://rally_leads:rally-leads-dev@mysql:3306/rally_leads
+      DATABASE_URL: postgres://rally_leads:rally-leads-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4103/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   sales:
     <<: *rally-service
@@ -207,13 +204,13 @@ services:
       <<: *rally-env
       PORT: "4104"
       OTEL_SERVICE_NAME: rally-sales
-      DATABASE_URL: mysql://rally_sales:rally-sales-dev@mysql:3306/rally_sales
+      DATABASE_URL: postgres://rally_sales:rally-sales-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4104/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   events:
     <<: *rally-service
@@ -222,13 +219,13 @@ services:
       <<: *rally-env
       PORT: "4105"
       OTEL_SERVICE_NAME: rally-events
-      DATABASE_URL: mysql://rally_events:rally-events-dev@mysql:3306/rally_events
+      DATABASE_URL: postgres://rally_events:rally-events-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4105/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   logistics:
     <<: *rally-service
@@ -237,13 +234,13 @@ services:
       <<: *rally-env
       PORT: "4106"
       OTEL_SERVICE_NAME: rally-logistics
-      DATABASE_URL: mysql://rally_logistics:rally-logistics-dev@mysql:3306/rally_logistics
+      DATABASE_URL: postgres://rally_logistics:rally-logistics-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4106/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   money:
     <<: *rally-service
@@ -252,13 +249,13 @@ services:
       <<: *rally-env
       PORT: "4107"
       OTEL_SERVICE_NAME: rally-money
-      DATABASE_URL: mysql://rally_money:rally-money-dev@mysql:3306/rally_money
+      DATABASE_URL: postgres://rally_money:rally-money-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4107/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   comms:
     <<: *rally-service
@@ -267,13 +264,13 @@ services:
       <<: *rally-env
       PORT: "4108"
       OTEL_SERVICE_NAME: rally-comms
-      DATABASE_URL: mysql://rally_comms:rally-comms-dev@mysql:3306/rally_comms
+      DATABASE_URL: postgres://rally_comms:rally-comms-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4108/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   marketing:
     <<: *rally-service
@@ -282,13 +279,13 @@ services:
       <<: *rally-env
       PORT: "4109"
       OTEL_SERVICE_NAME: rally-marketing
-      DATABASE_URL: mysql://rally_marketing:rally-marketing-dev@mysql:3306/rally_marketing
+      DATABASE_URL: postgres://rally_marketing:rally-marketing-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4109/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   reports:
     <<: *rally-service
@@ -297,13 +294,13 @@ services:
       <<: *rally-env
       PORT: "4110"
       OTEL_SERVICE_NAME: rally-reports
-      DATABASE_URL: mysql://rally_reports:rally-reports-dev@mysql:3306/rally_reports
+      DATABASE_URL: postgres://rally_reports:rally-reports-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4110/ready"]
     depends_on:
       redis: { condition: service_healthy }
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   realtime:
     <<: *rally-service
@@ -319,5 +316,5 @@ services:
       redis: { condition: service_healthy }
 
 volumes:
-  mysql-data:
+  postgres-data:
   minio-data:

@@ -1,5 +1,5 @@
 # Required check for main (TEST-PLAN §11): formatting, lint, types, build, architecture rules,
-# migration check, OpenAPI drift, then every unit and integration test against real MySQL, Redis
+# migration check, OpenAPI drift, then every unit and integration test against real PostgreSQL, Redis
 # and MinIO started from the repo's own docker-compose.yml.
 name: CI
 
@@ -55,8 +55,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Start MySQL, Redis and MinIO
-        run: docker compose up --detach --wait mysql redis minio
+      - name: Start PostgreSQL, Redis and MinIO
+        run: docker compose up --detach --wait postgres redis minio
       - run: pnpm install --frozen-lockfile
       - name: Tests
         run: pnpm turbo test 2>&1 | tee test.log; exit "${PIPESTATUS[0]}"
@@ -69,4 +69,4 @@ jobs:
           fi
       - name: Service logs on failure
         if: failure()
-        run: docker compose logs --tail 100 mysql redis minio
+        run: docker compose logs --tail 100 postgres redis minio

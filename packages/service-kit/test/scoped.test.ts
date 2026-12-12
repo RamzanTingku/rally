@@ -1,38 +1,30 @@
 import { eq } from "drizzle-orm";
-import { int, mysqlTable, varchar } from "drizzle-orm/mysql-core";
-import { createPool, type Pool, type RowDataPacket } from "mysql2/promise";
+import { integer, pgTable, varchar } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, scoped, tenantIdColumn, type Db } from "../src/db/index.js";
+import { createDb, scoped, tenantIdColumn, type Db, type DbPool } from "../src/db/index.js";
+import { freshDatabase } from "./helpers/pg.js";
 
-const quote = mysqlTable("quote", {
+const quote = pgTable("quote", {
   tenantId: tenantIdColumn(),
   id: varchar("id", { length: 26 }).primaryKey(),
   title: varchar("title", { length: 100 }).notNull(),
-  people: int("people").notNull(),
+  people: integer("people").notNull(),
 });
 
-// Runs against the local Docker MySQL. Skipped when it isn't there.
-const ROOT_URL = process.env.TEST_MYSQL_ROOT_URL ?? "mysql://root:rally-root@127.0.0.1:3306";
-const DB = "rally_scoped_test";
-let pool: Pool;
+// Runs against the local Docker Postgres. Skipped when it isn't there.
+let pool: DbPool | null = null;
 let db: Db;
 let available = false;
 
 beforeAll(async () => {
-  try {
-    const root = createPool({ uri: ROOT_URL, ssl: { rejectUnauthorized: false }, connectTimeout: 2000 });
-    await root.query(`DROP DATABASE IF EXISTS ${DB}`);
-    await root.query(`CREATE DATABASE ${DB}`);
-    await root.end();
-    pool = createPool({ uri: `${ROOT_URL}/${DB}`, ssl: { rejectUnauthorized: false } });
-    await pool.query(
-      "CREATE TABLE quote (tenant_id CHAR(26) NOT NULL, id VARCHAR(26) PRIMARY KEY, title VARCHAR(100) NOT NULL, people INT NOT NULL, KEY (tenant_id, id))",
-    );
-    db = createDb(pool);
-    available = true;
-  } catch (e) {
-    console.warn(`scoped tests skipped: local MySQL not reachable (${(e as Error).message})`);
-  }
+  pool = await freshDatabase("rally_scoped_test", "scoped");
+  if (!pool) return;
+  await pool.query(
+    "CREATE TABLE quote (tenant_id CHAR(26) NOT NULL, id VARCHAR(26) PRIMARY KEY, title VARCHAR(100) NOT NULL, people INT NOT NULL)",
+  );
+  await pool.query("CREATE INDEX quote_tenant ON quote (tenant_id, id)");
+  db = createDb(pool);
+  available = true;
 });
 afterAll(async () => {
   await pool?.end();
@@ -57,7 +49,7 @@ describe("scoped() (TDD §5.1, §5.3)", () => {
     await a.delete(quote, eq(quote.id, "qb"));
     await a.update(quote, { people: 31, tenantId: "B".repeat(26) } as never, eq(quote.id, "qa"));
 
-    const [rows] = await pool.query<RowDataPacket[]>("SELECT tenant_id, id, title, people FROM quote ORDER BY id");
+    const { rows } = await pool!.query("SELECT tenant_id, id, title, people FROM quote ORDER BY id");
     expect(rows).toEqual([
       { tenant_id: "A".repeat(26), id: "qa", title: "Sylhet retreat", people: 31 },
       { tenant_id: "B".repeat(26), id: "qb", title: "Cox's Bazar wedding", people: 200 },
@@ -68,7 +60,7 @@ describe("scoped() (TDD §5.1, §5.3)", () => {
     const { sql, params } = scoped(db, { tenantId: "A".repeat(26) })
       .select(quote, eq(quote.id, "x"))
       .toSQL();
-    expect(sql).toMatch(/where \(`quote`\.`tenant_id` = \? and `quote`\.`id` = \?\)/);
+    expect(sql).toMatch(/where \("quote"\."tenant_id" = \$1 and "quote"\."id" = \$2\)/);
     expect(params).toEqual(["A".repeat(26), "x"]);
   });
 
