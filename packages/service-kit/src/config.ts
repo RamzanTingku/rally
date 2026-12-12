@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Environment variables the API reads (TDD §22.3). Later tickets add their own keys here. */
+/** Environment variables every service reads (TDD §22.3). A service parses its own extra keys with parseEnv. */
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("0.0.0.0"),
@@ -17,7 +17,7 @@ const EnvSchema = z.object({
         .map((s) => s.trim())
         .filter(Boolean),
     ),
-  OTEL_SERVICE_NAME: z.string().default("rally-api"),
+  OTEL_SERVICE_NAME: z.string().optional(),
   DD_ENV: z.string().optional(),
   RENDER_GIT_COMMIT: z.string().optional(),
 });
@@ -43,13 +43,8 @@ export class ConfigError extends Error {
  * Reads and checks the environment. Fails fast with the names of the bad variables,
  * never their values, so a misconfigured secret is not printed to the logs.
  */
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = EnvSchema.safeParse(env);
-  if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    throw new ConfigError(`Invalid environment:\n  ${problems.join("\n  ")}`);
-  }
-  const e = parsed.data;
+export function loadConfig(env: NodeJS.ProcessEnv = process.env, opts: { service?: string } = {}): Config {
+  const e = parseEnv(EnvSchema, env);
   return {
     env: e.NODE_ENV,
     host: e.HOST,
@@ -58,8 +53,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: e.DATABASE_URL,
     redisUrl: e.REDIS_URL,
     corsOrigins: e.CORS_ORIGINS,
-    service: e.OTEL_SERVICE_NAME,
+    service: e.OTEL_SERVICE_NAME ?? opts.service ?? "rally-api",
     deployEnv: e.DD_ENV ?? e.NODE_ENV,
     version: e.RENDER_GIT_COMMIT ?? "dev",
   };
+}
+
+/** Parses env with any zod schema, naming bad variables but never printing their values. */
+export function parseEnv<S extends z.ZodType>(schema: S, env: NodeJS.ProcessEnv = process.env): z.infer<S> {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new ConfigError(`Invalid environment:\n  ${problems.join("\n  ")}`);
+  }
+  return parsed.data;
 }

@@ -2,9 +2,7 @@ import { Writable } from "node:stream";
 import { pino } from "pino";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../src/app.js";
-import { loadConfig } from "../../src/config.js";
-import type { Check } from "../../src/core/health.js";
-import { loggerOptions } from "../../src/core/logger.js";
+import { loadConfig, loggerOptions, type Check } from "@rally/service-kit";
 
 export const testConfig = loadConfig({
   NODE_ENV: "test",

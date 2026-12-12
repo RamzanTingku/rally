@@ -1,0 +1,54 @@
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from "fastify";
+import type { Logger } from "pino";
+import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import type { Config } from "./config.js";
+import { registerErrorHandling } from "./errors.js";
+import { registerHealthRoutes, type Check } from "./health.js";
+import { genRequestId } from "./request-id.js";
+
+export interface ServerDeps {
+  config: Config;
+  logger: Logger;
+  healthChecks: Check[];
+  readinessChecks?: Check[];
+  /** The service's own routes, registered under /v1 (TDD §7.1). */
+  routes?: (v1: FastifyInstance) => Promise<void> | void;
+}
+
+/**
+ * Builds a service's Fastify server without listening, so tests can use app.inject().
+ * Every service gets the same request ids, logging, problem+json errors and /health and /ready (TDD §2.4).
+ * Routes get zod-typed handlers with `app.withTypeProvider<ZodTypeProvider>()`.
+ */
+export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    loggerInstance: deps.logger as FastifyBaseLogger,
+    genReqId: genRequestId,
+    logController: new LogController({ requestIdLogLabel: "requestId" }),
+    trustProxy: true,
+    bodyLimit: 1_048_576,
+  });
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("x-request-id", req.id);
+  });
+
+  registerErrorHandling(app);
+  registerHealthRoutes(app, {
+    version: deps.config.version,
+    healthChecks: deps.healthChecks,
+    readinessChecks: deps.readinessChecks ?? [],
+  });
+
+  await app.register(
+    async (v1) => {
+      await deps.routes?.(v1);
+    },
+    { prefix: "/v1" },
+  );
+
+  return app;
+}

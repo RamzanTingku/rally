@@ -1,12 +1,10 @@
+import { ConfigError, createInfra, createLogger, loadConfig } from "@rally/service-kit";
 import { buildApp } from "./app.js";
-import { ConfigError, loadConfig } from "./config.js";
-import { createInfra } from "./core/infra.js";
-import { createLogger } from "./core/logger.js";
 
 async function main(): Promise<void> {
   let config;
   try {
-    config = loadConfig();
+    config = loadConfig(process.env, { service: "rally-api" });
   } catch (e) {
     if (e instanceof ConfigError) {
       console.error(e.message);
