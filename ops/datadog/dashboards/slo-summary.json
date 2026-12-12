@@ -1,0 +1,114 @@
+{
+  "title": "Rally · SLO summary",
+  "description": "Service level objectives and the state of every Rally monitor.\n\nManaged in `ops/datadog/` (TDD §23.8). Changes made in the Datadog UI are overwritten by the next apply.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "available_values": [
+        "demo",
+        "production"
+      ],
+      "default": "demo"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "SLO targets are for paid production; the demo is tracked but best effort (TDD §23.8). App stability (crash-free users ≥ 99.5%) is tracked in Crashlytics, and web experience (LCP p75 ≤ 2.5 s) on the **Rally · Web experience** dashboard and in Lighthouse CI.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "has_padding": true
+      }
+    },
+    {
+      "definition": {
+        "title": "API availability (99.5%)",
+        "type": "slo",
+        "view_type": "detail",
+        "slo_id": "slo-id:api-availability",
+        "show_error_budget": true,
+        "view_mode": "overall",
+        "time_windows": [
+          "7d",
+          "30d"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "API latency within target (99%)",
+        "type": "slo",
+        "view_type": "detail",
+        "slo_id": "slo-id:api-latency",
+        "show_error_budget": true,
+        "view_mode": "overall",
+        "time_windows": [
+          "7d",
+          "30d"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Webhooks processed within 60 s (99%)",
+        "type": "slo",
+        "view_type": "detail",
+        "slo_id": "slo-id:webhook-on-time",
+        "show_error_budget": true,
+        "view_mode": "overall",
+        "time_windows": [
+          "7d",
+          "30d"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Queue health: oldest job under 5 min (99%)",
+        "type": "slo",
+        "view_type": "detail",
+        "slo_id": "slo-id:queue-health",
+        "show_error_budget": true,
+        "view_mode": "overall",
+        "time_windows": [
+          "7d",
+          "30d"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Offline scans synced without error (99.9%)",
+        "type": "slo",
+        "view_type": "detail",
+        "slo_id": "slo-id:checkin-sync",
+        "show_error_budget": true,
+        "view_mode": "overall",
+        "time_windows": [
+          "7d",
+          "30d"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "All Rally monitors",
+        "type": "manage_status",
+        "summary_type": "monitors",
+        "display_format": "countsAndList",
+        "color_preference": "text",
+        "hide_zero_counts": true,
+        "show_last_triggered": true,
+        "sort": "status,asc",
+        "query": "tag:\"app:rally\""
+      }
+    }
+  ]
+}

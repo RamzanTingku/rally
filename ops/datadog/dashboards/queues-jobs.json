@@ -1,0 +1,278 @@
+{
+  "title": "Rally · Queues and jobs",
+  "description": "BullMQ queues: waiting jobs, age, throughput, failures and the dead-letter queue.\n\nManaged in `ops/datadog/` (TDD §23.8). Changes made in the Datadog UI are overwritten by the next apply.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "available_values": [
+        "demo",
+        "production"
+      ],
+      "default": "demo"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "Dead-lettered jobs",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.job.dead_lettered{service:rally-api,$env}.as_count()",
+                "aggregator": "sum"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 0,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 0,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Oldest waiting job",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "max:rally.queue.oldest_age_s{service:rally-api,$env}",
+                "aggregator": "max"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 300,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 120,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 120,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "custom_unit": "s"
+      }
+    },
+    {
+      "definition": {
+        "title": "Jobs waiting by queue",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "max:rally.queue.depth{service:rally-api,$env} by {queue}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "area"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Oldest waiting job by queue (s)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "max:rally.queue.oldest_age_s{service:rally-api,$env} by {queue}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Jobs completed and failed",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.job.completed{service:rally-api,$env}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q2",
+                "query": "sum:rally.job.failed{service:rally-api,$env}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "alias": "completed"
+              },
+              {
+                "formula": "q2",
+                "alias": "failed"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Failure rate by queue (%)",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.job.completed{service:rally-api,$env} by {queue}.as_count()",
+                "aggregator": "sum"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q2",
+                "query": "sum:rally.job.failed{service:rally-api,$env} by {queue}.as_count()",
+                "aggregator": "sum"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 * q2 / (q1 + q2)",
+                "limit": {
+                  "count": 13,
+                  "order": "desc"
+                },
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 5,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 1,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 1,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Job duration p95 by queue (ms)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "p95:rally.job.duration_ms{service:rally-api,$env} by {queue}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "**Queues** (TDD §9): `outbox`, `webhooks`, `messages`, `reminders`, `holds`, `capi`, `insights`, `reconcile`, `pdf`, `routes`, `fx`, `retention`, `demo`.\n\nA dead-lettered job has used all its retries. Find it in the logs with `queue:<name> status:error`, fix the cause, then retry it from the super-admin console.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "has_padding": true
+      }
+    }
+  ]
+}

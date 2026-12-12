@@ -1,0 +1,19 @@
+{
+  "name": "[Rally] API availability SLO: slow burn",
+  "type": "slo alert",
+  "query": "burn_rate(\"slo-id:api-availability\").over(\"30d\").long_window(\"6h\").short_window(\"30m\") > 6",
+  "message": "{{#is_alert}}The api-availability SLO is burning its 30-day error budget 6× faster than allowed.{{/is_alert}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the Rally · SLO summary dashboard, then the dashboard for that area.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 2,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:slo",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 6
+    }
+  }
+}

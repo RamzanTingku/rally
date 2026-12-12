@@ -170,6 +170,7 @@ Modules talk to each other only through their public service interfaces and **do
 | ADR-011 | **RFC 9457 problem details** for errors | One error shape for all clients | — |
 | ADR-012 | **PDFs from HTML with headless Chromium** in the worker | Correct Bangla shaping and fonts, which pure-JS PDF libraries get wrong | Memory heavy: one PDF at a time, with a queue |
 | ADR-013 | **OpenAPI-generated clients** (`openapi-typescript` for web, OpenAPI Generator `kotlin` multiplatform for the app) | No hand-written API code; drift caught in CI | Generator quirks |
+| ADR-014 | **OpenTelemetry for instrumentation; Datadog as the main backend; Sentry for errors; Crashlytics for app crashes** | One vendor-neutral instrumentation; Datadog connects traces, logs, metrics and sessions in one place; Sentry and Crashlytics are free and stay on when Datadog is off | Datadog APM, logs and RUM are paid, so the backend is switchable by an env var (§23.9); four monitoring tools to set up |
 
 ## 4. Repository structure
 ```text
@@ -177,7 +178,7 @@ rally/
 ├── apps/
 │   ├── api/                 Fastify API (+ in-process worker on free tier)
 │   │   ├── src/
-│   │   │   ├── core/        auth, tenancy, policy, audit, idempotency, errors, entitlements
+│   │   │   ├── core/        auth, tenancy, policy, audit, idempotency, errors, entitlements, telemetry
 │   │   │   ├── modules/     tenancy, team, leads, sales, portal, events, vendors,
 │   │   │   │                logistics, operations, payments, expenses, marketing, comms, reports
 │   │   │   ├── adapters/    payments/, channels/, maps/, mail/, push/, files/
@@ -191,7 +192,8 @@ rally/
 ├── packages/
 │   ├── shared/              zod schemas, enums, money and date helpers, form schema
 │   ├── api-client/          generated TypeScript client
-│   └── ui/                  design tokens shared by admin and portal
+│   ├── ui/                  design tokens shared by admin and portal
+│   └── telemetry/           OTel setup, log fields and redaction list, RUM and Sentry start-up for web
 ├── mobile/                  Gradle KMP project (shared + androidApp + iosApp)
 ├── tests/
 │   ├── features/            Gherkin feature files (web and API)
@@ -199,6 +201,7 @@ rally/
 │   ├── fakes/               WireMock mappings, webhook signers, fake maps
 │   └── load/                k6 scripts
 ├── docs/                    PLAN, BRD, SRS, TDD, TEST-PLAN, setup guides, ADRs
+├── ops/datadog/             dashboards, monitors and SLOs as JSON
 ├── docker-compose.yml       MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock
 └── .github/workflows/       ci, mobile, cd, release, nightly
 ```
@@ -1529,6 +1532,7 @@ flowchart TB
 | Push | `expect class PushRegistrar` | FCM | APNs (through FCM for one backend path) |
 | Secure storage | `expect class SecureStore` | EncryptedSharedPreferences / Keystore | Keychain |
 | Signatures | libsodium KMP binding | Same | Same |
+| Crashes and telemetry | `interface AppTelemetry` (§23.6) | Crashlytics (Gradle plugin uploads mapping files), Datadog KMP SDK | Crashlytics through CrashKiOS (dSYM upload), Datadog KMP SDK |
 
 ### 18.3 Offline sync
 - **Local database (SQLDelight):** `event_pack`, `ticket`, `checkin_local`, `expense_local`, `outbox(id, kind, payload, client_ref, attempts, next_try_at)`.
@@ -1598,8 +1602,8 @@ flowchart LR
 |---|---|---|
 | `ci.yml` | Pull request, push to main | Lint (ESLint, Prettier), typecheck, Vitest unit with coverage gate, Testcontainers integration, migration and OpenAPI drift checks, build, Playwright feature tests (`@web @api`, not `@slow`), gitleaks, `pnpm audit --prod`, CodeQL |
 | `mobile.yml` | Changes in `mobile/` or `packages/shared` | `./gradlew allTests detekt ktlintCheck`, Android `assembleDebug`, Maestro on an Android emulator (`reactivecircus/android-emulator-runner`) |
-| `cd.yml` | Push to main after `ci.yml` passes | Deploy the API (Render deploy hook; auto-deploy turned off), wait for `/health` to report the new commit, Vercel CLI production deploys, smoke suite `@smoke` against live URLs, rollback on failure |
-| `release.yml` | release-please PR merged | Tag, changelog, signed Android APK (keystore from secrets) attached to the GitHub Release |
+| `cd.yml` | Push to main after `ci.yml` passes | Deploy the API (Render deploy hook; auto-deploy turned off), wait for `/health` to report the new commit, Vercel CLI production deploys with the commit SHA as the release and RUM version, Sentry release with source maps, smoke suite `@smoke` against live URLs, rollback on failure |
+| `release.yml` | release-please PR merged | Tag, changelog, signed Android APK (keystore from secrets) attached to the GitHub Release; Crashlytics mapping file upload (Android) and dSYM upload including the Kotlin framework (iOS) |
 | `nightly.yml` | Daily 02:00 UTC | Full feature suite including `@slow`, iOS build and Maestro on macOS, k6 load (`checkin-peak`, `webhook-burst`), Lighthouse CI, ZAP baseline against a Compose stack, live uptime smoke |
 | Renovate | Weekly | Dependency updates grouped by area; must pass CI |
 
@@ -1658,6 +1662,7 @@ The full plan is in the [test plan](TEST-PLAN.md).
 | Contract | OpenAPI drift and generated clients compile | Every PR |
 | Feature (BDD) | Gherkin + playwright-bdd (web and API); Maestro (app) | PR (web and Android), nightly (iOS, slow) |
 | Non-functional | k6, Lighthouse CI, axe, ZAP | Nightly and before release |
+| Monitoring | Redaction and trace-propagation tests; alert drill (§23.10) | Every PR; drill before release |
 
 ## 22. Deployment
 
@@ -1680,6 +1685,13 @@ flowchart TB
   aiven[("Aiven MySQL 8<br/>free plan")]
   r2[("Cloudflare R2<br/>private bucket")]
   ext["Meta, Google, Stripe,<br/>SSLCommerz, Brevo, FCM"]
+  subgraph mon["Monitoring"]
+    dd["Datadog<br/>APM, logs, metrics, RUM"]
+    sentry["Sentry<br/>errors"]
+    fbc["Firebase Crashlytics<br/>app crashes"]
+    bs["Better Stack<br/>uptime, status page"]
+  end
+  app["KMP app<br/>Android and iOS"]
   actions -->|deploy hook| rapi
   actions -->|vercel deploy| vadmin
   actions -->|vercel deploy| vportal
@@ -1691,6 +1703,17 @@ flowchart TB
   rapi --> rkv
   rapi --> r2
   rapi <--> ext
+  rapi -->|OTLP| dd
+  rapi --> sentry
+  vadmin -.->|RUM, errors| dd
+  vportal -.->|RUM after consent| dd
+  vadmin -.-> sentry
+  vportal -.-> sentry
+  app --> rapi
+  app -.->|crashes| fbc
+  app -.->|RUM| dd
+  bs -->|checks| rapi
+  bs -->|checks| vportal
 ```
 
 ### 22.2 Environments
@@ -1722,22 +1745,244 @@ flowchart TB
 | `BREVO_API_KEY`, `MAIL_FROM` | Email |
 | `FCM_SERVICE_ACCOUNT_JSON` | Push |
 | `TURNSTILE_SECRET` | Bot checks |
-| `SENTRY_DSN` | Error tracking |
+| `TELEMETRY_BACKEND` | `datadog`, `otlp` or `none` (§23.9) |
+| `DD_API_KEY`, `DD_SITE` | Datadog intake (when `TELEMETRY_BACKEND=datadog`) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Any other OTLP backend, such as Grafana Cloud or a Collector (when `otlp`) |
+| `OTEL_SERVICE_NAME`, `DD_ENV` | `rally-api`; `demo` or `production`. The version comes from `RENDER_GIT_COMMIT` |
+| `LOG_LEVEL`, `TRACE_SAMPLE_RATE` | `info`; `0.2` in production, `1` in the demo |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Error tracking |
+| `HEARTBEAT_URL_DEMO_RESET`, `HEARTBEAT_URL_RECONCILE`, `HEARTBEAT_URL_FX` | Better Stack heartbeats for nightly and daily jobs |
 | `DEMO_MODE_TENANT`, `DEMO_NIGHTLY_RESET` | Demo agency |
 
 Per-agency credentials (SSLCommerz stores, WhatsApp numbers, Meta tokens, Stripe connected account IDs) live encrypted in the database, not in environment variables. The step-by-step setup is in [setup/meta-whatsapp-facebook.md](setup/meta-whatsapp-facebook.md).
 
-## 23. Observability
-- **Logs:** pino JSON with `requestId`, `tenantId`, `userId`, `jobId`. Secrets and personal fields are redacted by a serializer allow-list.
-- **Errors:** Sentry (free developer plan) for the API, admin, portal and app, with releases tagged by commit.
+### 22.4 Monitoring settings outside the API
+| Where | Settings | Notes |
+|---|---|---|
+| Admin (Vercel) | `VITE_DD_RUM_APPLICATION_ID`, `VITE_DD_RUM_CLIENT_TOKEN`, `VITE_DD_SITE`, `VITE_SENTRY_DSN` | RUM client tokens and DSNs are public by design; they only allow sending data |
+| Portal (Vercel) | `NEXT_PUBLIC_DD_RUM_APPLICATION_ID`, `NEXT_PUBLIC_DD_RUM_CLIENT_TOKEN`, `NEXT_PUBLIC_DD_SITE`, `NEXT_PUBLIC_SENTRY_DSN` | RUM starts only after consent |
+| Mobile build | `google-services.json` (Android), `GoogleService-Info.plist` (iOS), `DD_MOBILE_APPLICATION_ID`, `DD_MOBILE_CLIENT_TOKEN` | Written at build time from CI secrets; not committed |
+| GitHub Actions secrets | `SENTRY_AUTH_TOKEN` | Uploads source maps and creates releases |
+| Owner's machine only | `DD_APP_KEY` | Applies `ops/datadog/` dashboards and monitors; never stored in CI or Render |
+
+The step-by-step setup is in [setup/monitoring.md](setup/monitoring.md).
+
+## 23. Observability (NFR-14, NFR-16)
+
+### 23.1 Tools and what each one covers
+Every part of Rally is instrumented once, with **OpenTelemetry** (OTel) on the server and vendor SDKs on the clients. Datadog is the main place to look. Each tool has one job, so nothing is counted twice.
+
+| Signal | Tool | Covers | Free tier (checked December 2026) |
+|---|---|---|---|
+| Traces, metrics, server logs | **Datadog** APM, Metrics and Log Management, fed by OTel over OTLP | API and in-process worker | Not free: Datadog's free plan covers infrastructure metrics only (5 hosts, 1-day retention). Use the 14-day trial or the GitHub Student Developer Pack, or switch to the fallback below |
+| Web performance and user sessions | **Datadog Browser RUM and Browser Logs** | Admin; portal only after cookie consent | Paid (per 1,000 sessions); same trial or student offer |
+| App performance and sessions | **Datadog Kotlin Multiplatform SDK** (RUM and logs) | Android and iOS app | Paid; same trial or student offer |
+| Dashboards, monitors, SLOs | **Datadog** | Everything above | Included with the data |
+| Errors (web and API) | **Sentry** Developer plan | API, admin, portal | Free: 1 user, 5,000 errors a month |
+| App crashes and non-fatal errors | **Firebase Crashlytics**, with Touchlab **CrashKiOS** for Kotlin stack traces on iOS | Android and iOS app | Free |
+| Uptime, heartbeats, status page | **Better Stack Uptime** (UptimeRobot as an alternative) | Public URLs and nightly jobs | Free: 10 monitors at 3-minute checks, 10 heartbeats, 1 status page |
+| No-cost fallback for traces, metrics and logs | **Grafana Cloud** Free (Tempo, Mimir, Loki) over the same OTLP export | API and worker | Free: about 10,000 metric series and 50 GB each of logs and traces a month, with short retention (check current limits) |
+
+**Why Sentry stays next to Datadog.** Sentry's free plan keeps error alerts working when Datadog is switched off (after a trial, or to save money), and its issue grouping with source maps is the quickest way to fix a front-end bug. Sentry is the record for **errors and new-issue alerts**. Datadog shows the same errors only to connect them to traces and sessions. Sentry's own tracing is turned off (`tracesSampleRate: 0`) so traces live only in Datadog.
+
+**Why Crashlytics for the app.** Crash reporting is free and unlimited, it works on both platforms, and CrashKiOS turns Kotlin/Native crashes into readable Kotlin stack traces on iOS. Datadog's KMP SDK can also report crashes, but its crash module stays off so each crash is reported once.
+
+### 23.2 Telemetry flow
+```mermaid
+flowchart LR
+  subgraph clients["Clients"]
+    admin["Admin SPA<br/>Datadog RUM + Sentry"]
+    portal["Portal and forms<br/>RUM after consent + Sentry"]
+    app["KMP app<br/>Datadog KMP SDK + Crashlytics"]
+  end
+  subgraph server["Render"]
+    api["API + worker<br/>OTel SDK, pino"]
+    stdout["stdout logs<br/>(Render log view)"]
+  end
+  subgraph dd["Datadog"]
+    apm["APM traces"]
+    logs["Log Management"]
+    met["Metrics"]
+    rum["RUM"]
+    mon["Dashboards, monitors, SLOs"]
+  end
+  sentry["Sentry<br/>errors and issue alerts"]
+  crash["Firebase Crashlytics<br/>app crashes"]
+  uptime["Better Stack<br/>uptime, heartbeats, status page"]
+  grafana["Grafana Cloud<br/>(fallback)"]
+  admin -->|"traceparent header"| api
+  portal -->|"traceparent header"| api
+  app -->|"traceparent header"| api
+  api -->|"OTLP traces, metrics, logs"| apm
+  api --> logs
+  api --> met
+  api -.->|"TELEMETRY_BACKEND=otlp"| grafana
+  api --> stdout
+  admin --> rum
+  portal --> rum
+  app --> rum
+  admin --> sentry
+  portal --> sentry
+  api --> sentry
+  app --> crash
+  uptime -->|"checks /health and pages"| api
+  api -->|"heartbeat after nightly jobs"| uptime
+  apm --> mon
+  logs --> mon
+  met --> mon
+  rum --> mon
+```
+
+- **One trace from click to database.** Datadog RUM (web and app) adds W3C `traceparent` headers to API calls (`allowedTracingUrls` lists only the Rally API). The API continues the trace through Fastify, MySQL, Redis and BullMQ, so a slow screen leads straight to the slow query or job.
+- **Jobs keep the trace.** BullMQ's telemetry option (`bullmq-otel`) carries the trace context inside each job, so a webhook, its job and the email it sends share one trace.
+- **Getting data out of Render's free plan.** The free plan can't run the Datadog Agent next to the API, so the OTel SDK sends **straight to Datadog's OTLP intake** over HTTPS (agentless). Datadog marks this intake as **Preview** and recommends an Agent or Collector for production. On paid hosting, a private OpenTelemetry Collector service sits in between, and only `OTEL_EXPORTER_OTLP_*` settings change, not code. Logs can also reach Datadog through a **Render log stream** (HTTPS endpoint and token) if the intake ever stops fitting; check that log streams are available on your Render plan first.
+
+### 23.3 Logging standard
+- **Library:** pino, JSON to stdout (Render keeps it) and to the OTel log exporter (`pino-opentelemetry-transport`). In development, `pino-pretty`.
+- **Fields on every line:** `service`, `env`, `version` (commit SHA), `requestId`, `trace_id`, `span_id`, `tenantId`, `userId`, `route`, `jobId` and `queue` where they apply. `trace_id` and `span_id` let Datadog jump between a log line and its trace.
+- **Levels:**
+
+  | Level | Use for |
+  |---|---|
+  | `fatal` | The process can't continue (it exits and Render restarts it) |
+  | `error` | A request or job failed and a person may need to act |
+  | `warn` | Something was retried, rejected or degraded (bad webhook signature, rate limit hit, quota near) |
+  | `info` | Business events: lead created, quote accepted, payment recorded, job finished. One line per request (method, route, status, duration) |
+  | `debug` | Off in production; turned on per tenant for an hour through a super-admin switch |
+
+- **Redaction:** a serializer **allow-list** for objects (only named fields pass), plus pino `redact` paths for headers and bodies: `authorization`, `cookie`, `password`, `token`, `*.secret`, `*.apiKey`, card and bank fields, phone numbers, emails, OTP codes, Meta and Stripe payloads. Phone numbers and emails, when needed to debug, are logged only as a salted hash (`contactHash`).
+- **Never logged:** passwords, tokens, full webhook bodies, form answers, location coordinates, file contents.
+- **Volume:** health checks and static files are not logged; repeated identical warnings are sampled (first 10 a minute, then a count). This keeps log volume, and the Datadog bill, small.
+- **Retention:** the shortest Datadog log index retention the plan offers; Render keeps its own short history; audit events live in the database (§17.4), not in logs.
+
+### 23.4 Traces and metrics (API and worker)
+- **Automatic instrumentation:** `@opentelemetry/sdk-node` with the HTTP, Fastify, `mysql2`, `ioredis` and `undici` instrumentations. Socket.IO connects and room joins get manual spans.
+- **Manual spans** around the slow or risky parts: webhook verify-and-store, each job, payment provider calls, Google Maps calls, PDF rendering, WhatsApp and Meta calls, check-in batch sync.
+- **Span attributes:** `tenant.id`, `tenant.plan`, `user.role`, `job.queue`, `provider` (stripe, sslcommerz, meta, google). No personal data.
+- **Sampling:** 100% of errors and slow requests (over 1 s); 20% of the rest in production; 100% in the demo (traffic is tiny).
+- **Custom metrics.** Rally emits its own metrics through the OTel metrics API, so the dashboards don't depend on any vendor's automatic metric names and work the same in Grafana. They are exported with **delta temporality**, and histograms as **exponential histograms**, which Datadog stores as distributions (so p50, p95 and p99 work). Tags stay low-cardinality: never a tenant ID, user ID or raw URL.
+
+  | Metric | Type | Tags | Shows |
+  |---|---|---|---|
+  | `rally.http.requests` | counter | `route` (template, e.g. `/v1/leads/:id`), `method`, `status_class` (`2xx`…`5xx`), `fast` (`true` when within the NFR-02 target: 300 ms reads, 600 ms writes) | Traffic, errors, latency SLO |
+  | `rally.http.duration` | histogram, ms | `route`, `method` | Latency percentiles |
+  | `rally.queue.depth`, `rally.queue.oldest_age_s` | gauge | `queue` | Jobs waiting and how long the oldest has waited |
+  | `rally.job.completed`, `rally.job.failed`, `rally.job.dead_lettered` | counter | `queue` | Job throughput, failures, retries used up |
+  | `rally.job.duration_ms` | histogram, ms | `queue` | Job speed |
+  | `rally.webhook.received`, `rally.webhook.failed` | counter | `provider` | Webhook volume and processing failures |
+  | `rally.webhook.processed` | counter | `provider`, `on_time` (`true` when finished within 60 s) | Webhook SLO |
+  | `rally.webhook.rejected` | counter | `provider`, `reason` (`signature`, `validation`, `duplicate`) | Bad or repeated webhooks |
+  | `rally.webhook.lag_s` | histogram, s | `provider` | Time from the provider's event to Rally finishing it |
+  | `rally.payments.recorded` | counter | `provider` | Payments written to the ledger |
+  | `rally.payments.reconcile_mismatch` | gauge | `provider` | Mismatches found by the last reconciliation run |
+  | `rally.maps.calls` | counter | `api`, `plan` | Google Maps calls |
+  | `rally.maps.quota_used_pct` | gauge | `api` | Use of Rally's own Maps quota (§13.2) |
+  | `rally.meta.calls`, `rally.meta.errors` | counter | `api`; `code` for errors | Meta API traffic and error codes |
+  | `rally.meta.app_usage_pct` | gauge | — | Highest value from Meta's `X-App-Usage` and `X-Business-Use-Case-Usage` headers |
+  | `rally.meta.token_days_left` | gauge | — | Days until the soonest Meta token expiry |
+  | `rally.whatsapp.messages` | counter | `kind` (`template`, `session`, `flow`), `direction` | WhatsApp traffic |
+  | `rally.checkin.scans` | counter | `mode` (`online`, `offline`) | Check-ins |
+  | `rally.checkin.synced` | counter | `result` (`ok`, `conflict`, `error`) | Offline scans synced (check-in SLO) |
+  | `rally.checkin.sync_conflicts` | counter | — | Duplicate scans found during sync |
+  | `rally.duty.active` | gauge | — | Staff on duty right now |
+  | `rally.location.updates` | counter | — | Location points received |
+  | `rally.socket.connections` | gauge | — | Live Socket.IO connections |
+  | `rally.shuttle.delayed` | counter | — | Shuttle runs more than 10 minutes late |
+
+### 23.5 Web monitoring (admin and portal)
+- **Datadog Browser RUM and Logs** (`@datadog/browser-rum`, `@datadog/browser-logs`): page views, Core Web Vitals, long tasks, resource timing, API errors, and a link from each API call to its trace. Users are identified only by their ULID and role.
+- **Admin:** RUM on for signed-in agency users. Session Replay records at a low rate with `defaultPrivacyLevel: "mask-user-input"`, so typed values never leave the browser.
+- **Portal and forms:** RUM starts **only after the visitor accepts analytics cookies** (the same consent as the Pixel, §15). Session Replay is off. Form pages load the RUM script after the page is interactive, so it doesn't count against the 70 KB budget (§19.2).
+- **Sentry** (`@sentry/react` for the admin, `@sentry/nextjs` for the portal): uncaught errors and rejected promises, with source maps uploaded by CI and the release set to the commit SHA. Personal data scrubbing is on.
+- **Ad blockers** often block RUM. If that hides too much data, RUM is sent through a small proxy route on the portal (`/api/rum`), which Datadog supports.
+
+### 23.6 Mobile monitoring (KMP app)
+- **Common interface:** `interface AppTelemetry { log(); breadcrumb(); setUser(id, role); recordNonFatal(e) }` in `shared/platform`, backed by Crashlytics and Datadog on each platform.
+- **Crashlytics on Android:** the Firebase Android SDK and the Crashlytics Gradle plugin. Release builds upload R8 mapping files automatically, so stack traces are readable.
+- **Crashlytics on iOS:**
+  - the Firebase iOS SDK through Swift Package Manager in `iosApp`
+  - **CrashKiOS** (`co.touchlab.crashkios:crashlytics`) in the shared module
+  - at start-up, Crashlytics is initialised first, then `setCrashlyticsUnhandledExceptionHook()` is called, so Kotlin exceptions are caught with their Kotlin stack
+  - the **dSYM of the Kotlin framework** is uploaded together with the app's dSYMs (CI step `upload-symbols`), or Kotlin frames show as raw addresses
+  - a crash inside Kotlin appears twice in Crashlytics: a non-fatal with the Kotlin stack, then the fatal crash. This is expected; the Kotlin one is the useful report
+- **Logging in the app:** Kermit, with a Crashlytics log writer (breadcrumbs attached to the next crash) and a Datadog log writer for `warn` and above.
+- **Datadog KMP SDK:** RUM views for each screen, resource tracking for Ktor calls (with trace headers to the Rally API only), app start time, ANRs on Android, and app hangs on iOS over 2 seconds. Its crash reporting is turned off (Crashlytics owns crashes). It needs Kotlin 2.0.20 or later for iOS.
+- **Offline:** both SDKs store events on the device and send them when the network returns, which suits event-day use.
+- **Privacy:** user ID is the ULID only; no names, phones or locations in breadcrumbs or attributes. The privacy policy names Crashlytics and Datadog as processors.
+
+### 23.7 Health, uptime and heartbeats
 - **Health:** `/health` (process, DB and Redis status, version) and `/ready` (migrations done, queues connected).
-- **Uptime:** an external monitor pings `/health` every 5 minutes (this also reduces cold starts) and shows a README badge.
-- **Alerts:**
-  - a webhook processing failure rate above 5% in 15 minutes
-  - jobs sent to the dead-letter queue
-  - reconciliation mismatches
-  - Meta tokens close to expiry
-  - Google Maps quota at 80%
+- **Uptime (Better Stack free):**
+  - API `/health` every 3 minutes, which also keeps the free Render instance awake in the daytime
+  - admin login page and one public form page (keyword check for the form title)
+  - a public **status page** (`status.<domain>`), linked from the admin footer and the README
+- **Heartbeats:** the nightly demo reset, the daily reconciliation and the daily FX job call a Better Stack heartbeat URL when they finish. A missing heartbeat raises an alert, which catches jobs that silently stopped.
+- **README badge** from the uptime monitor.
+
+### 23.8 Dashboards, SLOs and alerts
+Dashboards, monitors and SLOs are kept as JSON in [`ops/datadog/`](../ops/datadog/README.md), so they are reviewed like code. `node ops/datadog/apply.mjs` validates them and creates or updates them through the Datadog API (with `DD_API_KEY`, `DD_APP_KEY` and `DD_SITE`; `--check` validates without keys, `--dry-run` shows the changes). Edits in the Datadog UI are overwritten by the next apply.
+
+**Dashboards** (all have an `env` switch for `demo` and `production`):
+
+| File | Dashboard | What it shows |
+|---|---|---|
+| `dashboards/api-overview.json` | Rally · API overview | Requests per second, 5xx and 4xx rate, share of requests within the latency target, p50/p95/p99 latency, slowest routes, routes with most errors, recent error logs |
+| `dashboards/queues-jobs.json` | Rally · Queues and jobs | Dead-lettered jobs, oldest waiting job, jobs waiting by queue, completed and failed jobs, failure rate and p95 duration by queue |
+| `dashboards/webhooks-payments.json` | Rally · Webhooks and payments | Webhooks on time and failure rate, received by provider, processing lag p95, rejected by reason, payments recorded, reconciliation mismatches, payment alerts |
+| `dashboards/integrations-quotas.json` | Rally · Meta and Google Maps quotas | Maps quota used and calls by API and plan; Meta token expiry, rate-limit usage, calls, errors by code, WhatsApp messages by kind |
+| `dashboards/event-day.json` | Rally · Event day | Check-ins per minute (online and offline), sync results and conflicts, staff on duty, location updates, socket connections, delayed shuttles |
+| `dashboards/web-rum.json` | Rally · Web experience | LCP, INP and CLS at p75, LCP on form pages, slowest pages, sessions, browser errors; switch between `rally-portal` and `rally-admin` |
+| `dashboards/mobile.json` | Rally · Mobile app | Sessions by platform, most viewed and slowest screens, non-fatal errors, ANRs and app hangs, API call duration; crash-free users are in Crashlytics |
+| `dashboards/slo-summary.json` | Rally · SLO summary | The five SLOs with their error budgets, and the state of every Rally monitor |
+
+**SLOs** (paid production; the demo is tracked but best effort):
+
+| SLO | Target (30 and 7 days) | File | Measured by |
+|---|---|---|---|
+| API availability | 99.5% of requests are not 5xx | `slos/api-availability.json` | `rally.http.requests` |
+| API latency | 99% of requests within the NFR-02 target | `slos/api-latency.json` | `rally.http.requests{fast:true}` |
+| Webhooks on time | 99% finished within 60 s of receipt | `slos/webhook-on-time.json` | `rally.webhook.processed{on_time:true}` |
+| Queue health | Oldest waiting job under 5 minutes in 99% of 5-minute slices | `slos/queue-health.json` (time-slice SLO) | `rally.queue.oldest_age_s` |
+| Offline check-in sync | 99.9% of offline scans synced without error | `slos/checkin-sync.json` | `rally.checkin.synced` |
+| App stability | Crash-free users ≥ 99.5% (NFR-16) | — | Crashlytics (not a Datadog SLO) |
+| Web experience | LCP ≤ 2.5 s at p75 on form pages | — | Web experience dashboard and Lighthouse CI |
+
+**Alerts** (email to the owner through `--notify`; a Slack or Discord handle can be added). Datadog monitors are in `ops/datadog/monitors/`:
+
+| Monitor file | Fires when |
+|---|---|
+| `api-error-rate.json` | More than 5% of API requests are 5xx over 10 minutes (warning at 2%) |
+| `api-latency-p95.json` | API p95 latency above 600 ms over 15 minutes (warning at 400 ms) |
+| `queue-oldest-age.json` | A queue's oldest job has waited more than 5 minutes (per queue) |
+| `dead-letter-jobs.json` | Any job is dead-lettered |
+| `webhook-failure-rate.json` | More than 5% of webhooks fail to process over 15 minutes |
+| `webhook-lag.json` | Webhook processing p95 above 60 s |
+| `webhook-rejected.json` | More than 10 webhooks from one provider rejected in 15 minutes (bad signature or validation; duplicates don't count), which usually means a rotated secret |
+| `reconcile-mismatch.json` | The daily reconciliation finds a mismatch (per provider) |
+| `meta-token-expiry.json` | A Meta token expires within 7 days (warning at 14) |
+| `meta-rate-limit.json` | Meta API usage above 80% of the rate limit |
+| `maps-quota.json` | Google Maps usage above 80% of the quota (per API) |
+| `slo-api-availability-fast-burn.json`, `slo-api-availability-slow-burn.json`, `slo-webhook-on-time-fast-burn.json` | An SLO burns its 30-day error budget 14.4× too fast over 1 hour (fast burn, 2% of the budget in an hour) or 6× too fast over 6 hours (slow burn) |
+
+Outside Datadog:
+- a new Sentry issue, or a resolved one coming back
+- a Crashlytics regression, a new fatal crash type, or a velocity alert
+- a missing Better Stack heartbeat, or an uptime check failing twice in a row
+
+### 23.9 Switching backends and cost
+- `TELEMETRY_BACKEND` picks where the API sends OTLP data:
+  - `datadog` builds the intake URLs from `DD_SITE` and sends `DD_API_KEY`
+  - `otlp` uses the standard `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (Grafana Cloud, or a Collector on paid hosting)
+  - `none` turns export off (local and CI default; logs still go to stdout)
+- The web and app RUM SDKs start only when their client token is set, so leaving a variable empty switches that part off.
+- **Cost honesty:** Datadog is the one paid piece. For the portfolio demo, run Datadog during a trial or on the GitHub Student Developer Pack (free while a student, about 10 hosts, US5 site), record screenshots and the dashboards, then switch to `otlp` with Grafana Cloud Free or to `none`. Sentry, Crashlytics, Better Stack and Grafana Cloud stay free at demo traffic.
+- **Keeping a Datadog bill small:** low-cardinality metric tags, sampled traces, excluded health-check logs, short log retention, low Session Replay rate.
+
+### 23.10 Testing the monitoring
+- A unit test sends every log helper a payload full of secrets and personal data and checks none survive redaction (TEST-PLAN §9.6).
+- An integration test checks that one API request, its BullMQ job and the job's outgoing HTTP call share a `trace_id`, using an in-memory span exporter.
+- A test checks that portal RUM doesn't start before consent.
+- Before each release, an **alert drill** on the demo: send 20 webhooks with a bad signature (fires `webhook-rejected`), skip a heartbeat, and throw a test crash from the app's debug menu; each alert must arrive within 10 minutes.
 
 ## 24. Cost estimate (monthly)
 | Item | Demo (portfolio) | Small production (about 20 agencies) |
@@ -1751,8 +1996,9 @@ Per-agency credentials (SSLCommerz stores, WhatsApp numbers, Meta tokens, Stripe
 | WhatsApp | $0 (test number; replies within 24 h are free) | Template messages are billed per message by Meta, passed through to agencies |
 | Stripe / SSLCommerz | Test mode | Transaction fees paid by the agency (direct charges) |
 | Email (Brevo) | $0 (300 a day) | About $10–25 |
-| Sentry, uptime | $0 | $0–30 |
-| **Total** | **$0** | **About $90–200** |
+| Datadog (APM, logs, RUM) | $0 on a trial or the student offer; otherwise switched to Grafana Cloud Free or off | About $50–150, driven by hosts, log GB and RUM sessions |
+| Sentry, Crashlytics, Better Stack | $0 (free plans) | $0–50 |
+| **Total** | **$0** | **About $140–350** |
 
 Prices are approximate (December 2026) and must be checked before launch.
 
@@ -1767,3 +2013,6 @@ Prices are approximate (December 2026) and must be checked before launch.
 | Meta API changes | Broken integrations | Graph version pinned by an environment variable; nightly contract tests against WireMock fixtures recorded from real responses |
 | Google Maps cost spikes | Bills | Server-side caching, quotas, per-tenant limits, budget alerts |
 | Cross-tenant bugs | Serious data leak | Scoped repositories, lint rules, spec-driven isolation tests |
+| Datadog costs grow (log volume, custom metric tags, RUM sessions) | Surprise bill | Low-cardinality tags, sampling, excluded health-check logs, usage monitors in Datadog, `TELEMETRY_BACKEND` switch (§23.9) |
+| Datadog's agentless OTLP intake is in Preview | Telemetry stops or changes | OTel export is vendor-neutral: switch to a Collector, a Render log stream or Grafana Cloud by configuration |
+| Personal data leaks into logs or telemetry | Privacy breach | Allow-list serializers, redaction tests, masked Session Replay, RUM only after consent on the portal |

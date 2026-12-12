@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] A queue has a job waiting more than 5 minutes",
+  "type": "query alert",
+  "query": "max(last_10m):max:rally.queue.oldest_age_s{service:rally-api,env:__ENV__} by {queue} > 300",
+  "message": "{{#is_alert}}The oldest job in queue {{queue.name}} has waited more than 5 minutes ({{value}} s).{{/is_alert}}\n{{#is_warning}}Early warning: the oldest job in queue {{queue.name}} has waited more than 5 minutes ({{value}} s).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the Rally · Queues and jobs dashboard. On the free tier, a long PDF or a cold start can block the worker.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 2,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:jobs",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 300,
+      "warning": 120
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}

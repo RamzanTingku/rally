@@ -570,6 +570,10 @@ flowchart TD
 | Exchange rates (open.er-api.com) | Daily BDT and USD rates | HTTPS, no key | Keep last good rate; manual override |
 | Cloudflare Turnstile | Bot checks on forms | Site key and secret | Allow a soft fallback with stricter rate limits |
 | Cloudflare R2 (S3-compatible) | Files | Signed URLs | Retry uploads from the client |
+| Datadog (OTLP intake, Browser RUM and Logs, Kotlin Multiplatform SDK) | Traces, logs, metrics, real-user monitoring, dashboards, SLOs | HTTPS; API key on the server, public client tokens in web and app | Telemetry is sent in the background and dropped when it can't be delivered; never blocks a request; switchable to another OTLP backend or off |
+| Sentry | Errors for the API, admin and portal | HTTPS; DSN; auth token in CI for source maps | Buffered and dropped on failure; never blocks a request |
+| Firebase Crashlytics | App crashes and non-fatal errors | Firebase SDKs with the project config files | Stored on the device and sent on the next launch |
+| Better Stack Uptime | Uptime checks, heartbeats, status page | HTTPS checks from outside; heartbeat URLs called by jobs | A failed heartbeat call is logged and does not fail the job |
 
 ### 6.3 Communication interfaces
 - HTTPS (TLS 1.2+) for all traffic; HSTS on web surfaces.
@@ -595,8 +599,9 @@ The phone camera (QR scanning, receipts), GPS (location while on duty) and notif
 | NFR-11 | Offline | The app works offline for check-in, expense capture, run sheets and tickets; queued actions sync without duplicates. | Maestro flows with the network off. |
 | NFR-12 | Compatibility | Browsers and devices as in §2.4. | Playwright projects for Chromium, WebKit and a mobile viewport; app tests on the oldest supported OS versions. |
 | NFR-13 | Maintainability | TypeScript strict mode; shared zod contracts; ≥ 80% line coverage on domain and service code; architecture decisions recorded as ADRs. | CI coverage gate. |
-| NFR-14 | Observability | Structured JSON logs with request, tenant and user IDs; error tracking; health and readiness endpoints; alerts for failed webhooks and jobs. | Dashboards and alert tests. |
+| NFR-14 | Observability | Structured JSON logs with request, trace, tenant and user IDs and no personal data; distributed traces from the web and app through the API to jobs; error tracking for the API, admin and portal; real-user monitoring of page and screen speed; health and readiness endpoints; uptime checks and heartbeats for scheduled jobs; dashboards, SLOs and alerts for failed webhooks, jobs, payments and quotas. The monitoring backend can be switched or turned off by configuration. | Redaction and trace-propagation tests in CI; an alert drill before each release (TDD §23.10). |
 | NFR-15 | Compliance | PCI DSS SAQ-A scope (no card data); Meta Platform and WhatsApp Business policies; Google Maps Platform terms. | Review before each major release. |
+| NFR-16 | Mobile stability | Crash-free users ≥ 99.5% and Android ANR rate below 0.47% per release; every crash report has a readable Kotlin or Swift stack trace on both platforms. | Crashlytics for crash-free users; Datadog RUM for ANRs; a forced test crash from the debug menu before each release. |
 
 ## 8. Data requirements
 
@@ -635,7 +640,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-01 | FR-1.1, FR-1.4 |
 | BR-02 | FR-1.2, FR-1.3, FR-1.4, FR-1.5 |
 | BR-03 | FR-1.6, FR-1.7 |
-| BR-04 | FR-1.8 |
+| BR-04 | FR-1.8, NFR-14 |
 | BR-05 | FR-1.9, NFR-01 |
 | BR-06 | FR-2.1, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7, FR-2.9 |
 | BR-07 | FR-2.8, FR-7.4 |
@@ -669,7 +674,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-35 | FR-14.1, FR-14.2, FR-14.3, FR-14.6 |
 | BR-36 | FR-14.4 |
 | BR-37 | FR-14.5 |
-| BR-38 | FR-6.9, FR-9.1, FR-9.4, FR-9.5, FR-11.1 |
+| BR-38 | FR-6.9, FR-9.1, FR-9.4, FR-9.5, FR-11.1, NFR-16 |
 | BR-39 | NFR-10 |
 
 ## 10. Acceptance test scenarios

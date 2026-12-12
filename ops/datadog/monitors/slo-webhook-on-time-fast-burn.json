@@ -1,0 +1,19 @@
+{
+  "name": "[Rally] Webhook SLO: fast burn",
+  "type": "slo alert",
+  "query": "burn_rate(\"slo-id:webhook-on-time\").over(\"30d\").long_window(\"1h\").short_window(\"5m\") > 14.4",
+  "message": "{{#is_alert}}The webhook-on-time SLO is burning its 30-day error budget 14.4× faster than allowed.{{/is_alert}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the Rally · SLO summary dashboard, then the dashboard for that area.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 2,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:slo",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 14.4
+    }
+  }
+}

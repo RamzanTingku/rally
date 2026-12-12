@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] Many webhooks rejected",
+  "type": "query alert",
+  "query": "sum(last_15m):sum:rally.webhook.rejected{service:rally-api,env:__ENV__,!reason:duplicate} by {provider}.as_count() > 10",
+  "message": "{{#is_alert}}{{value}} webhooks from {{provider.name}} were rejected in 15 minutes (bad signature or failed validation).{{/is_alert}}\n{{#is_warning}}Early warning: {{value}} webhooks from {{provider.name}} were rejected in 15 minutes (bad signature or failed validation).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: rejected reasons on the Rally · Webhooks and payments dashboard. Many bad signatures usually mean a webhook secret was rotated at the provider but not in Render.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 2,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:payments",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 10,
+      "warning": 3
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}

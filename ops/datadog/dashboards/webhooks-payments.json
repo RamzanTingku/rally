@@ -1,0 +1,276 @@
+{
+  "title": "Rally · Webhooks and payments",
+  "description": "Incoming Stripe, SSLCommerz and Meta webhooks, payments recorded and daily reconciliation.\n\nManaged in `ops/datadog/` (TDD §23.8). Changes made in the Datadog UI are overwritten by the next apply.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "available_values": [
+        "demo",
+        "production"
+      ],
+      "default": "demo"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "Webhooks processed on time",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 2,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.webhook.processed{service:rally-api,$env,on_time:true}.as_count()",
+                "aggregator": "sum"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q2",
+                "query": "sum:rally.webhook.processed{service:rally-api,$env}.as_count()",
+                "aggregator": "sum"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 * q1 / q2",
+                "conditional_formats": [
+                  {
+                    "comparator": "<",
+                    "value": 99,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": "<",
+                    "value": 99.5,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": ">=",
+                    "value": 99.5,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "custom_unit": "%"
+      }
+    },
+    {
+      "definition": {
+        "title": "Webhook failure rate",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 2,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.webhook.failed{service:rally-api,$env}.as_count()",
+                "aggregator": "sum"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q2",
+                "query": "sum:rally.webhook.received{service:rally-api,$env}.as_count()",
+                "aggregator": "sum"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 * q1 / q2",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 5,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 1,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 1,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "custom_unit": "%"
+      }
+    },
+    {
+      "definition": {
+        "title": "Reconciliation mismatches (last run)",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "max:rally.payments.reconcile_mismatch{service:rally-api,$env}",
+                "aggregator": "last"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 0,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 0,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Webhooks received by provider",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.webhook.received{service:rally-api,$env} by {provider}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Processing lag p95 by provider (s)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "p95:rally.webhook.lag_s{service:rally-api,$env} by {provider}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Rejected webhooks by provider and reason",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.webhook.rejected{service:rally-api,$env} by {provider,reason}.as_count()",
+                "aggregator": "sum"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Payments recorded by provider",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:rally.payments.recorded{service:rally-api,$env} by {provider}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Payment and webhook alerts",
+        "type": "manage_status",
+        "summary_type": "monitors",
+        "display_format": "countsAndList",
+        "color_preference": "text",
+        "hide_zero_counts": true,
+        "show_last_triggered": true,
+        "sort": "status,asc",
+        "query": "tag:\"app:rally\" tag:\"area:payments\""
+      }
+    }
+  ]
+}

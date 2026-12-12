@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] Webhook processing lag p95 above 60 s",
+  "type": "query alert",
+  "query": "percentile(last_15m):p95:rally.webhook.lag_s{service:rally-api,env:__ENV__} > 60",
+  "message": "{{#is_alert}}Webhooks are taking more than 60 seconds to process at p95 ({{value}} s).{{/is_alert}}\n{{#is_warning}}Early warning: webhooks are taking more than 60 seconds to process at p95 ({{value}} s).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the webhooks queue on the Rally · Queues and jobs dashboard.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 2,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:payments",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 60,
+      "warning": 30
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] Google Maps quota above 80%",
+  "type": "query alert",
+  "query": "max(last_15m):max:rally.maps.quota_used_pct{service:rally-api,env:__ENV__} by {api} > 80",
+  "message": "{{#is_alert}}Google Maps {{api.name}} usage reached {{value}}% of the quota.{{/is_alert}}\n{{#is_warning}}Early warning: google Maps {{api.name}} usage reached {{value}}% of the quota.{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: calls by plan on the Rally · Meta and Google Maps quotas dashboard; check the route cache hit rate.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 3,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:integrations",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 80,
+      "warning": 60
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}

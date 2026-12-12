@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] A Meta token expires within 7 days",
+  "type": "query alert",
+  "query": "min(last_1h):min:rally.meta.token_days_left{service:rally-api,env:__ENV__} < 7",
+  "message": "{{#is_alert}}A Meta access token expires in {{value}} days.{{/is_alert}}\n{{#is_warning}}Early warning: a Meta access token expires in {{value}} days.{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: Settings → Integrations in the admin; the agency owner must reconnect Facebook (setup guide Part K).\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 3,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:integrations",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 7,
+      "warning": 14
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Rally · Offline scans synced without error",
+  "description": "Share of offline check-ins that sync without an error (conflicts are not errors).",
+  "type": "metric",
+  "query": {
+    "numerator": "sum:rally.checkin.synced{service:rally-api,env:__ENV__,!result:error}.as_count()",
+    "denominator": "sum:rally.checkin.synced{service:rally-api,env:__ENV__}.as_count()"
+  },
+  "thresholds": [
+    {
+      "timeframe": "30d",
+      "target": 99.9,
+      "warning": 99.95
+    },
+    {
+      "timeframe": "7d",
+      "target": 99.9,
+      "warning": 99.95
+    }
+  ],
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "managed-by:ops-datadog"
+  ]
+}

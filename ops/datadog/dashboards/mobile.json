@@ -1,0 +1,316 @@
+{
+  "title": "Rally · Mobile app",
+  "description": "Real-user monitoring of the Kotlin Multiplatform app on Android and iOS.\n\nManaged in `ops/datadog/` (TDD §23.8). Changes made in the Datadog UI are overwritten by the next apply.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "available_values": [
+        "demo",
+        "production"
+      ],
+      "default": "demo"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "Sessions",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:session service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Non-fatal errors",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:error @error.is_crash:false service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Sessions by platform",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:session service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": [
+                  {
+                    "facet": "@os.name",
+                    "limit": 5,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Most viewed screens",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": [
+                  {
+                    "facet": "@view.name",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "ANRs (Android) and app hangs (iOS)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:error @error.category:(ANR OR \"App Hang\") service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": [
+                  {
+                    "facet": "@os.name",
+                    "limit": 5,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "API call duration p75 (ms)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:resource service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@resource.duration"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "alias": "p75"
+              }
+            ],
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Slowest screens (loading time p75, ms)",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view service:rally-app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.loading_time"
+                },
+                "group_by": [
+                  {
+                    "facet": "@view.name",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "pc75",
+                      "metric": "@view.loading_time",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "**Crash-free users and crash details are in Firebase Crashlytics.** Datadog's crash reporting is off so each crash is counted once (TDD §23.6). The app-stability target is crash-free users ≥ 99.5% (NFR-16).\n\nOffline check-in health is on the **Rally · Event day** dashboard.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "has_padding": true
+      }
+    }
+  ]
+}

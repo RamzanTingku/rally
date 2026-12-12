@@ -1,0 +1,416 @@
+{
+  "title": "Rally · Web experience",
+  "description": "Real-user monitoring of the admin and the portal: Core Web Vitals, slow pages and browser errors.\n\nManaged in `ops/datadog/` (TDD §23.8). Changes made in the Datadog UI are overwritten by the next apply.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "available_values": [
+        "demo",
+        "production"
+      ],
+      "default": "demo"
+    },
+    {
+      "name": "app",
+      "prefix": "service",
+      "available_values": [
+        "rally-portal",
+        "rally-admin"
+      ],
+      "default": "rally-portal"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "LCP p75",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.largest_contentful_paint"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 2500,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 2000,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 2000,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "custom_unit": "ms"
+      }
+    },
+    {
+      "definition": {
+        "title": "INP p75",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 0,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.interaction_to_next_paint"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 200,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 150,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 150,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "custom_unit": "ms"
+      }
+    },
+    {
+      "definition": {
+        "title": "CLS p75",
+        "type": "query_value",
+        "autoscale": true,
+        "precision": 2,
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.cumulative_layout_shift"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 0.1,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 0.05,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 0.05,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "LCP p75 on form pages (ms)",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view service:rally-portal $env @view.url_path:*/f/*"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.largest_contentful_paint"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "alias": "LCP p75"
+              }
+            ],
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Slowest pages (LCP p75, ms)",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:view $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "pc75",
+                  "metric": "@view.largest_contentful_paint"
+                },
+                "group_by": [
+                  {
+                    "facet": "@view.name",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "pc75",
+                      "metric": "@view.largest_contentful_paint",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1 / 1000000",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "conditional_formats": [
+                  {
+                    "comparator": ">",
+                    "value": 2500,
+                    "palette": "white_on_red"
+                  },
+                  {
+                    "comparator": ">",
+                    "value": 2000,
+                    "palette": "white_on_yellow"
+                  },
+                  {
+                    "comparator": "<=",
+                    "value": 2000,
+                    "palette": "white_on_green"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Sessions",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:session $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "alias": "sessions"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Browser errors",
+        "type": "timeseries",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:error $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": []
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "alias": "errors"
+              }
+            ],
+            "display_type": "bars"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Most common browser errors",
+        "type": "toplist",
+        "requests": [
+          {
+            "response_format": "scalar",
+            "queries": [
+              {
+                "data_source": "rum",
+                "name": "q1",
+                "search": {
+                  "query": "@type:error $app $env"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "group_by": [
+                  {
+                    "facet": "@error.message",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc"
+                    }
+                  }
+                ]
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "Portal sessions appear only after a visitor accepts analytics cookies (TDD §23.5). Errors with stack traces and source maps are in Sentry. Targets: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "has_padding": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Rally · Queue health",
+  "description": "Share of 5-minute slices in which the oldest waiting job is younger than 5 minutes.",
+  "type": "time_slice",
+  "sli_specification": {
+    "time_slice": {
+      "query": {
+        "formulas": [
+          {
+            "formula": "query1"
+          }
+        ],
+        "queries": [
+          {
+            "data_source": "metrics",
+            "name": "query1",
+            "query": "max:rally.queue.oldest_age_s{service:rally-api,env:__ENV__}"
+          }
+        ]
+      },
+      "comparator": "<",
+      "threshold": 300,
+      "query_interval_seconds": 300
+    }
+  },
+  "thresholds": [
+    {
+      "timeframe": "30d",
+      "target": 99,
+      "warning": 99.5
+    },
+    {
+      "timeframe": "7d",
+      "target": 99,
+      "warning": 99.5
+    }
+  ],
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "managed-by:ops-datadog"
+  ]
+}

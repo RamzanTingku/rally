@@ -393,6 +393,15 @@ fast-check generates thousands of cases for:
 - An opted-out contact never receives a template.
 - Quiet hours delay non-urgent reminders.
 
+### 9.6 Monitoring (NFR-14, NFR-16)
+- **Log redaction:** a Vitest suite logs requests, webhook payloads, errors and job data full of fake secrets and personal data (tokens, passwords, card numbers, phones, emails, OTPs, coordinates). The captured pino output must contain none of them, and phones and emails may appear only as `contactHash`.
+- **Trace propagation:** with an in-memory OTel span exporter, one API request that queues a job and makes an outgoing call (to a WireMock fake) produces spans with the same `trace_id`, and each log line written on the way carries that `trace_id`.
+- **No personal data in telemetry:** span attributes and metric tags are checked against an allow-list; no tenant ID or user ID appears as a metric tag.
+- **Consent gating:** a Playwright test on a form page checks that no request goes to Datadog before the visitor accepts analytics cookies, and that RUM starts after they do.
+- **Switching backends:** with `TELEMETRY_BACKEND=none`, the API starts and serves requests with no outgoing telemetry calls; with `otlp`, a local OTLP receiver in Compose gets traces, metrics and logs.
+- **Mobile:** a Kotlin test checks the `AppTelemetry` fake receives breadcrumbs and non-fatals with no personal data; the debug menu's "Test crash" button exists only in debug builds.
+- **Alert drill (before each release, on the demo):** post a webhook with a bad signature 20 times, skip a heartbeat, and press "Test crash" on Android and iOS. The webhook alert, the heartbeat alert and the Crashlytics crash (with a readable Kotlin stack on iOS) must each arrive within 10 minutes.
+
 ## 10. Non-functional tests
 | Test | Tool | Scenario | Pass threshold |
 |---|---|---|---|
@@ -405,6 +414,7 @@ fast-check generates thousands of cases for:
 | Security baseline | OWASP ZAP baseline | Portal, forms, API on the Compose stack | No high alerts; medium alerts reviewed |
 | Secrets and dependencies | gitleaks, `pnpm audit`, CodeQL | Every PR | No secrets; no high vulnerabilities in production dependencies |
 | Localisation | Script | Every message key exists in `en` and `bn` | No missing keys |
+| Monitoring | Vitest, Playwright, alert drill (§9.6) | Redaction, trace propagation, consent gating; alerts on the demo | No leaked secrets or personal data; every drill alert within 10 min |
 
 ## 11. CI integration
 
@@ -487,6 +497,7 @@ The full matrix is generated from tags (§7). This summary shows which Must requ
 | FR-13.1, FR-13.3, FR-13.5 | `comms/channels.feature`, `comms/announcements.feature`, `comms/consent.feature` |
 | FR-14.1, FR-14.4, FR-14.5 | `reports/dashboard.feature`, `reports/audit-log.feature`, `reports/demo-mode.feature` |
 | NFR-01 | `tenancy/isolation.feature` and the isolation suite (§9.1) |
+| NFR-14, NFR-16 | The monitoring suite (§9.6) and the alert drill |
 
 ## 15. Manual and sandbox checklist (before each release)
 Run with real phones and real test accounts. Nothing here spends money.
@@ -503,3 +514,4 @@ Run with real phones and real test accounts. Nothing here spends money.
 - [ ] Check the Android APK installs cleanly and the iOS build on a Simulator; confirm push notifications arrive.
 - [ ] Switch the admin, portal and app to Bangla; scan every main screen for untranslated text.
 - [ ] Generate a quote PDF with Bangla text; check the conjunct letters render correctly.
+- [ ] Run the alert drill (§9.6). Open one slow admin screen in Datadog RUM and follow it to its API trace and log lines. Check the status page shows all systems up.

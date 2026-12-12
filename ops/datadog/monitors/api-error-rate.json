@@ -1,0 +1,25 @@
+{
+  "name": "[Rally] API 5xx error rate above 5%",
+  "type": "query alert",
+  "query": "sum(last_10m):( sum:rally.http.requests{service:rally-api,env:__ENV__,status_class:5xx}.as_count() / sum:rally.http.requests{service:rally-api,env:__ENV__}.as_count() ) * 100 > 5",
+  "message": "{{#is_alert}}More than 5% of API requests failed with a 5xx error in the last 10 minutes ({{value}}%).{{/is_alert}}\n{{#is_warning}}Early warning: more than 5% of API requests failed with a 5xx error in the last 10 minutes ({{value}}%).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the Rally · API overview dashboard (slowest routes, recent errors), then Sentry → rally-api.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
+  "priority": 1,
+  "tags": [
+    "app:rally",
+    "service:rally-api",
+    "env:__ENV__",
+    "area:api",
+    "managed-by:ops-datadog"
+  ],
+  "options": {
+    "thresholds": {
+      "critical": 5,
+      "warning": 2
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "include_tags": true,
+    "renotify_interval": 0,
+    "new_group_delay": 60
+  }
+}
