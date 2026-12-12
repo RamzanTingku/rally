@@ -15,7 +15,7 @@
     "test:unit": "turbo run test:unit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:services": "docker compose exec -T mysql sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\"' < ops/mysql/init/10-service-schemas.sql",
+    "db:services": "docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U rally -d rally < ops/postgres/init/10-service-schemas.sql",
     "keys:dev": "node tools/dev-keys.mjs",
     "services:up": "docker compose --profile services up --build --wait",
     "db:check": "turbo db:check",

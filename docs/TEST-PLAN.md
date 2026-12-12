@@ -26,7 +26,7 @@ This plan explains how Rally is tested, from single functions up to full journey
 flowchart TB
   e2e["Feature tests (BDD)<br/>Playwright and Maestro<br/>about 150 scenarios"]
   contract["Contract tests<br/>OpenAPI drift, fake fixtures vs real responses"]
-  integ["Integration tests<br/>API with real MySQL and Redis (Testcontainers)<br/>about 400 tests"]
+  integ["Integration tests<br/>API with real PostgreSQL and Redis (Testcontainers)<br/>about 400 tests"]
   unit["Unit tests<br/>domain logic, money maths, state machines<br/>about 1,200 tests"]
   e2e --- contract --- integ --- unit
 ```
@@ -37,7 +37,7 @@ The base is fast and broad. Each layer up covers fewer, more valuable paths. Mon
 | Level | What it proves | Tools | Owner | Runs |
 |---|---|---|---|---|
 | Unit | Pure logic: totals, VAT, splits, settle-up, state transitions, form-schema validation, phone normalisation, policies | Vitest; Kotlin `commonTest`; fast-check for property tests | Developer | Every PR (under 2 min) |
-| Integration | Routes, database, queues and adapters work together; tenant scoping; webhooks idempotent | Vitest, Fastify `inject`, Testcontainers (MySQL 8, Redis 7), fakes | Developer | Every PR (under 6 min) |
+| Integration | Routes, database, queues and adapters work together; tenant scoping; webhooks idempotent | Vitest, Fastify `inject`, Testcontainers (PostgreSQL 17, Redis 7), fakes | Developer | Every PR (under 6 min) |
 | Contract | API spec and generated clients up to date; fakes still match real provider responses | openapi diff; recorded fixtures checked nightly | Developer | PR and nightly |
 | Feature (web and API) | User journeys from the SRS acceptance criteria | Gherkin + playwright-bdd; API steps through HTTP | Developer / QA | PR (fast set), nightly (all) |
 | Feature (mobile) | App journeys, including offline | Maestro flows on an Android emulator and the iOS Simulator | Developer / QA | PR (Android), nightly (iOS) |
@@ -57,7 +57,7 @@ flowchart LR
     api["API and worker"]
     admin["Admin (built)"]
     portal["Portal (built)"]
-    mysql[("MySQL 8")]
+    pg[("PostgreSQL 17")]
     redis[("Redis 7")]
     minio[("MinIO<br/>S3 compatible")]
     mail["Mailpit"]
@@ -70,7 +70,7 @@ flowchart LR
   pw --> hooks["Webhook signer<br/>Stripe, Meta, SSLCommerz"]
   hooks --> api
   maestro["Maestro on emulator"] --> api
-  api --> mysql
+  api --> pg
   api --> redis
   api --> minio
   api --> mail

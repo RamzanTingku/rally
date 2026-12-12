@@ -112,14 +112,14 @@ export const epics = [
     feature("Monorepo and local stack", "pnpm + Turborepo workspace and Docker Compose services.", [
       story("One-command local stack", "As a developer, I want the whole stack to start with one command, so that anyone can run Rally locally in minutes.", [
         t("Scaffold pnpm + Turborepo monorepo (api, worker, admin, portal, shared, api-client, ui)", "U", ["infra"], "TDD §4", "`pnpm install && pnpm build` works; folder layout matches TDD §4", { done: true }),
-        t("docker-compose: MySQL 8, Redis 7, MinIO, Mailpit, stripe-mock, WireMock", "H", ["infra"], "TDD §22.2, TEST-PLAN §3", "`docker compose up --wait` brings every service up healthy"),
+        t("docker-compose: PostgreSQL 17, Redis 7, MinIO, Mailpit, stripe-mock, WireMock", "H", ["infra"], "TDD §22.2, TEST-PLAN §3", "`docker compose up --wait` brings every service up healthy", { formerly: "docker-compose: PostgreSQL 8, Redis 7, MinIO, Mailpit, stripe-mock, WireMock" }),
       ]),
     ]),
     feature("Microservices platform", "Gateway, service kit, contracts, event bus with outbox, bundle mode and contract tests.", [
       story("Split the API into services", "As a developer, I want each part of Rally to run as its own service with its own data, so that one failing part never takes down bookings or payments.", [
         t("Move apps/api/src/core into packages/service-kit (config, logs, errors, health, server factory)", "U", ["api", "infra"], "ADR-015, TDD §2.4, §4", "apps/api builds on service-kit with no behaviour change; all tests pass", { done: true }),
         t("Turn apps/api into services/gateway: routing, auth check, rate limits, signed context token", "U", ["api", "security"], "ADR-016, TDD §2.3, §17.1", "Gateway forwards x-rally-context (EdDSA, 60 s); services refuse calls without it", { done: true }),
-        t("Scaffold the services: identity, tenancy, leads, sales, events, logistics, money, comms, marketing, reports, realtime", "U", ["api", "infra"], "TDD §2.3, §4", "Each service starts, answers /health and /ready, and owns its own MySQL schema and user", { done: true }),
+        t("Scaffold the services: identity, tenancy, leads, sales, events, logistics, money, comms, marketing, reports, realtime", "U", ["api", "infra"], "TDD §2.3, §4", "Each service starts, answers /health and /ready, and owns its own PostgreSQL schema and user", { done: true }),
         t("packages/contracts: shared zod schemas for HTTP calls and bus events, with versions", "H", ["api"], "ADR-017, TDD §2.3", "A breaking change to an event fails the build", { done: true }),
         t("Event bus on Redis Streams with a transactional outbox and idempotent consumers", "U", ["api", "jobs"], "ADR-018, TDD §2.3, §9", "Event written with the data commits once; a replayed event is skipped via processed_event", { done: true }),
         t("Bundle mode: run every service in one process for the free tier", "H", ["api", "infra"], "ADR-019, TDD §2.5, §22.3", "BUNDLE_SERVICES=all serves the same routes as separate services", { done: true }),
@@ -130,7 +130,7 @@ export const epics = [
     feature("API platform", "Fastify, Drizzle, tenancy guard, contracts, jobs, sockets and files.", [
       story("API foundation", "As a developer, I want a Fastify API with config, errors, health checks, migrations and idempotency, so that every feature builds on the same solid base.", [
         t("Fastify API skeleton: config, pino logs with redaction, problem+json errors, /health, /ready", "H", ["api"], "ADR-011, TDD §7.1, §23", "Unknown route returns RFC 9457 problem; logs carry requestId; secrets redacted", { done: true }),
-        t("Drizzle + MySQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check", "H", ["api", "db"], "ADR-002, TDD §6.8", "Two API instances starting together migrate once", { done: true }),
+        t("Drizzle + PostgreSQL: schema folder, migrations at boot with an advisory lock, drizzle-kit check", "H", ["api", "db"], "ADR-002, TDD §6.8", "Two API instances starting together migrate once", { formerly: "Drizzle + PostgreSQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check", done: true }),
         t("Idempotency-Key middleware backed by Redis", "H", ["api"], "TDD §7.1", "Same key replays the stored response for 24 h; different body with the same key gets 409", { done: true }),
       ]),
       story("Tenant-safe data access", "As an agency owner, I want my data walled off from every other agency, so that no one else can ever see my clients or money.", [
@@ -140,7 +140,7 @@ export const epics = [
         t("zod → OpenAPI spec, TypeScript client and Kotlin multiplatform client generation", "H", ["api", "ci"], "ADR-013, TDD §7.1", "`pnpm openapi:generate` produces the spec and both clients", { done: true }),
       ]),
       story("Background jobs, realtime and files", "As a developer, I want queues, sockets and file storage ready, so that reminders, live updates and uploads just work.", [
-        t("BullMQ setup: outbox table, scheduled_job re-queue on boot, in-process worker flag", "H", ["api", "jobs"], "ADR-008, TDD §9", "Delayed job survives a Redis flush because it is re-queued from MySQL at boot", { done: true }),
+        t("BullMQ setup: outbox table, scheduled_job re-queue on boot, in-process worker flag", "H", ["api", "jobs"], "ADR-008, TDD §9", "Delayed job survives a Redis flush because it is re-queued from PostgreSQL at boot", { done: true }),
         t("Socket.IO gateway: JWT handshake, tenant rooms, Redis adapter", "M", ["api", "realtime"], "TDD §8", "Socket without a valid token is refused; rooms are prefixed with the tenant", { done: true }),
         t("File storage adapter: signed upload and download URLs for R2 / MinIO", "M", ["api"], "TDD §17.3", "Upload URL limited by type and size; download URL expires after 10 min", { done: true }),
       ]),
@@ -161,7 +161,7 @@ export const epics = [
         t("Branch protection, GitHub Environments, Renovate and release-please", "M", ["ci"], "TDD §20.4", "main needs the required checks; secrets live in environments"),
       ]),
       story("Safe automatic deploys", "As the owner, I want main deployed only after CI passes, with smoke tests and rollback, so that the live site never breaks silently.", [
-        t("Hosting: Render (Docker), Render Key Value (noeviction), Aiven MySQL, Vercel projects, R2 bucket", "H", ["infra"], "TDD §22", "All services exist; auto-deploy is off everywhere"),
+        t("Hosting: Render (Docker), Render Key Value (noeviction), Aiven PostgreSQL, Vercel projects, R2 bucket", "H", ["infra"], "TDD §22", "All services exist; auto-deploy is off everywhere", { formerly: "Hosting: Render (Docker), Render Key Value (noeviction), Aiven PostgreSQL, Vercel projects, R2 bucket" }),
         t("cd.yml: Render deploy hook, wait for /health, Vercel CLI deploy, smoke tests, rollback", "H", ["ci", "infra"], "TDD §20.1, §20.4", "A merge to main deploys only after CI passes; a failed smoke test rolls back"),
       ]),
     ]),
@@ -715,7 +715,7 @@ export const epics = [
     feature("Platform growth", "Local SMS and paid hosting.", [
       story("Ready for more agencies", "As the platform owner, I want a local SMS gateway and paid hosting, so that Rally keeps up as agencies join.", [
         t("SMS gateway for Bangladesh", "L", ["api"], "SRS §11 Q2", "OTP and reminders by SMS"),
-        t("Move to paid hosting: separate worker, persistent Redis, managed MySQL backups", "L", ["infra"], "TDD §22.2, §24", "No cold starts; daily backups"),
+        t("Move to paid hosting: separate worker, persistent Redis, managed PostgreSQL backups", "L", ["infra"], "TDD §22.2, §24", "No cold starts; daily backups", { formerly: "Move to paid hosting: separate worker, persistent Redis, managed PostgreSQL backups" }),
       ]),
     ]),
   ]),

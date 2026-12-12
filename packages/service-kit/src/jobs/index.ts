@@ -1,5 +1,5 @@
 import { Queue, Worker, type ConnectionOptions, type JobsOptions } from "bullmq";
-import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { DbPool, Queryable } from "../db/pg.js";
 import type { Logger } from "pino";
 
 declare module "fastify" {
@@ -27,16 +27,18 @@ const bullId = (id: string) => `j.${id.replaceAll(":", ".")}`;
 
 export const defineQueue = <D>(q: QueueDefinition<D>): QueueDefinition<D> => q;
 
-export const SCHEDULED_JOB_TABLE = `CREATE TABLE IF NOT EXISTS scheduled_job (
-  id VARCHAR(191) NOT NULL PRIMARY KEY,
-  queue VARCHAR(64) NOT NULL,
-  tenant_id CHAR(26) NULL,
-  data JSON NOT NULL,
-  run_at DATETIME(3) NOT NULL,
-  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  done_at DATETIME(3) NULL,
-  KEY scheduled_job_pending (done_at, run_at)
-)`;
+export const SCHEDULED_JOB_TABLE = [
+  `CREATE TABLE IF NOT EXISTS scheduled_job (
+    id VARCHAR(191) PRIMARY KEY,
+    queue VARCHAR(64) NOT NULL,
+    tenant_id CHAR(26) NULL,
+    data JSONB NOT NULL,
+    run_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    done_at TIMESTAMPTZ NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS scheduled_job_pending ON scheduled_job (run_at) WHERE done_at IS NULL",
+];
 
 interface Envelope {
   /** The job ID as the service wrote it (TDD §9 style, e.g. hold:{orderId}). */
@@ -49,7 +51,7 @@ interface Envelope {
 export interface JobsOptionsInit {
   service: string;
   queues: QueueDefinition<never>[];
-  pool: Pool;
+  pool: DbPool;
   /** Redis connection settings; BullMQ opens its own connections from these. */
   connection: ConnectionOptions;
   /** Redis key prefix; defaults to rally:<service>. */
@@ -89,7 +91,7 @@ export class Jobs {
   }
 
   async init(): Promise<void> {
-    await this.o.pool.query(SCHEDULED_JOB_TABLE);
+    for (const sql of SCHEDULED_JOB_TABLE) await this.o.pool.query(sql);
   }
 
   /** Queues a job now. jobId should be deterministic (e.g. hold:{orderId}) so it is never queued twice. */
@@ -104,7 +106,7 @@ export class Jobs {
    * then queued. On start-up every unfinished row is queued again.
    */
   async schedule(
-    db: Pool | PoolConnection,
+    db: Queryable,
     queue: string,
     jobId: string,
     data: unknown,
@@ -113,8 +115,9 @@ export class Jobs {
   ): Promise<void> {
     this.queue(queue);
     await db.query(
-      `INSERT INTO scheduled_job (id, queue, tenant_id, data, run_at) VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE tenant_id = VALUES(tenant_id), data = VALUES(data), run_at = VALUES(run_at), done_at = NULL`,
+      `INSERT INTO scheduled_job (id, queue, tenant_id, data, run_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, data = EXCLUDED.data,
+         run_at = EXCLUDED.run_at, done_at = NULL`,
       [jobId, queue, opts.tenantId ?? null, JSON.stringify(data), runAt],
     );
     await this.enqueueScheduled(queue, jobId, data, runAt, opts.tenantId);
@@ -132,14 +135,18 @@ export class Jobs {
 
   /** Queues every scheduled job that hasn't run yet, e.g. after Redis lost them. Returns how many. */
   async requeueScheduled(): Promise<number> {
-    const [rows] = await this.o.pool.query<RowDataPacket[]>(
-      "SELECT id, queue, tenant_id, data, run_at FROM scheduled_job WHERE done_at IS NULL ORDER BY run_at",
-    );
+    const { rows } = await this.o.pool.query<{
+      id: string;
+      queue: string;
+      tenant_id: string | null;
+      data: unknown;
+      run_at: Date;
+    }>("SELECT id, queue, tenant_id, data, run_at FROM scheduled_job WHERE done_at IS NULL ORDER BY run_at");
     let n = 0;
     for (const r of rows) {
-      if (!this.queues.has(r.queue as string)) continue;
+      if (!this.queues.has(r.queue)) continue;
       const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
-      await this.enqueueScheduled(r.queue, r.id, data, new Date(r.run_at as Date), r.tenant_id ?? undefined);
+      await this.enqueueScheduled(r.queue, r.id, data, new Date(r.run_at), r.tenant_id ?? undefined);
       n += 1;
     }
     return n;
@@ -154,15 +161,15 @@ export class Jobs {
           const env = job.data as Envelope;
           if (env.scheduled) {
             // A scheduled job whose row is gone or done (rolled back, cancelled, already run) is skipped.
-            const [rows] = await this.o.pool.query<RowDataPacket[]>(
-              "SELECT 1 FROM scheduled_job WHERE id = ? AND done_at IS NULL",
+            const { rowCount } = await this.o.pool.query(
+              "SELECT 1 FROM scheduled_job WHERE id = $1 AND done_at IS NULL",
               [env.id],
             );
-            if (!rows.length) return;
+            if (!rowCount) return;
           }
           await def.handle(env.data as never, { id: env.id, tenantId: env.tenantId, attempt: job.attemptsMade + 1 });
           if (env.scheduled) {
-            await this.o.pool.query("UPDATE scheduled_job SET done_at = CURRENT_TIMESTAMP(3) WHERE id = ?", [env.id]);
+            await this.o.pool.query("UPDATE scheduled_job SET done_at = now() WHERE id = $1", [env.id]);
           }
         },
         {

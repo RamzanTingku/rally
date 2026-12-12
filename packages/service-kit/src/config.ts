@@ -7,11 +7,10 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   /** Every service with data has one (its own schema and user, ADR-017); the gateway has none. */
-  DATABASE_URL: z.url({ protocol: /^mysql$/ }).optional(),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
   /**
-   * TLS to MySQL. verify: checked certificate (production); local: encrypted, certificate not checked
-   * (the self-signed certificate of the local Docker MySQL); off: plain (not recommended).
-   * MySQL 8.4 users need TLS for their first sign-in, so plain only works for some setups.
+   * TLS to PostgreSQL. verify: checked certificate (production); local: encrypted, certificate not
+   * checked; off: plain, as with the local Docker Postgres (the default outside production).
    */
   DATABASE_TLS: z.enum(["verify", "local", "off"]).optional(),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -59,7 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, opts: { service
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     databaseUrl: e.DATABASE_URL,
-    databaseTls: e.DATABASE_TLS ?? (e.NODE_ENV === "production" ? "verify" : "local"),
+    databaseTls: e.DATABASE_TLS ?? (e.NODE_ENV === "production" ? "verify" : "off"),
     redisUrl: e.REDIS_URL,
     corsOrigins: e.CORS_ORIGINS,
     service: e.OTEL_SERVICE_NAME ?? opts.service ?? "rally-api",

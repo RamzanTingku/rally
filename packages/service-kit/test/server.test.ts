@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AppError, buildServer, loadConfig } from "../src/index.js";
 
 const config = loadConfig(
-  { NODE_ENV: "test", DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" },
+  { NODE_ENV: "test", DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" },
   { service: "rally-test" },
 );
 

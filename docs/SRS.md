@@ -84,7 +84,7 @@ Rally is a new, standalone, multi-tenant product. It works with Meta, Google Map
 ### 2.4 Operating environment
 - **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. The WhatsApp and Facebook in-app browsers on Android 9+ and iOS 16+.
 - **Mobile app:** Android 8.0+ (API 26) and iOS 16+.
-- **Server:** Node.js 22 on Linux containers, MySQL 8, Redis 7.
+- **Server:** Node.js 22 on Linux containers, PostgreSQL 17, Redis 7.
 
 ### 2.5 Constraints
 - Card data shall never be stored or processed by Rally servers (hosted checkout and provider SDKs only).

@@ -16,7 +16,7 @@ export async function testService(
     serviceEnv(def, {
       NODE_ENV: "test",
       REDIS_URL: "redis://127.0.0.1:6379",
-      ...(def.database ? { DATABASE_URL: `mysql://rally_${def.name}:x@127.0.0.1:3306/rally_${def.name}` } : {}),
+      ...(def.database ? { DATABASE_URL: `postgres://rally_${def.name}:x@127.0.0.1:5432/rally` } : {}),
     }),
     { service: `rally-${def.name}` },
   );
@@ -24,7 +24,7 @@ export async function testService(
     config,
     logger: pino({ level: "silent" }),
     publicKey: keys.publicKey,
-    healthChecks: opts.healthChecks ?? [{ name: def.database ? "mysql" : "redis", run: async () => {} }],
+    healthChecks: opts.healthChecks ?? [{ name: def.database ? "postgres" : "redis", run: async () => {} }],
     ...(opts.idempotencyStore ? { idempotencyStore: opts.idempotencyStore } : {}),
   });
   await app.ready();

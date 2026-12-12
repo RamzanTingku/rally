@@ -1,11 +1,11 @@
 import { Redis } from "ioredis";
-import { createPool, type Pool } from "mysql2/promise";
+import { createPool, type DbPool } from "./db/pg.js";
 import { ConfigError, type Config } from "./config.js";
 import type { Check } from "./health.js";
 
 /** Connections shared by the whole process. The Drizzle ticket builds the db layer on this pool. */
 export interface Infra {
-  mysql: Pool;
+  db: DbPool;
   redis: Redis;
   checks: Check[];
   close: () => Promise<void>;
@@ -30,32 +30,28 @@ export const redisCheck = (redis: Redis): Check => ({
 
 export function createInfra(config: Config): Infra {
   if (!config.databaseUrl) throw new ConfigError("Invalid environment:\n  DATABASE_URL: required for this service");
+  // verify: TLS with a checked certificate; local: TLS without checking it; off: plain (the local container).
   const ssl =
     config.databaseTls === "off"
-      ? undefined
+      ? false
       : { rejectUnauthorized: config.databaseTls === "verify", minVersion: "TLSv1.2" as const };
-  const mysql = createPool({
-    uri: config.databaseUrl,
-    connectionLimit: 10,
-    connectTimeout: 5000,
-    ...(ssl ? { ssl } : {}),
-  });
+  const db = createPool(config.databaseUrl, { ssl });
   const redis = createRedis(config.redisUrl);
 
   return {
-    mysql,
+    db,
     redis,
     checks: [
       {
-        name: "mysql",
+        name: "postgres",
         run: async () => {
-          await mysql.query("SELECT 1");
+          await db.query("SELECT 1");
         },
       },
       redisCheck(redis),
     ],
     close: async () => {
-      await Promise.allSettled([mysql.end(), redis.quit()]);
+      await Promise.allSettled([db.end(), redis.quit()]);
     },
   };
 }

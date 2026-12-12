@@ -473,7 +473,7 @@ Priorities use MoSCoW: **M** must have, **S** should have, **C** could have.
 | Email provider (Brevo) and push (FCM, APNs) | Notifications | Free tiers cover the demo. |
 
 ### 11.3 Constraints
-- **Budget:** the portfolio demo must run on free tiers (Render, Vercel Hobby, Aiven free MySQL, Cloudflare R2, Brevo). This means cold starts and small database limits.
+- **Budget:** the portfolio demo must run on free tiers (Render, Vercel Hobby, Aiven free PostgreSQL, Cloudflare R2, Brevo). This means cold starts and small database limits.
 - **Team:** one developer, so the scope is staged (§13).
 - **Platform policies:** Meta messaging rules (24-hour customer service window, template approval) and Google Maps terms (limits on caching) shape the design.
 - **Payments:** card data never touches Rally's servers; only hosted checkout pages and the providers' mobile SDKs are used.

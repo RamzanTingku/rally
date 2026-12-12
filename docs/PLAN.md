@@ -32,7 +32,7 @@ Flows 2 and 3 go **straight to the agency**, through Stripe Connect or the agenc
 ## Stack
 | Part | Choice |
 |---|---|
-| Backend | **Microservices**: Node.js 22, TypeScript, Fastify, zod; an API gateway; 11 services each with its own MySQL schema (Drizzle ORM); Redis Streams event bus with outbox; BullMQ; Socket.IO in a realtime service |
+| Backend | **Microservices**: Node.js 22, TypeScript, Fastify, zod; an API gateway; 11 services each with its own PostgreSQL schema (Drizzle ORM); Redis Streams event bus with outbox; BullMQ; Socket.IO in a realtime service |
 | Web admin | React, Vite, TanStack Router and Query, Google Maps JS |
 | Storefront, booking page and forms | Next.js (fast first load inside the WhatsApp and Facebook browsers) |
 | Platform console | React, Vite (its own domain) |
@@ -42,7 +42,7 @@ Flows 2 and 3 go **straight to the agency**, through Stripe Connect or the agenc
 | Messaging and marketing | WhatsApp Cloud API (Flows and templates), Lead Ads, Messenger, Pages, Marketing API, Conversions API, email, push |
 | CI/CD and tests | GitHub Actions, Vitest, Testcontainers, Playwright with playwright-bdd, Maestro, k6, Lighthouse CI, axe, ZAP |
 | Monitoring | OpenTelemetry and pino logs; Datadog (APM, logs, metrics, RUM, dashboards, SLOs); Sentry for errors; Firebase Crashlytics with CrashKiOS for app crashes; Better Stack uptime and status page. See [setup/monitoring.md](setup/monitoring.md) |
-| Hosting | Render (services; all in one process on the free tier), Aiven MySQL, Vercel (admin, console, storefront), Cloudflare R2 (files), GitHub Releases (APK) |
+| Hosting | Render (services; all in one process on the free tier), Aiven PostgreSQL, Vercel (admin, console, storefront), Cloudflare R2 (files), GitHub Releases (APK) |
 
 ## Build order
 Each step ships with its feature tests passing.

@@ -14,7 +14,7 @@ const failing = (name: string) => ({
 
 describe("/health and /ready (TDD §23.7)", () => {
   it("reports ok with the version when every check passes", async () => {
-    t = await makeApp({ healthChecks: [ok("mysql"), ok("redis")] });
+    t = await makeApp({ healthChecks: [ok("postgres"), ok("redis")] });
     const res = await t.app.inject({ method: "GET", url: "/health" });
 
     expect(res.statusCode).toBe(200);
@@ -22,12 +22,12 @@ describe("/health and /ready (TDD §23.7)", () => {
     expect(res.json()).toMatchObject({
       status: "ok",
       version: "abc1234",
-      checks: { mysql: { status: "ok" }, redis: { status: "ok" } },
+      checks: { postgres: { status: "ok" }, redis: { status: "ok" } },
     });
   });
 
   it("returns 503 and names the failing dependency", async () => {
-    t = await makeApp({ healthChecks: [ok("mysql"), failing("redis")] });
+    t = await makeApp({ healthChecks: [ok("postgres"), failing("redis")] });
     const res = await t.app.inject({ method: "GET", url: "/health" });
 
     expect(res.statusCode).toBe(503);
@@ -38,7 +38,7 @@ describe("/health and /ready (TDD §23.7)", () => {
   });
 
   it("is not ready while a readiness check fails", async () => {
-    t = await makeApp({ healthChecks: [ok("mysql")], readinessChecks: [failing("migrations")] });
+    t = await makeApp({ healthChecks: [ok("postgres")], readinessChecks: [failing("migrations")] });
     const res = await t.app.inject({ method: "GET", url: "/ready" });
 
     expect(res.statusCode).toBe(503);
@@ -46,10 +46,10 @@ describe("/health and /ready (TDD §23.7)", () => {
   });
 
   it("times out a hanging check", async () => {
-    t = await makeApp({ healthChecks: [{ name: "mysql", run: () => new Promise(() => {}) }] });
+    t = await makeApp({ healthChecks: [{ name: "postgres", run: () => new Promise(() => {}) }] });
     // Default timeout is 2 s; the check must fail instead of hanging the request.
     const res = await t.app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(503);
-    expect(res.json().checks.mysql.detail).toMatch(/timed out/);
+    expect(res.json().checks.postgres.detail).toMatch(/timed out/);
   }, 5000);
 });

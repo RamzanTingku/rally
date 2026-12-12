@@ -80,7 +80,7 @@ flowchart TB
     reports["reports"]
   end
   bus[("Event bus<br/>Redis Streams")]
-  mysql[("MySQL 8<br/>one schema per service")]
+  pg[("PostgreSQL 17<br/>one schema per service")]
   r2[("Object storage<br/>Cloudflare R2")]
   third["Meta, Google Maps,<br/>Stripe, SSLCommerz,<br/>Brevo, FCM, APNs"]
   team --> admin
@@ -96,7 +96,7 @@ flowchart TB
   gw --> identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports
   identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports <--> bus
   rt --> bus
-  identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports --> mysql
+  identity & tenancy & leads & sales & events & logistics & money & comms & marketing & reports --> pg
   sales & events & money --> r2
   leads & money & comms & marketing & logistics <--> third
 ```
@@ -176,13 +176,13 @@ services/sales/
 | ADR | Decision | Why | Trade-offs |
 |---|---|---|---|
 | ADR-001 | **Fastify + TypeScript** for every service. *The modular-monolith part was replaced by ADR-015 on 2026-12-12.* | Fast, explicit plugin model, first-class zod type provider; shows a second Node framework next to TaskFlow's NestJS | Less built-in structure than NestJS: a shared `service-kit` gives every service the same shape |
-| ADR-002 | **MySQL 8 + Drizzle ORM** | Third database and ORM in the portfolio; Drizzle gives typed SQL and plain migrations | No row-level security in MySQL: tenant isolation lives in the data-access layer (§5) |
+| ADR-002 | **PostgreSQL 17 + Drizzle ORM** (changed from PostgreSQL 8 in December 2026) | Rich SQL (JSONB, partial indexes, `SKIP LOCKED`, advisory locks) on the most widely hosted open-source database; Drizzle gives typed SQL and plain migrations | Tenant isolation lives in the data-access layer (§5); row-level security is a possible second wall later |
 | ADR-003 | **Shared database, `tenant_id` on every row** | Cheapest and simplest for 100s of small agencies | Needs disciplined scoping and tests; a noisy-neighbour risk handled with per-tenant rate limits |
 | ADR-004 | **Kotlin Multiplatform + Compose Multiplatform** | One codebase for Android and iOS UI and logic; native performance; new skill for the portfolio | iOS interop for Swift-only SDKs (Stripe) uses small Swift bridges |
 | ADR-005 | **Google Maps Platform** | Best place data and traffic-aware routes in Bangladesh | Billing account; caching limits in the terms (§13) |
 | ADR-006 | **Stripe Billing for subscriptions; Stripe Connect (Standard, direct charges) and SSLCommerz for agency payments** | Money goes straight to the agency; Rally stays out of fund flows; local wallets through SSLCommerz | Two providers to support behind one interface (§12) |
 | ADR-007 | **Vite SPA for the admin, Next.js for the portal and forms** | The admin is an authenticated app; the portal needs server rendering for fast first loads and link previews | Two frontend setups |
-| ADR-008 | **BullMQ on Redis** for jobs and delayed work | Retries, backoff, delays, repeatable jobs | Free Redis has no persistence: scheduled work is also stored in MySQL and re-queued on boot (§9) |
+| ADR-008 | **BullMQ on Redis** for jobs and delayed work | Retries, backoff, delays, repeatable jobs | Free Redis has no persistence: scheduled work is also stored in PostgreSQL and re-queued on boot (§9) |
 | ADR-009 | **Socket.IO** with the Redis adapter | Rooms, reconnection, fallbacks, works with the Kotlin client | Heavier than raw WebSockets |
 | ADR-010 | **ULID IDs; money as BIGINT minor units plus currency** | Sortable IDs without leaking counts; exact money | IDs are 26 characters |
 | ADR-011 | **RFC 9457 problem details** for errors | One error shape for all clients | — |
@@ -190,7 +190,7 @@ services/sales/
 | ADR-013 | **OpenAPI-generated clients** (`openapi-typescript` for web, OpenAPI Generator `kotlin` multiplatform for the app) | No hand-written API code; drift caught in CI | Generator quirks |
 | ADR-015 | **Microservices**: 11 business services plus a gateway and a realtime edge (§2.3), each owning its schema and deploying on its own | The owner's decision; teams and features can move and scale separately; a failing area doesn't take down bookings and payments | More moving parts: distributed tracing, contract tests and event versioning are required, not optional |
 | ADR-016 | **Redis Streams as the event bus**, with a transactional outbox per service and idempotent consumers | Redis is already in the stack; consumer groups, replay and back-pressure without a new broker | Not a full broker: retention is capped (7 days); can move to NATS JetStream behind the same `bus` interface |
-| ADR-017 | **One MySQL server, one schema and one database user per service** | Data ownership is enforced by grants, at the cost of one server | No cross-service joins: read models are built from events |
+| ADR-017 | **One PostgreSQL database, one schema and one role per service** | Data ownership is enforced by grants, at the cost of one server | No cross-service joins: read models are built from events |
 | ADR-018 | **API gateway** (Fastify) in front of all services, with signed context tokens | One public URL, one place for auth checks, CORS and rate limits | An extra hop (about 5 ms); the gateway must stay thin |
 | ADR-019 | **Bundle mode** for the free tier (§2.5) | Free hosting has one small instance; the demo still costs $0 | Bundle mode can hide network problems, so CI also runs the Compose mode |
 | ADR-014 | **OpenTelemetry for instrumentation; Datadog as the main backend; Sentry for errors; Crashlytics for app crashes** | One vendor-neutral instrumentation; Datadog connects traces, logs, metrics and sessions in one place; Sentry and Crashlytics are free and stay on when Datadog is off | Datadog APM, logs and RUM are paid, so the backend is switchable by an env var (§23.9); four monitoring tools to set up |
@@ -225,7 +225,7 @@ rally/
 │   └── load/                k6 scripts
 ├── docs/                    PLAN, BRD, SRS, TDD, TEST-PLAN, setup guides, ADRs, design
 ├── ops/datadog/             dashboards, monitors and SLOs as JSON
-├── docker-compose.yml       MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock (+ "services" profile)
+├── docker-compose.yml       PostgreSQL, Redis, MinIO, Mailpit, stripe-mock, WireMock (+ "services" profile)
 └── .github/workflows/       ci, mobile, cd, release, nightly
 ```
 
@@ -246,7 +246,7 @@ sequenceDiagram
   participant P as Portal (Next.js)
   participant A as gateway + service
   participant R as Redis
-  participant D as MySQL
+  participant D as PostgreSQL
   alt Admin or app request
     B->>A: Request with access token
     A->>A: Verify JWT, read tenant and role claims
@@ -889,9 +889,9 @@ erDiagram
 `META_CONNECTION (tenant_id, page_id, ad_account_id, pixel_id, token_enc, scopes, expires_at)`, `CAMPAIGN_STAT (tenant_id, date, campaign_id, adset_id, ad_id, spend, impressions, reach, clicks, leads, utm_campaign)`, `CONVERSION_EVENT (tenant_id, event_id UNIQUE, name, source, sent_at, status, response)`.
 
 ### 6.8 Migrations
-- `drizzle-kit generate` creates SQL migrations that are reviewed and committed; the API runs them at start (`drizzle-kit migrate`, guarded by a MySQL `GET_LOCK` so only one instance migrates).
+- `drizzle-kit generate` creates SQL migrations that are reviewed and committed; the API runs them at start (`drizzle-kit migrate`, guarded by a Postgres advisory lock (`pg_advisory_lock`) so only one instance migrates).
 - **Expand and contract:** add columns or tables first, deploy code that writes both, backfill, switch reads, then remove the old ones in a later release.
-- CI applies every migration to an empty MySQL and runs `drizzle-kit check` (TEST-PLAN §11).
+- CI applies every migration to an empty PostgreSQL and runs `drizzle-kit check` (TEST-PLAN §11).
 
 ## 7. API design
 
@@ -1031,7 +1031,7 @@ sequenceDiagram
   participant FB as Meta
   participant API as Rally API
   participant Q as Worker
-  participant D as MySQL
+  participant D as PostgreSQL
   U->>FB: Submits Lead Ads instant form
   FB->>API: Webhook leadgen (page_id, form_id, leadgen_id)
   API->>API: Verify signature, store webhook event
@@ -1052,7 +1052,7 @@ sequenceDiagram
   actor G as Guest
   participant PT as Portal
   participant API as Rally API
-  participant D as MySQL
+  participant D as PostgreSQL
   participant PG as Payment provider
   participant Q as Worker
   G->>PT: Chooses 2 tickets, applies promo code
@@ -1257,7 +1257,7 @@ sequenceDiagram
   autonumber
   participant SCH as Scheduler
   participant Q as Worker
-  participant D as MySQL
+  participant D as PostgreSQL
   participant WA as WhatsApp
   participant FCM as Push
   SCH->>Q: Delayed job at departure minus 30 min
@@ -1460,8 +1460,8 @@ export interface PaymentGateway {
 ### 13.3 Caching (kept within Google's terms; re-checked before launch)
 | Data | Stored | How long |
 |---|---|---|
-| Place ID | MySQL | Indefinitely (allowed by the terms) |
-| Coordinates from Places or Geocoding | MySQL with `coords_cached_at` | Up to 30 days, then refreshed from the place ID |
+| Place ID | PostgreSQL | Indefinitely (allowed by the terms) |
+| Coordinates from Places or Geocoding | PostgreSQL with `coords_cached_at` | Up to 30 days, then refreshed from the place ID |
 | Route polylines, distances, durations | Redis | Short TTL (by departure bucket, at most a few hours); shown to users, not resold or exported |
 | Map tiles | Never | — |
 
@@ -1703,7 +1703,7 @@ flowchart LR
   subgraph ci["ci.yml (parallel jobs)"]
     j1["Lint, format, typecheck"]
     j2["Unit tests and coverage"]
-    j3["Integration tests<br/>Testcontainers MySQL, Redis"]
+    j3["Integration tests<br/>Testcontainers PostgreSQL, Redis"]
     j4["Migrations on empty DB<br/>OpenAPI drift check"]
     j5["Build changed services and apps<br/>turbo --filter=...[origin/main]"]
     j8["Contract tests<br/>events and APIs between services"]
@@ -1751,7 +1751,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo lint typecheck test:unit --cache-dir=.turbo
-      - run: pnpm --filter api test:integration      # Testcontainers MySQL + Redis
+      - run: pnpm --filter api test:integration      # Testcontainers PostgreSQL + Redis
       - run: pnpm --filter api db:check               # migrations on an empty DB
       - run: pnpm openapi:generate && git diff --exit-code   # spec and clients up to date
       - run: pnpm turbo build
@@ -1787,7 +1787,7 @@ The full plan is in the [test plan](TEST-PLAN.md).
 | Level | Tooling | Where |
 |---|---|---|
 | Unit | Vitest; Kotlin `commonTest` | Every PR |
-| Integration | Vitest + Testcontainers (MySQL 8, Redis) | Every PR |
+| Integration | Vitest + Testcontainers (PostgreSQL 17, Redis) | Every PR |
 | Contract | OpenAPI drift and generated clients compile | Every PR |
 | Feature (BDD) | Gherkin + playwright-bdd (web and API); Maestro (app) | PR (web and Android), nightly (iOS, slow) |
 | Non-functional | k6, Lighthouse CI, axe, ZAP | Nightly and before release |
@@ -1811,7 +1811,7 @@ flowchart TB
     rapi["rally-api container<br/>API + in-process worker"]
     rkv[("Render Key Value<br/>Redis, noeviction")]
   end
-  aiven[("Aiven MySQL 8<br/>free plan")]
+  aiven[("Aiven PostgreSQL 17<br/>free plan")]
   r2[("Cloudflare R2<br/>private bucket")]
   ext["Meta, Google, Stripe,<br/>SSLCommerz, Brevo, FCM"]
   subgraph mon["Monitoring"]
@@ -1848,10 +1848,10 @@ flowchart TB
 ### 22.2 Environments
 | Environment | What | Data |
 |---|---|---|
-| Local | `docker compose up` (MySQL, Redis, MinIO, Mailpit, stripe-mock, WireMock) + `pnpm dev` | Seed agencies, fake maps unless a key is set |
+| Local | `docker compose up` (PostgreSQL, Redis, MinIO, Mailpit, stripe-mock, WireMock) + `pnpm dev` | Seed agencies, fake maps unless a key is set |
 | CI | The same Compose stack, built from the PR | Fresh per run |
 | Production (demo) | Render free web service running `services/bundle`, Vercel, Aiven, R2 | Demo agency reset nightly; test-mode payments; WhatsApp test number |
-| Production (paid, later) | One Render service per microservice (paid, no cold start), managed MySQL with backups | Real agencies |
+| Production (paid, later) | One Render service per microservice (paid, no cold start), managed PostgreSQL with backups | Real agencies |
 
 ### 22.3 Service environment variables
 Every service reads the common variables below; each service reads only the provider keys it needs (for example only `money` has Stripe and SSLCommerz keys, only `leads`, `comms` and `marketing` have Meta keys). Each service has its own `DATABASE_URL` user and schema.
@@ -1862,7 +1862,7 @@ Every service reads the common variables below; each service reads only the prov
 | `SERVICE_URL_<NAME>` | Gateway only: where each service lives; empty in bundle mode |
 | `CONTEXT_SIGNING_KEY`, `CONTEXT_PUBLIC_KEY` | Gateway signs, services verify context tokens |
 | `BUS_STREAM_PREFIX` | `rally:` stream names on Redis |
-| `DATABASE_URL` | MySQL connection (TLS) |
+| `DATABASE_URL` | PostgreSQL connection (TLS) |
 | `REDIS_URL` | Queues, cache, sockets |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | EdDSA access tokens |
 | `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY_VERSION` | Envelope encryption |
@@ -1968,7 +1968,7 @@ flowchart LR
   rum --> mon
 ```
 
-- **One trace from click to database.** Datadog RUM (web and app) adds W3C `traceparent` headers to API calls (`allowedTracingUrls` lists only the Rally API). The API continues the trace through Fastify, MySQL, Redis and BullMQ, so a slow screen leads straight to the slow query or job.
+- **One trace from click to database.** Datadog RUM (web and app) adds W3C `traceparent` headers to API calls (`allowedTracingUrls` lists only the Rally API). The API continues the trace through Fastify, PostgreSQL, Redis and BullMQ, so a slow screen leads straight to the slow query or job.
 - **Jobs keep the trace.** BullMQ's telemetry option (`bullmq-otel`) carries the trace context inside each job, so a webhook, its job and the email it sends share one trace.
 - **Getting data out of Render's free plan.** The free plan can't run the Datadog Agent next to the API, so the OTel SDK sends **straight to Datadog's OTLP intake** over HTTPS (agentless). Datadog marks this intake as **Preview** and recommends an Agent or Collector for production. On paid hosting, a private OpenTelemetry Collector service sits in between, and only `OTEL_EXPORTER_OTLP_*` settings change, not code. Logs can also reach Datadog through a **Render log stream** (HTTPS endpoint and token) if the intake ever stops fitting; check that log streams are available on your Render plan first.
 
@@ -1991,7 +1991,7 @@ flowchart LR
 - **Retention:** the shortest Datadog log index retention the plan offers; Render keeps its own short history; audit events live in the database (§17.4), not in logs.
 
 ### 23.4 Traces and metrics (API and worker)
-- **Automatic instrumentation:** `@opentelemetry/sdk-node` with the HTTP, Fastify, `mysql2`, `ioredis` and `undici` instrumentations. Socket.IO connects and room joins get manual spans.
+- **Automatic instrumentation:** `@opentelemetry/sdk-node` with the HTTP, Fastify, `pg`, `ioredis` and `undici` instrumentations. Socket.IO connects and room joins get manual spans.
 - **Manual spans** around the slow or risky parts: webhook verify-and-store, each job, payment provider calls, Google Maps calls, PDF rendering, WhatsApp and Meta calls, check-in batch sync.
 - **Span attributes:** `tenant.id`, `tenant.plan`, `user.role`, `job.queue`, `provider` (stripe, sslcommerz, meta, google). No personal data.
 - **Sampling:** 100% of errors and slow requests (over 1 s); 20% of the rest in production; 100% in the demo (traffic is tiny).
@@ -2124,7 +2124,7 @@ Outside Datadog:
 |---|---|---|
 | Render | $0 (one free web service in bundle mode, cold starts) | About $85–100: 12 small instances at about $7 each |
 | Redis | $0 (Render Key Value free) | About $10 (persistent) |
-| MySQL | $0 (Aiven free plan) | About $20–50 (managed, backups) |
+| PostgreSQL | $0 (Aiven free plan) | About $20–50 (managed, backups) |
 | Vercel | $0 (Hobby, non-commercial) | $20 (Pro, needed for commercial use) |
 | Cloudflare R2 | $0 (10 GB free) | About $1–5 |
 | Google Maps | $0 within free monthly caps | Grows with routing usage; capped by quotas |
@@ -2140,7 +2140,7 @@ Prices are approximate (December 2026) and must be checked before launch.
 ## 25. Technical risks
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Free Redis loses data on restart | Delayed jobs lost | Scheduled work also stored in MySQL and re-queued at boot; idempotent jobs |
+| Free Redis loses data on restart | Delayed jobs lost | Scheduled work also stored in PostgreSQL and re-queued at boot; idempotent jobs |
 | One free Render instance runs every service (bundle mode) | Slow pages during heavy jobs | Low job concurrency; PDFs one at a time; separate services on paid hosting |
 | Microservices drift apart (event or API changes break another service) | Broken flows in production | Versioned contracts in `packages/contracts`, contract tests in CI, additive-only event changes, consumers ignore unknown fields |
 | Events lost or handled twice | Wrong money or seat counts | Outbox in the same transaction; idempotent consumers with `processed_event`; daily reconciliation in `money` |

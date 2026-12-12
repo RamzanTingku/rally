@@ -36,7 +36,7 @@ A commit message line `TaskFlow: <ticket title>` also posts that commit on the t
 ## Planned stack
 | Part | Choice |
 |---|---|
-| Backend | Node.js 22, TypeScript, Fastify, MySQL 8 + Drizzle ORM, Redis, BullMQ, Socket.IO |
+| Backend | Node.js 22, TypeScript, Fastify, PostgreSQL 17 + Drizzle ORM, Redis, BullMQ, Socket.IO |
 | Web admin | React, Vite, TanStack Router and Query |
 | Portal and forms | Next.js |
 | Mobile | Kotlin Multiplatform + Compose Multiplatform (Android and iOS) |

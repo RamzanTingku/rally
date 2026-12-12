@@ -1,11 +1,8 @@
-import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { Redis } from "ioredis";
+import { withTransaction, type DbPool, type Queryable } from "../db/pg.js";
 import { ulid } from "ulid";
 import type { Envelope, EventDefinition } from "@rally/contracts";
 import type { z } from "zod";
-
-/** Any MySQL handle that can run a statement: the pool, or a connection inside a transaction. */
-type Queryable = Pick<PoolConnection, "query">;
 
 export interface PublishOptions {
   tenantId?: string;
@@ -34,7 +31,7 @@ export async function publish<D extends EventDefinition>(
     ...(opts.traceparent ? { traceparent: opts.traceparent } : {}),
     data: def.data.parse(data) as Record<string, unknown>,
   };
-  await db.query("INSERT INTO outbox (id, type, version, envelope) VALUES (?, ?, ?, ?)", [
+  await db.query("INSERT INTO outbox (id, type, version, envelope) VALUES ($1, $2, $3, $4)", [
     envelope.id,
     envelope.type,
     envelope.version,
@@ -53,34 +50,23 @@ export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
  * SKIP LOCKED gives each row to one of them. A row is marked published only after XADD succeeds,
  * so a crash can publish a row twice but never lose it; consumers drop the duplicate.
  */
-export async function relayOnce(pool: Pool, redis: Redis, prefix: string, batch = 100): Promise<number> {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const [rows] = await conn.query<RowDataPacket[]>(
-      "SELECT id, envelope FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED",
+export async function relayOnce(pool: DbPool, redis: Redis, prefix: string, batch = 100): Promise<number> {
+  return withTransaction(pool, async (tx) => {
+    const { rows } = await tx.query<{ id: string; envelope: unknown }>(
+      "SELECT id, envelope FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED",
       [batch],
     );
-    if (rows.length === 0) {
-      await conn.commit();
-      return 0;
-    }
+    if (rows.length === 0) return 0;
     const minId = `${Date.now() - RETENTION_MS}-0`;
     const pipe = redis.multi();
     for (const r of rows) {
       const env = typeof r.envelope === "string" ? r.envelope : JSON.stringify(r.envelope);
-      pipe.xadd(streamName(prefix), "MINID", "~", minId, "*", "id", r.id as string, "envelope", env);
+      pipe.xadd(streamName(prefix), "MINID", "~", minId, "*", "id", r.id, "envelope", env);
     }
     await pipe.exec();
-    await conn.query("UPDATE outbox SET published_at = CURRENT_TIMESTAMP(3) WHERE id IN (?)", [rows.map((r) => r.id)]);
-    await conn.commit();
+    await tx.query("UPDATE outbox SET published_at = now() WHERE id = ANY($1)", [rows.map((r) => r.id)]);
     return rows.length;
-  } catch (e) {
-    await conn.rollback().catch(() => undefined);
-    throw e;
-  } finally {
-    conn.release();
-  }
+  });
 }
 
 export interface Relay {
@@ -89,7 +75,7 @@ export interface Relay {
 
 /** Runs relayOnce every `intervalMs` (TDD §9: every 2 s), and right away while there is a backlog. */
 export function startRelay(
-  pool: Pool,
+  pool: DbPool,
   redis: Redis,
   opts: { prefix: string; intervalMs?: number; onError?: (e: unknown) => void },
 ): Relay {

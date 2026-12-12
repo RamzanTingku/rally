@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/mysql2";
-import { migrate } from "drizzle-orm/mysql2/migrator";
-import type { Pool, RowDataPacket } from "mysql2/promise";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { Logger } from "pino";
+import type { DbPool } from "./pg.js";
 
 export interface MigrateOptions {
   /** The folder drizzle-kit generate writes to (it holds meta/_journal.json). */
@@ -12,35 +12,34 @@ export interface MigrateOptions {
   /** Names the lock, so instances of the same service wait for each other and no one else. */
   service: string;
   logger?: Logger;
-  /** How long an instance waits for another one's migrations to finish (seconds). */
-  lockTimeoutSec?: number;
 }
 
 /**
  * Applies the service's committed migrations at start-up (TDD §6.8). Instances that start together
- * queue on a MySQL GET_LOCK: the first migrates, the rest find nothing left to do.
+ * queue on a Postgres advisory lock: the first migrates, the rest find nothing left to do. Drizzle's
+ * bookkeeping table lives in the service's own schema (its role can create nothing elsewhere).
  * Returns false when the service has no migrations yet.
  */
-export async function migrateWithLock(pool: Pool, opts: MigrateOptions): Promise<boolean> {
+export async function migrateWithLock(pool: DbPool, opts: MigrateOptions): Promise<boolean> {
   const folder = opts.folder instanceof URL ? fileURLToPath(opts.folder) : opts.folder;
   if (!existsSync(join(folder, "meta", "_journal.json"))) {
     opts.logger?.debug({ folder }, "no migrations yet");
     return false;
   }
   const lock = `rally_migrate_${opts.service}`;
-  const conn = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    const [rows] = await conn.query<RowDataPacket[]>("SELECT GET_LOCK(?, ?) AS got", [lock, opts.lockTimeoutSec ?? 60]);
-    if (rows[0]?.got !== 1) throw new Error(`Timed out waiting for the ${lock} migration lock`);
+    // Session-level lock on this connection, held until the migrations below are done.
+    await client.query("SELECT pg_advisory_lock(hashtext($1))", [lock]);
     try {
-      // The lock belongs to this connection, so the migrations run on it too.
-      await migrate(drizzle({ client: conn }), { migrationsFolder: folder });
+      const { rows } = await client.query<{ schema: string }>("SELECT current_schema() AS schema");
+      await migrate(drizzle({ client }), { migrationsFolder: folder, migrationsSchema: rows[0]!.schema });
       opts.logger?.info({ folder }, "migrations applied");
     } finally {
-      await conn.query("SELECT RELEASE_LOCK(?)", [lock]);
+      await client.query("SELECT pg_advisory_unlock(hashtext($1))", [lock]);
     }
   } finally {
-    conn.release();
+    client.release();
   }
   return true;
 }

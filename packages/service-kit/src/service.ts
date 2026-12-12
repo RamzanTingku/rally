@@ -130,11 +130,11 @@ export async function prepareService(
     checks = infra.checks;
     idempotencyStore = redisIdempotencyStore(infra.redis, prefix);
     // Migrations first: a failure here stops the service rather than running it on an old schema.
-    if (def.migrations) await migrateWithLock(infra.mysql, { folder: def.migrations, service: def.name, logger });
+    if (def.migrations) await migrateWithLock(infra.db, { folder: def.migrations, service: def.name, logger });
     // The outbox relay and the event consumer (ADR-016). They retry on their own if MySQL or Redis
     // is briefly away; /ready reports the outage meanwhile.
-    await ensureBusTables(infra.mysql).catch((e: unknown) => logger.error({ err: e }, "could not create bus tables"));
-    const relay = startRelay(infra.mysql, infra.redis, {
+    await ensureBusTables(infra.db).catch((e: unknown) => logger.error({ err: e }, "could not create bus tables"));
+    const relay = startRelay(infra.db, infra.redis, {
       prefix,
       onError: (e) => logger.warn({ err: e }, "outbox relay failed; retrying"),
     });
@@ -142,7 +142,7 @@ export async function prepareService(
       ? new Consumer({
           service: def.name,
           handlers: def.handlers,
-          pool: infra.mysql,
+          pool: infra.db,
           redis: createRedisFor(config),
           prefix,
           log: logger,
@@ -153,7 +153,7 @@ export async function prepareService(
       jobs = new Jobs({
         service: def.name,
         queues: def.queues,
-        pool: infra.mysql,
+        pool: infra.db,
         connection: { url: config.redisUrl, maxRetriesPerRequest: null },
         logger,
       });

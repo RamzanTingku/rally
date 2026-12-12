@@ -4,7 +4,7 @@ import { ConfigError, loadConfig, parseEnv } from "../src/config.js";
 
 describe("config", () => {
   it("names bad variables without printing their values", () => {
-    const secret = "mysql-but-wrong://user:s3cr3t@host/db";
+    const secret = "postgres-but-wrong://user:s3cr3t@host/db";
     let message = "";
     try {
       loadConfig({ DATABASE_URL: secret, REDIS_URL: "redis://localhost:6379" });
@@ -17,19 +17,19 @@ describe("config", () => {
   });
 
   it("applies defaults", () => {
-    const c = loadConfig({ DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" });
+    const c = loadConfig({ DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" });
     expect(c).toMatchObject({ port: 4000, env: "development", version: "dev", service: "rally-api", corsOrigins: [] });
   });
 
-  it("uses verified TLS to MySQL in production and local TLS elsewhere", () => {
-    const base = { DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
+  it("uses verified TLS to Postgres in production and plain connections elsewhere", () => {
+    const base = { DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
     expect(loadConfig({ ...base, NODE_ENV: "production" }).databaseTls).toBe("verify");
-    expect(loadConfig(base).databaseTls).toBe("local");
-    expect(loadConfig({ ...base, DATABASE_TLS: "off" }).databaseTls).toBe("off");
+    expect(loadConfig(base).databaseTls).toBe("off");
+    expect(loadConfig({ ...base, DATABASE_TLS: "local" }).databaseTls).toBe("local");
   });
 
   it("names the service from OTEL_SERVICE_NAME, then the service's own default", () => {
-    const base = { DATABASE_URL: "mysql://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
+    const base = { DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
     expect(loadConfig(base, { service: "rally-sales" }).service).toBe("rally-sales");
     expect(loadConfig({ ...base, OTEL_SERVICE_NAME: "rally-x" }, { service: "rally-sales" }).service).toBe("rally-x");
   });

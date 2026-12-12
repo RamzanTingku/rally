@@ -13,10 +13,13 @@ const sales = defineService({
 
 describe("services", () => {
   it("take their own port and database from a shared environment", () => {
-    const env = serviceEnv(sales, { DATABASE_URL_SALES: "mysql://s@h/rally_sales", DATABASE_URL: "mysql://x@h/x" });
+    const env = serviceEnv(sales, {
+      DATABASE_URL_SALES: "postgres://s@h/rally_sales",
+      DATABASE_URL: "postgres://x@h/x",
+    });
     expect(env).toMatchObject({
       PORT: "4104",
-      DATABASE_URL: "mysql://s@h/rally_sales",
+      DATABASE_URL: "postgres://s@h/rally_sales",
       OTEL_SERVICE_NAME: "rally-sales",
     });
     expect(serviceEnv(sales, { PORT: "10000" }).PORT).toBe("10000");
