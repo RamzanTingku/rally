@@ -8,3 +8,7 @@ dist/
 .next/
 coverage/
 *.pem
+
+# local tooling
+*.tsbuildinfo
+next-env.d.ts

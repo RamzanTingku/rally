@@ -552,9 +552,10 @@ flowchart TD
 ## 6. External interface requirements
 
 ### 6.1 User interfaces
-- **Admin:** a distinctive "field operations" look (paper-white surfaces, transit-map route lines, signal colours for status), not a generic dashboard template. Keyboard shortcuts for the inbox and global search. Responsive down to tablet width.
-- **Portal and forms:** mobile first; large touch targets (at least 44 px); the agency's brand colours; Bangla and English switch.
-- **App:** Material 3 on Android and the same Compose design on iOS; high-contrast scanner screens readable in sunlight; works one-handed.
+- **Look (decided 2026-12-12, see [design/README.md](design/README.md)):** a blend of two themes. *Operations* for staff tools (admin and the staff app) and *Celebration* for client and guest screens (portal, forms, checkout, attendee app).
+- **Admin:** the *Operations* theme, a distinctive "field operations" look (paper-white surfaces, transit-map route lines, signal colours for status, softened with 12 px corners), not a generic dashboard template. Keyboard shortcuts for the inbox and global search. Responsive down to tablet width.
+- **Portal and forms:** the *Celebration* theme; mobile first; large touch targets (at least 44 px); the agency's brand colours; Bangla and English switch.
+- **App:** *Operations* in staff mode and *Celebration* in attendee mode; Material 3 on Android and the same Compose design on iOS; high-contrast scanner screens readable in sunlight; works one-handed.
 
 ### 6.2 Software interfaces
 | System | Used for | Protocol and auth | Failure handling |

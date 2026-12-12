@@ -58,6 +58,50 @@ export const epics = [
       ]),
     ]),
   ]),
+  epic(0.5, "p05-design", "UI/UX design and decision", "2027-01-12", "Explore distinct UI/UX directions, pick one with the owner, test it with real users and turn it into a design system before any screen is built.", [
+    feature("Design research and principles", "Who uses each screen, where, and on what device; Bangla type tested early.", [
+      story("Grounded design brief", "As the designer, I want the users, contexts and constraints written down, so that every direction is judged against the same real needs.", [
+        t("Design brief: users, contexts and constraints (WhatsApp in-app browser, sunlight, Bangla, low-end Android)", "H", ["design", "research"], "SRS §2.3, §5, §6.1, NFR-08, NFR-10", "One-page brief in docs/design/ agreed with the owner"),
+        t("Review reference products and note patterns worth using", "M", ["design", "research"], "BRD §6, SRS §5", "Notes with screenshots of 8–10 patterns, each tied to a Rally screen"),
+        t("Bangla and English type test: font pairing, line height, Bangla digits", "H", ["design", "i18n"], "NFR-10, ADR-012", "Chosen pair renders a form, a quote PDF and the scanner correctly at small sizes"),
+      ]),
+    ]),
+    feature("Design directions", "At least three distinct looks, each shown on the admin dashboard, a public form and the staff scanner.", [
+      story("Directions to choose from", "As the owner, I want several complete UI/UX directions side by side, so that I can choose the look and feel of Rally with confidence.", [
+        t("Direction A · Field Ops: admin dashboard, public form and scanner", "H", ["design"], "docs/design/README.md, docs/design/directions/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Three screens on the design canvas", { done: true }),
+        t("Direction B · Utshob: admin dashboard, public form and scanner", "H", ["design"], "docs/design/README.md, docs/design/directions/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Three screens on the design canvas", { done: true }),
+        t("Direction C · Night Shift: admin dashboard, public form and scanner", "H", ["design"], "docs/design/README.md, docs/design/directions/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Three screens on the design canvas", { done: true }),
+        t("Choose the UI/UX direction (or a blend) and record the decision", "U", ["design", "decision"], "docs/design/README.md, SRS §6.1", "Decision table in docs/design/README.md filled; SRS §6.1 updated", { done: true }),
+      ]),
+    ]),
+    feature("Validate the chosen direction", "A clickable prototype tested with agency staff and guests, and checked for accessibility.", [
+      story("Direction tested with real users", "As the product team, we want the chosen direction tried by real agency staff and guests, so that we fix confusing screens before building them.", [
+        t("Clickable prototype: enquiry form → inbox → quote → portal accept → gate check-in", "H", ["design"], "SRS §5.1–5.3, TDD §10.1", "Prototype plays end to end on the design canvas, on desktop and phone"),
+        t("Usability test with 5 agency staff and 5 guests on their own phones", "H", ["design", "research"], "BRD §11.1, SRS §2.3", "Findings written up; the top five issues fixed in the prototype"),
+        t("Accessibility review of colours, focus states and touch targets (WCAG 2.2 AA)", "H", ["design", "a11y"], "NFR-08, SRS §6.1", "Every text colour pair passes 4.5:1; focus style defined; targets at least 44 px"),
+      ]),
+    ]),
+    feature("Design system and every screen", "Tokens, components and every admin, portal and app screen in the chosen A+B blend, ready before the build.", [
+      story("Design system ready for the build", "As a front-end or mobile developer, I want tokens and components for both themes, so that I build the agreed design instead of guessing.", [
+        t("Design tokens spec: colour, type, spacing, radius, elevation, motion, light and dark", "H", ["design"], "SRS §6.1, TDD §19.1, docs/design/tokens.json, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "tokens.json in docs/design/ covers every value the screens use", { done: true }),
+        t("Component specs: buttons, fields, tables, cards, status chips, toasts, empty and error states", "H", ["design"], "SRS §6.1, NFR-08, docs/design/screens/system/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Each component has states, sizes and Bangla and English examples"),
+        t("Agency branding rules: how an agency's colours and logo apply to portal, forms and PDFs", "M", ["design", "portal"], "FR-1.6, FR-1.7, TDD §16", "Rules keep contrast AA for any brand colour; examples for three agencies"),
+      ]),
+      story("Every screen designed before the build", "As the owner, I want every admin, portal and app screen designed in the chosen look first, so that the build follows one finished design.", [
+        t("Admin screens: sign in, dashboard, inbox, pipeline, lead detail", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Five screens on the Admin web page of the design canvas", { done: true }),
+        t("Admin screens: forms builder, clients, catalogue, quote builder", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four screens on the Admin web page of the design canvas", { done: true }),
+        t("Admin screens: events calendar and the nine event workspace tabs", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Ten screens on the Admin web page of the design canvas", { done: true }),
+        t("Admin screens: vendors, finance, marketing, messages, reports, settings, super-admin", "H", ["design", "admin"], "SRS §5.1, docs/design/screens/admin/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Seven screens on the Admin web page of the design canvas", { done: true }),
+        t("Portal screens: public form, phone check, form success and ticket checkout", "H", ["design", "portal"], "SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four phone screens on the Portal and forms page of the design canvas", { done: true }),
+        t("Portal screens: magic link, client home, quote, invoice and pay, approvals, event view, vendor booking", "H", ["design", "portal"], "SRS §5.2, docs/design/screens/portal/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Seven phone screens on the Portal and forms page of the design canvas", { done: true }),
+        t("App screens, staff mode: sign in, my events, run sheet, scanner, rejected scan, duty, driver runs, expense, incident", "H", ["design", "mobile"], "SRS §5.3, TDD §18, docs/design/screens/app/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Nine phone screens on the Mobile app page of the design canvas", { done: true }),
+        t("App screens, attendee mode: ticket, agenda, directions, announcements", "M", ["design", "mobile"], "SRS §5.3, TDD §18, docs/design/screens/app/, https://claude.ai/artifact/Dw2ekQLzUJftR63MS3Wvc1", "Four phone screens on the Mobile app page of the design canvas", { done: true }),
+        t("Screen variants: admin at tablet width, every portal screen in Bangla and English, app in dark sunlight-safe mode", "M", ["design"], "SRS §6.1, NFR-10", "Each screen has its tablet or language variant on the canvas"),
+        t("Empty, loading and error states for every screen", "M", ["design"], "SRS §6.1, NFR-08", "Each screen shows what it looks like with no data, while loading and on failure"),
+        t("Design handoff: tokens, specs and screens linked from each build ticket", "M", ["design"], "docs/design/", "Every Phase 1–11 UI ticket links its design"),
+      ]),
+    ]),
+  ]),
   epic(1, "p1-foundation", "Scaffold, CI/CD and test harness", "2027-01-17", "A monorepo, API platform, app shells, CI/CD, test harness and observability in place before any feature.", [
     feature("Monorepo and local stack", "pnpm + Turborepo workspace and Docker Compose services.", [
       story("One-command local stack", "As a developer, I want the whole stack to start with one command, so that anyone can run Rally locally in minutes.", [
@@ -85,7 +129,7 @@ export const epics = [
     ]),
     feature("App shells and design system", "The 'field operations' look, admin SPA, portal and KMP app shells.", [
       story("Visual identity and app shells", "As a user of any Rally app, I want one consistent look and a working shell, so that every screen feels like the same product.", [
-        t("Design tokens and the 'field operations' visual identity", "M", ["design"], "SRS §6.1, TDD §19.1", "Tokens package used by admin and portal; style guide page"),
+        t("Design tokens package for the chosen UI/UX direction", "M", ["design"], "SRS §6.1, TDD §19.1, docs/design/README.md", "packages/ui exports the tokens from the design phase; admin and portal use them; style guide page", { formerly: "Design tokens and the 'field operations' visual identity" }),
         t("Admin SPA scaffold: Vite, TanStack Router and Query, auth shell, Bangla/English", "M", ["admin"], "ADR-007, TDD §19.1", "Signed-in shell with navigation from SRS §5.1"),
         t("Portal scaffold: Next.js App Router, agency and host routing, next-intl, Bangla font", "M", ["portal"], "TDD §19.2", "/{agency}/f/{form} and custom-host rewrite both resolve the tenant"),
         t("KMP project scaffold: shared ui/domain/data/platform, androidApp, iosApp, Koin, Ktor, SQLDelight", "M", ["mobile"], "ADR-004, TDD §18.1", "Android and iOS builds show a shared Compose screen"),
