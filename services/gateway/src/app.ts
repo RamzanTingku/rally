@@ -1,4 +1,6 @@
+import swaggerUi from "@fastify/swagger-ui";
 import type { FastifyInstance } from "fastify";
+import { openapiDocument } from "@rally/api-client";
 import { AppError, buildServer, signContext, type ServerDeps } from "@rally/service-kit";
 import { bearerToken, noSignInYet, type AccessTokenVerifier, type Principal } from "./auth.js";
 import type { GatewaySettings } from "./config.js";
@@ -24,9 +26,14 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
   const verify = deps.verifyAccessToken ?? noSignInYet;
   const store = deps.rateLimitStore ?? memoryStore();
 
-  return buildServer({
+  const openapi = openapiDocument();
+  const app = await buildServer({
     ...deps,
+    openapiDocument: openapi,
     routes: (v1) => {
+      // The merged spec of every service (TDD §7.1); public, like the API description it is.
+      v1.get("/openapi.json", async () => openapi);
+
       // Bodies pass through untouched; the owning service parses and validates them.
       v1.removeAllContentTypeParsers();
       v1.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 10_485_760 }, (_req, body, done) =>
@@ -94,4 +101,10 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
       });
     },
   });
+
+  // Swagger UI for the merged spec, outside production only (TDD §7.1).
+  if (deps.config.env !== "production") {
+    await app.register(swaggerUi, { routePrefix: "/docs" });
+  }
+  return app;
 }

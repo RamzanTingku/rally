@@ -1,0 +1,59 @@
+{
+  "components": {
+    "schemas": {},
+    "securitySchemes": {
+      "bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The public API behind the gateway. Generated from each service's zod schemas; do not edit.",
+    "title": "Rally API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {},
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "identity"
+    },
+    {
+      "name": "tenancy"
+    },
+    {
+      "name": "leads"
+    },
+    {
+      "name": "sales"
+    },
+    {
+      "name": "events"
+    },
+    {
+      "name": "logistics"
+    },
+    {
+      "name": "money"
+    },
+    {
+      "name": "comms"
+    },
+    {
+      "name": "marketing"
+    },
+    {
+      "name": "reports"
+    },
+    {
+      "name": "realtime"
+    }
+  ]
+}

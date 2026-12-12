@@ -1,6 +1,7 @@
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import type { Logger } from "pino";
-import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
+import swagger from "@fastify/swagger";
+import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { KeyObject } from "node:crypto";
 import type { Config } from "./config.js";
 import { requireContext } from "./context.js";
@@ -21,6 +22,8 @@ export interface ServerDeps {
    * without a valid x-rally-context token for this service. The gateway itself leaves this out.
    */
   context?: { publicKey: KeyObject; service: string };
+  /** Serve this document as the OpenAPI spec instead of one built from the app's own routes (the gateway's merged spec). */
+  openapiDocument?: Record<string, unknown>;
   /** Turns on Idempotency-Key handling for /v1 POSTs (TDD §7.1). */
   idempotency?: { store: IdempotencyStore; service: string };
 }
@@ -45,6 +48,25 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.addHook("onSend", async (req, reply) => {
     reply.header("x-request-id", req.id);
   });
+
+  // Each service's OpenAPI document comes from its zod schemas (TDD §7.1). Internal calls and health
+  // checks stay out of it; app.swagger() returns it once the app is ready.
+  await app.register(
+    swagger,
+    deps.openapiDocument
+      ? { mode: "static", specification: { document: deps.openapiDocument as never } }
+      : {
+          openapi: {
+            openapi: "3.1.0",
+            info: { title: deps.config.service, version: deps.config.version },
+          },
+          transform: (input) => {
+            const out = jsonSchemaTransform(input);
+            const hidden = !input.url.startsWith("/v1/") || input.url.startsWith("/v1/internal/");
+            return hidden ? { ...out, schema: { ...out.schema, hide: true } } : out;
+          },
+        },
+  );
 
   registerErrorHandling(app);
   registerHealthRoutes(app, {

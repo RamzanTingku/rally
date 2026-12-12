@@ -137,7 +137,7 @@ export const epics = [
         t("Scoped data access layer and lint rule banning raw db imports", "U", ["api", "security"], "TDD §5.1, §5.3", "dependency-cruiser fails on a raw db import outside db/; scoped() adds tenant_id to every query", { done: true }),
       ]),
       story("Contracts and generated clients", "As a front-end or mobile developer, I want typed clients generated from the API, so that a changed endpoint breaks the build instead of the app.", [
-        t("zod → OpenAPI spec, TypeScript client and Kotlin multiplatform client generation", "H", ["api", "ci"], "ADR-013, TDD §7.1", "`pnpm openapi:generate` produces the spec and both clients"),
+        t("zod → OpenAPI spec, TypeScript client and Kotlin multiplatform client generation", "H", ["api", "ci"], "ADR-013, TDD §7.1", "`pnpm openapi:generate` produces the spec and both clients", { done: true }),
       ]),
       story("Background jobs, realtime and files", "As a developer, I want queues, sockets and file storage ready, so that reminders, live updates and uploads just work.", [
         t("BullMQ setup: outbox table, scheduled_job re-queue on boot, in-process worker flag", "H", ["api", "jobs"], "ADR-008, TDD §9", "Delayed job survives a Redis flush because it is re-queued from MySQL at boot"),
