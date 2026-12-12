@@ -11,6 +11,7 @@ const createRedisFor = (config: Config) => createRedis(config.redisUrl);
 import { createLogger } from "./logger.js";
 import { buildServer } from "./server.js";
 import { migrateWithLock } from "./db/migrate.js";
+import { fileStorageFromEnv } from "./files.js";
 import { Jobs, type QueueDefinition } from "./jobs/index.js";
 import { memoryIdempotencyStore, redisIdempotencyStore, type IdempotencyStore } from "./idempotency.js";
 import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
@@ -182,6 +183,8 @@ export async function prepareService(
 
   const app = await buildService(def, { config, logger, publicKey, healthChecks: checks, idempotencyStore });
   if (jobs) app.decorate("jobs", jobs);
+  const files = fileStorageFromEnv(env);
+  if (files) app.decorate("files", files);
   const detach = def.attach ? await def.attach(app, { env, config, logger }) : undefined;
   return {
     config,
