@@ -3,8 +3,8 @@
   "description": "Share of API requests within the latency target: 300 ms for reads, 600 ms for writes (NFR-02).",
   "type": "metric",
   "query": {
-    "numerator": "sum:rally.http.requests{service:rally-api,env:__ENV__,fast:true}.as_count()",
-    "denominator": "sum:rally.http.requests{service:rally-api,env:__ENV__}.as_count()"
+    "numerator": "sum:rally.http.requests{service:rally-*,env:__ENV__,fast:true}.as_count()",
+    "denominator": "sum:rally.http.requests{service:rally-*,env:__ENV__}.as_count()"
   },
   "thresholds": [
     {
@@ -20,7 +20,7 @@
   ],
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "managed-by:ops-datadog"
   ]

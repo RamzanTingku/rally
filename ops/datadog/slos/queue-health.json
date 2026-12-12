@@ -14,7 +14,7 @@
           {
             "data_source": "metrics",
             "name": "query1",
-            "query": "max:rally.queue.oldest_age_s{service:rally-api,env:__ENV__}"
+            "query": "max:rally.queue.oldest_age_s{service:rally-*,env:__ENV__}"
           }
         ]
       },
@@ -37,7 +37,7 @@
   ],
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "managed-by:ops-datadog"
   ]

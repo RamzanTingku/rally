@@ -1,12 +1,12 @@
 {
   "name": "[Rally] Webhook processing failures above 5%",
   "type": "query alert",
-  "query": "sum(last_15m):( sum:rally.webhook.failed{service:rally-api,env:__ENV__}.as_count() / sum:rally.webhook.received{service:rally-api,env:__ENV__}.as_count() ) * 100 > 5",
+  "query": "sum(last_15m):( sum:rally.webhook.failed{service:rally-*,env:__ENV__}.as_count() / sum:rally.webhook.received{service:rally-*,env:__ENV__}.as_count() ) * 100 > 5",
   "message": "{{#is_alert}}More than 5% of incoming webhooks failed to process in the last 15 minutes ({{value}}%).{{/is_alert}}\n{{#is_warning}}Early warning: more than 5% of incoming webhooks failed to process in the last 15 minutes ({{value}}%).{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the Rally · Webhooks and payments dashboard (rejected reasons by provider). Bad signatures usually mean a rotated webhook secret.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
   "priority": 1,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:payments",
     "managed-by:ops-datadog"

@@ -3,6 +3,7 @@ import type { DbPool, Queryable } from "../db/pg.js";
 import { context, propagation, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { pino, type Logger } from "pino";
 import { traceFields } from "../log-fields.js";
+import { count, observeGauge, record } from "../metrics.js";
 
 const tracer = trace.getTracer("@rally/service-kit/jobs");
 
@@ -105,6 +106,23 @@ export class Jobs {
         }),
       );
     }
+  }
+
+  /** rally.queue.depth and rally.queue.oldest_age_s, read at each metrics export (TDD §23.4). */
+  observeQueues(): void {
+    const qs = [...this.queues.entries()];
+    observeGauge("rally.queue.depth", async () =>
+      Promise.all(qs.map(async ([name, q]) => ({ value: await q.getWaitingCount(), tags: { queue: name } }))),
+    );
+    observeGauge("rally.queue.oldest_age_s", async () =>
+      Promise.all(
+        qs.map(async ([name, q]) => {
+          const [oldest] = await q.getJobs(["waiting"], 0, 0, true);
+          const now = this.o.now?.() ?? Date.now();
+          return { value: oldest ? Math.max(0, (now - oldest.timestamp) / 1000) : 0, tags: { queue: name } };
+        }),
+      ),
+    );
   }
 
   private queue(name: string): Queue {
@@ -217,6 +235,7 @@ export class Jobs {
                 ...(env.tenantId ? { tenantId: env.tenantId } : {}),
                 ...(own ?? {}),
               });
+              const started = performance.now();
               try {
                 if (env.scheduled) {
                   // A scheduled job whose row is gone or done (rolled back, cancelled, already run) is skipped.
@@ -235,11 +254,16 @@ export class Jobs {
                 if (env.scheduled) {
                   await this.o.pool.query("UPDATE scheduled_job SET done_at = now() WHERE id = $1", [env.id]);
                 }
+                count("rally.job.completed", { queue: name });
               } catch (e) {
+                count("rally.job.failed", { queue: name });
+                // The last attempt failed: the job stays in the failed set for a person to look at.
+                if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) count("rally.job.dead_lettered", { queue: name });
                 span.recordException(e as Error);
                 span.setStatus({ code: SpanStatusCode.ERROR });
                 throw e;
               } finally {
+                record("rally.job.duration_ms", performance.now() - started, { queue: name }, "ms");
                 span.end();
               }
             },

@@ -3,8 +3,8 @@
   "description": "Share of provider webhooks finished within 60 seconds of receipt.",
   "type": "metric",
   "query": {
-    "numerator": "sum:rally.webhook.processed{service:rally-api,env:__ENV__,on_time:true}.as_count()",
-    "denominator": "sum:rally.webhook.processed{service:rally-api,env:__ENV__}.as_count()"
+    "numerator": "sum:rally.webhook.processed{service:rally-*,env:__ENV__,on_time:true}.as_count()",
+    "denominator": "sum:rally.webhook.processed{service:rally-*,env:__ENV__}.as_count()"
   },
   "thresholds": [
     {
@@ -20,7 +20,7 @@
   ],
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "managed-by:ops-datadog"
   ]

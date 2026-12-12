@@ -1,12 +1,12 @@
 {
   "name": "[Rally] Payment reconciliation found mismatches",
   "type": "query alert",
-  "query": "max(last_1d):max:rally.payments.reconcile_mismatch{service:rally-api,env:__ENV__} by {provider} > 0",
+  "query": "max(last_1d):max:rally.payments.reconcile_mismatch{service:rally-*,env:__ENV__} by {provider} > 0",
   "message": "{{#is_alert}}The daily reconciliation found {{value}} payment(s) at {{provider.name}} that don't match Rally.{{/is_alert}}\n{{#is_warning}}Early warning: the daily reconciliation found {{value}} payment(s) at {{provider.name}} that don't match Rally.{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: the mismatch list in Finance → Reconciliation; import missing payments once.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
   "priority": 1,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:payments",
     "managed-by:ops-datadog"

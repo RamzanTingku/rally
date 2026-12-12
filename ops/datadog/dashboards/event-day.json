@@ -28,7 +28,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.checkin.scans{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.checkin.scans{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -54,7 +54,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.checkin.sync_conflicts{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.checkin.sync_conflicts{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -80,7 +80,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "max:rally.duty.active{service:rally-api,$env}",
+                "query": "max:rally.duty.active{service:rally-*,$env}",
                 "aggregator": "last"
               }
             ],
@@ -106,7 +106,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.shuttle.delayed{service:rally-api,$env}.as_count()",
+                "query": "sum:rally.shuttle.delayed{service:rally-*,$env}.as_count()",
                 "aggregator": "sum"
               }
             ],
@@ -144,7 +144,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.checkin.scans{service:rally-api,$env} by {mode}.as_count().rollup(sum, 60)"
+                "query": "sum:rally.checkin.scans{service:rally-*,$env} by {mode}.as_count().rollup(sum, 60)"
               }
             ],
             "formulas": [
@@ -170,7 +170,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.checkin.synced{service:rally-api,$env} by {result}.as_count()"
+                "query": "sum:rally.checkin.synced{service:rally-*,$env} by {result}.as_count()"
               }
             ],
             "formulas": [
@@ -196,7 +196,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "sum:rally.location.updates{service:rally-api,$env}.as_count().rollup(sum, 60)"
+                "query": "sum:rally.location.updates{service:rally-*,$env}.as_count().rollup(sum, 60)"
               }
             ],
             "formulas": [
@@ -223,7 +223,7 @@
               {
                 "data_source": "metrics",
                 "name": "q1",
-                "query": "max:rally.socket.connections{service:rally-api,$env}"
+                "query": "max:rally.socket.connections{service:rally-*,$env}"
               }
             ],
             "formulas": [

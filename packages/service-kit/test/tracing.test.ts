@@ -67,6 +67,18 @@ const logs = (): OtlpLog[] =>
       r.scopeLogs.flatMap((s) => s.logRecords),
     ),
   );
+interface OtlpMetric {
+  name: string;
+  sum?: { dataPoints: { attributes?: OtlpSpan["attributes"] }[]; aggregationTemporality?: number };
+  exponentialHistogram?: unknown;
+  gauge?: unknown;
+}
+const metricsSeen = (): OtlpMetric[] =>
+  (bodies["/v1/metrics"] ?? []).flatMap((b) =>
+    ((b as { resourceMetrics?: { scopeMetrics: { metrics: OtlpMetric[] }[] }[] }).resourceMetrics ?? []).flatMap((r) =>
+      r.scopeMetrics.flatMap((s) => s.metrics),
+    ),
+  );
 const attr = (s: OtlpSpan, key: string) => s.attributes?.find((a) => a.key === key)?.value.stringValue;
 
 describe("trace propagation (TDD §23.2)", () => {
@@ -80,6 +92,7 @@ describe("trace propagation (TDD §23.2)", () => {
             TELEMETRY_BACKEND: "otlp",
             OTEL_EXPORTER_OTLP_ENDPOINT: url,
             OTEL_SERVICE_NAME: "rally-trace-test",
+            OTEL_METRIC_EXPORT_INTERVAL: "500",
             VENDOR_URL: url,
             QUEUE_PREFIX: `test:${randomUUID().slice(0, 8)}`,
           },
@@ -105,4 +118,23 @@ describe("trace propagation (TDD §23.2)", () => {
     },
     30_000,
   );
+
+  it.runIf(() => available)("exports HTTP, job and queue metrics with low-cardinality tags (TDD §23.4)", () => {
+    const byName = new Map(metricsSeen().map((m) => [m.name, m]));
+    for (const name of [
+      "rally.http.requests",
+      "rally.http.duration",
+      "rally.job.completed",
+      "rally.job.duration_ms",
+      "rally.queue.depth",
+      "rally.queue.oldest_age_s",
+    ]) {
+      expect(byName.has(name), name).toBe(true);
+    }
+    const requests = byName.get("rally.http.requests")!;
+    expect(requests.sum?.aggregationTemporality).toBe(1); // delta
+    const tags = Object.fromEntries((requests.sum?.dataPoints[0]?.attributes ?? []).map((a) => [a.key, a.value]));
+    expect(Object.keys(tags).sort()).toEqual(["fast", "method", "route", "status_class"]);
+    expect(byName.get("rally.http.duration")?.exponentialHistogram).toBeDefined();
+  });
 });

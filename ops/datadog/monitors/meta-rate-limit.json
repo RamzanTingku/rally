@@ -1,12 +1,12 @@
 {
   "name": "[Rally] Meta API usage above 80% of the rate limit",
   "type": "query alert",
-  "query": "max(last_10m):max:rally.meta.app_usage_pct{service:rally-api,env:__ENV__} > 80",
+  "query": "max(last_10m):max:rally.meta.app_usage_pct{service:rally-*,env:__ENV__} > 80",
   "message": "{{#is_alert}}Meta API usage reached {{value}}% of the rate limit.{{/is_alert}}\n{{#is_warning}}Early warning: meta API usage reached {{value}}% of the rate limit.{{/is_warning}}\n{{#is_recovery}}Recovered.{{/is_recovery}}\n\nWhat to check: calls by API on the Rally · Meta and Google Maps quotas dashboard; slow down the insights sync.\n\nRunbook: docs/TDD.md §23.8.\n__NOTIFY__",
   "priority": 3,
   "tags": [
     "app:rally",
-    "service:rally-api",
+    "service:rally-*",
     "env:__ENV__",
     "area:integrations",
     "managed-by:ops-datadog"

@@ -34,7 +34,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -60,13 +60,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env,status_class:5xx}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env,status_class:5xx}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:rally.http.requests{service:rally-api,$env}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -110,13 +110,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env,fast:true}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env,fast:true}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:rally.http.requests{service:rally-api,$env}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -160,7 +160,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env}.as_rate()"
+                      "query": "sum:rally.http.requests{service:rally-*,$env}.as_rate()"
                     }
                   ],
                   "formulas": [
@@ -187,17 +187,17 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env,status_class:5xx}.as_count()"
+                      "query": "sum:rally.http.requests{service:rally-*,$env,status_class:5xx}.as_count()"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:rally.http.requests{service:rally-api,$env,status_class:4xx}.as_count()"
+                      "query": "sum:rally.http.requests{service:rally-*,$env,status_class:4xx}.as_count()"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:rally.http.requests{service:rally-api,$env}.as_count()"
+                      "query": "sum:rally.http.requests{service:rally-*,$env}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -228,7 +228,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env} by {status_class}.as_count()"
+                      "query": "sum:rally.http.requests{service:rally-*,$env} by {status_class}.as_count()"
                     }
                   ],
                   "formulas": [
@@ -263,17 +263,17 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "p50:rally.http.duration{service:rally-api,$env}"
+                      "query": "p50:rally.http.duration{service:rally-*,$env}"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "p95:rally.http.duration{service:rally-api,$env}"
+                      "query": "p95:rally.http.duration{service:rally-*,$env}"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "p99:rally.http.duration{service:rally-api,$env}"
+                      "query": "p99:rally.http.duration{service:rally-*,$env}"
                     }
                   ],
                   "formulas": [
@@ -306,7 +306,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "p95:rally.http.duration{service:rally-api,$env} by {route}",
+                      "query": "p95:rally.http.duration{service:rally-*,$env} by {route}",
                       "aggregator": "avg"
                     }
                   ],
@@ -351,7 +351,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:rally.http.requests{service:rally-api,$env,status_class:5xx} by {route}.as_count()",
+                      "query": "sum:rally.http.requests{service:rally-*,$env,status_class:5xx} by {route}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -382,7 +382,7 @@
               "title": "Recent API errors",
               "type": "log_stream",
               "indexes": [],
-              "query": "service:rally-api status:error $env",
+              "query": "service:rally-* status:error $env",
               "columns": [
                 "service",
                 "route",
@@ -400,7 +400,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Where to look next**\n\n- **APM → Services → rally-api** for traces. Every log line has a `trace_id` that opens its trace.\n- **Sentry → rally-api** for grouped errors with stack traces.\n- Latency target: p95 ≤ 300 ms for reads, ≤ 600 ms for writes (NFR-02). `fast:true` marks requests within it.",
+              "content": "**Where to look next**\n\n- **APM → Services → rally-gateway** (and the rally-* services behind it) for traces. Every log line has a `trace_id` that opens its trace.\n- **Sentry → rally-api** for grouped errors with stack traces.\n- Latency target: p95 ≤ 300 ms for reads, ≤ 600 ms for writes (NFR-02). `fast:true` marks requests within it.",
               "background_color": "white",
               "font_size": "14",
               "text_align": "left",
