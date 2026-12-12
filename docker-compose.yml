@@ -1,0 +1,99 @@
+# Local services for Rally (TDD §22.2, TEST-PLAN §3).
+#   docker compose up --wait     start everything and wait until healthy
+#   docker compose down -v       stop and delete the data
+# Host ports can be changed with the *_PORT variables (see .env.example).
+# Every credential here is a local-only development value.
+
+name: rally
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: rally
+      MYSQL_USER: rally
+      MYSQL_PASSWORD: rally
+      MYSQL_ROOT_PASSWORD: rally-root
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports: ["${MYSQL_PORT:-3306}:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -urally -prally --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    # noeviction matches production (Render Key Value): BullMQ must never lose jobs to eviction.
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports: ["${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # MinIO's own images left Docker Hub in 2025; Chainguard publishes a free build of the same server.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: rally
+      MINIO_ROOT_PASSWORD: rally-minio
+      MC_HOST_local: http://rally:rally-minio@localhost:9000
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes: [minio-data:/data]
+    # Healthy only once the server answers and the rally-files bucket exists
+    # (a one-shot init container would make `docker compose up --wait` fail when it exits).
+    healthcheck:
+      test: ["CMD", "bash", "-c", "mc ready local && mc mb --ignore-existing local/rally-files"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  stripe-mock:
+    image: stripe/stripe-mock:latest
+    ports:
+      - "${STRIPE_MOCK_PORT:-12111}:12111"
+      - "${STRIPE_MOCK_HTTPS_PORT:-12112}:12112"
+    healthcheck:
+      # stripe-mock accepts any sk_test_ key; this is not a real secret.
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- --header 'Authorization: Bearer sk_test_local' http://localhost:12111/v1/balance >/dev/null",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Fakes for Meta Graph, SSLCommerz and FCM. Mappings live in tests/fakes/wiremock.
+  wiremock:
+    image: wiremock/wiremock:3.13.1
+    command: ["--global-response-templating", "--disable-banner"]
+    ports: ["${WIREMOCK_PORT:-8080}:8080"]
+    volumes: [./tests/fakes/wiremock:/home/wiremock]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/__admin/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  mysql-data:
+  minio-data:

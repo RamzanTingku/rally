@@ -1,0 +1,4 @@
+{
+  "request": { "method": "GET", "url": "/__rally/ping" },
+  "response": { "status": 200, "jsonBody": { "ok": true } }
+}
