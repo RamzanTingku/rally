@@ -7,3 +7,7 @@ docs
 ops
 tools
 *.md
+
+# drizzle-kit output (generated SQL and journals)
+services/*/drizzle/
+packages/service-kit/test/fixtures/migrations/

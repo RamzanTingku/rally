@@ -29,3 +29,4 @@ export {
   type ServiceDefinition,
 } from "./service.js";
 export * from "./bus/index.js";
+export { migrateWithLock, type MigrateOptions } from "./db/migrate.js";

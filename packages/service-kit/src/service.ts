@@ -10,6 +10,7 @@ import { createInfra, createRedis, redisCheck } from "./infra.js";
 const createRedisFor = (config: Config) => createRedis(config.redisUrl);
 import { createLogger } from "./logger.js";
 import { buildServer } from "./server.js";
+import { migrateWithLock } from "./db/migrate.js";
 import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
 
 /** What makes one service (TDD §2.4). Bundle mode will start several of these in one process. */
@@ -21,6 +22,8 @@ export interface ServiceDefinition {
   /** False for services that keep no data of their own (realtime). */
   database: boolean;
   routes?: (v1: FastifyInstance) => Promise<void> | void;
+  /** The drizzle-kit migrations folder, applied at start-up under a lock (TDD §6.8). */
+  migrations?: string | URL;
   /** Events this service listens to (TDD §2.3). Needs a database for processed_event. */
   handlers?: Handler[];
 }
@@ -107,6 +110,8 @@ export async function prepareService(
   if (def.database) {
     const infra = createInfra(config);
     checks = infra.checks;
+    // Migrations first: a failure here stops the service rather than running it on an old schema.
+    if (def.migrations) await migrateWithLock(infra.mysql, { folder: def.migrations, service: def.name, logger });
     // The outbox relay and the event consumer (ADR-016). They retry on their own if MySQL or Redis
     // is briefly away; /ready reports the outage meanwhile.
     await ensureBusTables(infra.mysql).catch((e: unknown) => logger.error({ err: e }, "could not create bus tables"));

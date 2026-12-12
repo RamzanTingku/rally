@@ -17,11 +17,13 @@
     "format:check": "prettier --check .",
     "db:services": "docker compose exec -T mysql sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\"' < ops/mysql/init/10-service-schemas.sql",
     "keys:dev": "node tools/dev-keys.mjs",
-    "services:up": "docker compose --profile services up --build --wait"
+    "services:up": "docker compose --profile services up --build --wait",
+    "db:check": "turbo db:check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.19.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
