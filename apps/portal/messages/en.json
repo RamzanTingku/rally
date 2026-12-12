@@ -1,0 +1,11 @@
+{
+  "storefront": {
+    "title": "{agency}",
+    "intro": "Trips and events by {agency}. Offers arrive with the storefront tickets."
+  },
+  "form": {
+    "title": "{form}",
+    "intro": "An enquiry form by {agency}. The form itself arrives with the forms tickets."
+  },
+  "lang": { "switch": "বাংলা" }
+}
