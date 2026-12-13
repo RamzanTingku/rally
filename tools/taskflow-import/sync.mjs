@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Brings the Rally board in TaskFlow in line with the task list (rally-tasks.mjs):
 //   - makes the project if it doesn't exist yet
-//   - sets each ticket's type (Epic, Feature, User story, Task) and parent, and adds the tickets that are missing
+//   - sets each ticket's type (Epic, Feature, User story, Task, Human validation), parent, story points and
+//     hour estimate, and adds the tickets that are missing
+//   - logs time from git: each commit that names tickets ("TaskFlow: <title>") logs the time since the
+//     commit before it on those tickets (a rough guide; once per commit, so re-runs add nothing)
 //   - fills the project hub tickets: links, attached documents, and one comment per git commit
 // Run it again any time: it only changes what differs. Tickets you added on the board yourself are left alone.
 //
@@ -19,6 +22,7 @@
 //   --refresh          also rewrite description, priority, labels and due date of listed tickets
 //   --no-docs          don't upload documents
 //   --no-commits       don't post commit comments
+//   --no-time          don't log time from commits
 //   --demo             sign in to the demo account (local testing only)
 //   --yes              don't ask for confirmation
 // Your password is typed into this terminal and sent only to the TaskFlow API you chose.
@@ -27,7 +31,7 @@ import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { epics, REPO, tickets } from "./rally-tasks.mjs";
+import { epics, REPO, STORY_POINTS, tickets } from "./rally-tasks.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const args = parseArgs(process.argv.slice(2));
@@ -37,7 +41,9 @@ const NAME = String(args.name ?? "Rally");
 const KEY = String(args.key ?? "RLY");
 const VISIBILITY = String(args.visibility ?? "PRIVATE").toUpperCase();
 const PACE_MS = 250; // TaskFlow allows 300 requests a minute
-const TYPE_NAME = { EPIC: "epics", FEATURE: "features", STORY: "user stories", TASK: "tasks" };
+const TYPE_NAME = { EPIC: "epics", FEATURE: "features", STORY: "user stories", TASK: "tasks", VALIDATION: "human validations" };
+/** Time logged for a commit: the gap since the commit before it, unless that gap is a break between work sessions. */
+const TIME = { breakHours: 3, afterBreakHours: 1, minHours: 0.1 };
 
 /** Documents attached to the "docs" hub ticket. */
 const DOCS = [
@@ -57,7 +63,15 @@ const COMMIT_TICKETS = {
   "03715af": ["Break the build into tickets and load them into TaskFlow"],
 };
 
+/** Ticket titles in older commit messages, for tickets renamed since (besides each ticket's own `formerly`). */
+const RENAMED = {
+  "docker-compose: MySQL 8, Redis 7, MinIO, Mailpit, stripe-mock, WireMock": "docker-compose: PostgreSQL 17, Redis 7, MinIO, Mailpit, stripe-mock, WireMock",
+  "Drizzle + MySQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check": "Drizzle + PostgreSQL: schema folder, migrations at boot with an advisory lock, drizzle-kit check",
+};
+
 const list = tickets();
+for (const t of list) if (t.formerly) RENAMED[t.formerly] ??= t.title;
+const currentTitle = (title) => RENAMED[title] ?? title;
 check();
 if (args["dry-run"]) {
   printSummary();
@@ -97,6 +111,9 @@ async function main() {
   if (tasks.length && tasks.some((t) => t.type === undefined)) {
     throw new Error("This TaskFlow server doesn't have ticket types yet. Deploy the TaskFlow version with Epic / Feature / User story first.");
   }
+  if (tasks.length && tasks.some((t) => t.points === undefined)) {
+    throw new Error("This TaskFlow server doesn't have story points yet. Deploy the TaskFlow version with estimates and time logs first.");
+  }
 
   // ---------- work out the changes ----------
   const byTitle = new Map(tasks.map((t) => [t.title, t]));
@@ -109,6 +126,8 @@ async function main() {
     }
     const patch = {};
     if (existing.type !== item.type) patch.type = item.type;
+    if ((existing.points ?? null) !== item.points) patch.points = item.points;
+    if ((existing.estimateHours ?? null) !== item.estimateHours) patch.estimateHours = item.estimateHours;
     patch.parentTitle = item.parent; // resolved to an id when applying, once every parent exists
     if (existing.title !== item.title || args.refresh) {
       if (existing.title !== item.title) patch.title = item.title;
@@ -134,10 +153,11 @@ async function main() {
   const renamed = plan.filter((p) => p.patch?.title);
   for (const p of renamed) console.log(`  Rename:  "${p.existing.title}" → "${p.item.title}"`);
   const moved = changes.filter((p) => p.op === "update");
-  console.log(`  Update:  ${moved.length} tickets (type, parent${args.refresh ? ", details" : ""})`);
+  console.log(`  Update:  ${moved.length} tickets (type, parent, points, estimate${args.refresh ? ", details" : ""})`);
   if (extra.length) console.log(`  Leave:   ${extra.length} tickets on the board that aren't in the list`);
   if (!args["no-docs"]) console.log(`  Attach:  documents that are new or changed (${DOCS.length} files checked)`);
   if (!args["no-commits"]) console.log(`  Comment: commits not posted yet`);
+  if (!args["no-time"]) console.log(`  Time:    log hours from commits not logged yet`);
   if (!args.yes) {
     const answer = (await ask("\nApply these changes? (y/N) ")).trim().toLowerCase();
     if (answer !== "y" && answer !== "yes") throw new Error("Cancelled. Nothing was changed.");
@@ -170,6 +190,8 @@ async function main() {
         dueDate: p.item.dueDate,
         type: p.item.type,
         parentId,
+        points: p.item.points,
+        estimateHours: p.item.estimateHours,
       });
       if (created.type !== p.item.type) throw new Error("This TaskFlow server ignored the ticket type. Deploy the TaskFlow version with Epic / Feature / User story first.");
       idOf.set(p.item.title, created.id);
@@ -190,6 +212,7 @@ async function main() {
   if (hub.links) await syncLinks(hub.links, project);
   if (hub.docs && !args["no-docs"]) await syncDocs(hub.docs);
   if (hub.commits && !args["no-commits"]) await syncCommits(hub.commits, idOf);
+  if (!args["no-time"]) await syncTime(idOf);
 
   console.log(`\n✓ Done. Board: ${WEB}/p/${project.id}  ·  Hierarchy: ${WEB}/p/${project.id}?view=tree  ·  Dashboard: ${WEB}/p/${project.id}?view=dash`);
 }
@@ -257,23 +280,76 @@ async function syncDocs(taskId) {
   console.log(`  Documents: ${added ? `${added} uploaded` : "all up to date"}`);
 }
 
-async function syncCommits(logTaskId, idOf) {
+/** Commits on main, oldest first; null outside a git checkout. */
+function readCommits({ merges = true } = {}) {
   let log;
   try {
     const ref = git(["rev-parse", "--verify", "--quiet", "origin/main"]) ? "origin/main" : "HEAD";
-    log = git(["log", "--reverse", "--format=%H%x1f%aI%x1f%s%x1f%b%x1e", ref]);
+    log = git(["log", "--reverse", ...(merges ? [] : ["--no-merges"]), "--format=%H%x1f%aI%x1f%s%x1f%b%x1e", ref]);
   } catch {
-    console.log("  Commits: skipped (not a git checkout)");
-    return;
+    return null;
   }
-  const commits = log
+  return log
     .split("\x1e")
     .map((r) => r.trim())
     .filter(Boolean)
     .map((r) => {
-      const [sha, date, subject, body = ""] = r.split("\x1f");
-      return { sha, date: date.slice(0, 10), subject, body };
+      const [sha, at, subject, body = ""] = r.split("\x1f");
+      // The author date keeps the author's own offset, so its first ten characters are their local day.
+      return { sha, at, date: at.slice(0, 10), subject, body, titles: [...body.matchAll(/^TaskFlow:\s*(.+)$/gm)].map((m) => currentTitle(m[1].trim())) };
     });
+}
+
+/**
+ * Hours per ticket per commit. A commit's time is the gap since the commit before it (a work session's
+ * first commit, after a break, gets a nominal hour), shared equally by the tickets it names.
+ */
+function timeFromCommits(commits) {
+  const out = [];
+  let prev = null;
+  for (const c of commits) {
+    const gap = prev ? (Date.parse(c.at) - Date.parse(prev.at)) / 3_600_000 : Infinity;
+    prev = c;
+    const titles = [...new Set([...(COMMIT_TICKETS[c.sha.slice(0, 7)] ?? []), ...c.titles])];
+    if (!titles.length) continue;
+    const hours = gap > TIME.breakHours ? TIME.afterBreakHours : gap;
+    const each = Math.max(TIME.minHours, Math.round((hours / titles.length) * 20) / 20); // to 3 minutes
+    for (const title of titles) out.push({ title, hours: each, date: c.date, sha: c.sha, subject: c.subject });
+  }
+  return out;
+}
+
+async function syncTime(idOf) {
+  const commits = readCommits({ merges: false });
+  if (!commits) {
+    console.log("  Time: skipped (not a git checkout)");
+    return;
+  }
+  const entries = timeFromCommits(commits).filter((e) => idOf.get(e.title));
+  const logsOn = new Map();
+  let added = 0;
+  let hours = 0;
+  for (const e of entries) {
+    const taskId = idOf.get(e.title);
+    if (!logsOn.has(taskId)) logsOn.set(taskId, ((await call("GET", `/tasks/${taskId}`)).timeLogs ?? []).map((l) => l.note).join("\n"));
+    const short = e.sha.slice(0, 7);
+    if (logsOn.get(taskId).includes(`commit ${short}`)) continue;
+    const note = `From git, commit ${short}: ${e.subject}`.slice(0, 200);
+    await call("POST", `/tasks/${taskId}/time`, { hours: e.hours, date: e.date, note });
+    logsOn.set(taskId, logsOn.get(taskId) + "\n" + note);
+    added += 1;
+    hours += e.hours;
+    await sleep(PACE_MS);
+  }
+  console.log(`  Time: ${entries.length} entries from commits, ${added ? `${added} logged (${Math.round(hours * 10) / 10} h)` : "all logged already"}`);
+}
+
+async function syncCommits(logTaskId, idOf) {
+  const commits = readCommits();
+  if (!commits) {
+    console.log("  Commits: skipped (not a git checkout)");
+    return;
+  }
   const commentsOn = new Map();
   const seen = async (taskId) => {
     if (!commentsOn.has(taskId)) commentsOn.set(taskId, (await call("GET", `/tasks/${taskId}`)).comments.map((c) => c.body).join("\n"));
@@ -285,7 +361,7 @@ async function syncCommits(logTaskId, idOf) {
     const text = `Commit ${short} (${c.date}): ${c.subject}\n${REPO}/commit/${c.sha}`;
     const targets = new Set([logTaskId]);
     for (const title of COMMIT_TICKETS[short] ?? []) if (idOf.get(title)) targets.add(idOf.get(title));
-    for (const m of c.body.matchAll(/^TaskFlow:\s*(.+)$/gm)) if (idOf.get(m[1].trim())) targets.add(idOf.get(m[1].trim()));
+    for (const title of c.titles) if (idOf.get(title)) targets.add(idOf.get(title));
     for (const taskId of targets) {
       if ((await seen(taskId)).includes(c.sha)) continue;
       await call("POST", `/tasks/${taskId}/comments`, { body: text });
@@ -408,10 +484,22 @@ function ask(question, { hidden = false } = {}) {
 
 function printSummary() {
   const by = (type) => list.filter((x) => x.type === type).length;
-  console.log(`\n${list.length} tickets: ${by("EPIC")} epics, ${by("FEATURE")} features, ${by("STORY")} user stories, ${by("TASK")} tasks (${list.filter((x) => x.done).length} done)`);
+  const sum = (xs, f) => xs.reduce((s, x) => s + (f(x) ?? 0), 0);
+  const leaves = list.filter((x) => x.type === "TASK" || x.type === "VALIDATION");
+  console.log(`\n${list.length} tickets: ${by("EPIC")} epics, ${by("FEATURE")} features, ${by("STORY")} user stories, ${by("TASK")} tasks, ${by("VALIDATION")} human validations (${list.filter((x) => x.done).length} done)`);
+  console.log(`${sum(leaves, (x) => x.points)} points, ${sum(leaves.filter((x) => x.done), (x) => x.points)} done; ${leaves.filter((x) => x.estimateHours != null).length} tickets with an hour estimate`);
   for (const ep of epics) {
     const under = list.filter((x) => x.labels[0] === ep.label);
-    console.log(`  ${String(under.length).padStart(3)}  ${ep.title}${ep.due ? ` (due ${ep.due})` : ""}`);
+    const pts = sum(under, (x) => x.points);
+    const left = sum(under.filter((x) => !x.done), (x) => x.points);
+    console.log(`  ${String(under.length).padStart(3)}  ${String(pts).padStart(4)} pts (${String(left).padStart(4)} left)  ${ep.title}${ep.due ? ` (due ${ep.due})` : ""}`);
+  }
+  const time = readCommits({ merges: false });
+  if (time) {
+    const entries = timeFromCommits(time);
+    const known = new Set(list.map((x) => x.title));
+    const lost = [...new Set(entries.filter((e) => !known.has(e.title)).map((e) => e.title))];
+    console.log(`\nTime from commits: ${Math.round(sum(entries, (e) => e.hours) * 10) / 10} h over ${new Set(entries.map((e) => e.title)).size} tickets${lost.length ? `; ${lost.length} titles named in commits aren't in the list (renamed?): ${lost.join(" · ")}` : ""}`);
   }
   console.log(`\nDocuments attached to the hub ticket: ${DOCS.map((d) => relative(".", d)).join(", ")}`);
   console.log("");
@@ -425,11 +513,16 @@ function check() {
     if (titles.has(t.title)) throw new Error(`Two tickets are called "${t.title}"`);
     titles.add(t.title);
     if (!t.priority) throw new Error(`Bad priority on "${t.title}"`);
+    if ((t.type === "TASK" || t.type === "VALIDATION") && !STORY_POINTS.includes(t.points)) throw new Error(`"${t.title}" needs story points (${STORY_POINTS.join(", ")})`);
+    if (t.type !== "TASK" && t.type !== "VALIDATION" && t.points != null) throw new Error(`Only tasks and validations take points: "${t.title}"`);
+    if (t.estimateHours != null && !(t.estimateHours >= 0 && t.estimateHours <= 1000)) throw new Error(`Bad hour estimate on "${t.title}"`);
     if (t.title.length > 200) throw new Error(`Title too long: "${t.title}"`);
     if (t.description.length > 5000) throw new Error(`Description too long: "${t.title}"`);
     if (t.labels.some((l) => l.length > 24)) throw new Error(`Label too long on "${t.title}"`);
   }
   for (const t of list) if (t.parent && !titles.has(t.parent)) throw new Error(`"${t.title}" points at a missing parent "${t.parent}"`);
+  const typeOf = new Map(list.map((t) => [t.title, t.type]));
+  for (const t of list) if (t.type === "VALIDATION" && !["STORY", "FEATURE"].includes(typeOf.get(t.parent))) throw new Error(`Human validation "${t.title}" must sit under a story or feature`);
 }
 
 function parseArgs(argv) {
