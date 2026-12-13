@@ -234,7 +234,7 @@ export const epics = [
         t("Several roles per member: permissions are the union of their roles", "H", ["api", "security"], "FR-2.4, FR-2.10, TDD §6.2, §17.2", "A Planner + Finance member can do both; removing a role takes effect on the next request", { pts: 2 }),
         t("Roles and access editor: edit built-in roles, create custom roles, Owner-only permissions locked", "H", ["api", "admin", "security"], "FR-2.10, SRS §3.2, TDD §17.2", "Admin can't grant a permission they don't have; a role in use can't be deleted; the last Owner can't be removed; every change audited", { pts: 5 }),
         t("Team screen: members, roles, event access, suspend and remove", "M", ["admin"], "FR-2.3, FR-2.5, FR-2.10", "Matches docs/design/screens/admin/Team.dc.html", { pts: 3 }),
-        t("Permission policies from the SRS matrix, with a test for every row", "U", ["api", "security"], "FR-2.4, SRS §3.2, TDD §17.2", "Every route declares an action; a test fails for a route without one", { pts: 5 }),
+        t("Permission policies from the SRS matrix, with a test for every row", "U", ["api", "security"], "FR-2.4, SRS §3.2, TDD §17.2", "Every route declares an action; a test fails for a route without one", { pts: 5, done: true }),
         t("Event-level assignment for planners and field staff", "M", ["api"], "FR-2.5", "Unassigned events return 404 for that user", { pts: 2 }),
       ]),
     ]),

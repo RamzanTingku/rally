@@ -7,6 +7,7 @@ import type { GatewaySettings } from "./config.js";
 import { forward } from "./forward.js";
 import { checkLimits, memoryStore, type RateLimitStore } from "./rate-limit.js";
 import { ROUTES, routeMatcher, type Route } from "./routes.js";
+import { checkRole } from "./roles.js";
 
 export interface GatewayDeps extends Omit<ServerDeps, "routes" | "context"> {
   settings: GatewaySettings;
@@ -52,6 +53,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
           const token = bearerToken(req.headers.authorization);
           if (!token) throw new AppError("unauthenticated", "Sign in first");
           principal = await verify(token);
+          checkRole(principal.role, req.method, path);
         }
 
         const checks = principal

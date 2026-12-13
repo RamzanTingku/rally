@@ -30,8 +30,16 @@ const refused = () => new AppError("unauthenticated", "Refresh token is not vali
 export const LOST_REPLY_GRACE_MS = 30_000;
 
 export function tokenService(store: SessionStore, signingKey: KeyObject, now: () => number = Date.now) {
-  const access = (userId: string, sessionId: string, tenantId: string | null | undefined) =>
-    signAccessToken({ userId, sessionId, ...(tenantId ? { tenantId } : {}) }, signingKey, now());
+  // The role in the agency rides in the token, so the gateway can apply role limits (FR-2.10).
+  // A role change reaches the user at their next refresh, within 15 minutes.
+  const access = async (userId: string, sessionId: string, tenantId: string | null | undefined) => {
+    const role = tenantId ? await store.roleIn(userId, tenantId) : undefined;
+    return signAccessToken(
+      { userId, sessionId, ...(tenantId ? { tenantId } : {}), ...(role ? { role } : {}) },
+      signingKey,
+      now(),
+    );
+  };
 
   return {
     /** A new access token for the same session, now acting in one of the user's agencies. */
@@ -43,7 +51,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
       if (!(await store.setSessionTenant(sessionId, userId, tenantId))) {
         throw new AppError("forbidden", "You are not a member of that agency");
       }
-      return { accessToken: access(userId, sessionId, tenantId), expiresIn: ACCESS_TOKEN_TTL_SECONDS };
+      return { accessToken: await access(userId, sessionId, tenantId), expiresIn: ACCESS_TOKEN_TTL_SECONDS };
     },
 
     /** Starts a session after a successful sign-in (password, Google or email code tickets). */
@@ -58,7 +66,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
         refresh: { id: r.id, tokenHash: r.tokenHash },
       });
       return {
-        accessToken: access(userId, sessionId, opts.tenantId),
+        accessToken: await access(userId, sessionId, opts.tenantId),
         refreshToken: r.token,
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
         sessionId,
@@ -88,7 +96,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
           throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
         }
         return {
-          accessToken: access(row.userId, row.sessionId, row.tenantId),
+          accessToken: await access(row.userId, row.sessionId, row.tenantId),
           refreshToken: next.token,
           expiresIn: ACCESS_TOKEN_TTL_SECONDS,
           sessionId: row.sessionId,
@@ -106,7 +114,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
         throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
       }
       return {
-        accessToken: access(row.userId, row.sessionId, row.tenantId),
+        accessToken: await access(row.userId, row.sessionId, row.tenantId),
         refreshToken: next.token,
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
         sessionId: row.sessionId,

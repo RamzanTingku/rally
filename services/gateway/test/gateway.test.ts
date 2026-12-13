@@ -108,6 +108,30 @@ describe("gateway", () => {
     await app.close();
   });
 
+  it("applies role limits: planners don't change invoices, finance doesn't change quotes (FR-2.10)", async () => {
+    const app = await gateway({
+      gateway: {
+        verifyAccessToken: async (t) => ({ userId: "u_1", tenantId: "t_alpha", role: t, permissions: [] }),
+      },
+    });
+    const call = (role: string, method: "GET" | "POST", url: string) =>
+      app.inject({
+        method,
+        url,
+        headers: { authorization: `Bearer ${role}` },
+        ...(method === "POST" ? { payload: {} } : {}),
+      });
+    expect((await call("planner", "GET", "/v1/invoices")).statusCode).not.toBe(403);
+    expect((await call("planner", "POST", "/v1/invoices")).statusCode).toBe(403);
+    expect((await call("planner", "POST", "/v1/quotes")).statusCode).not.toBe(403);
+    expect((await call("finance", "POST", "/v1/quotes")).statusCode).toBe(403);
+    expect((await call("finance", "POST", "/v1/invoices/abc/payments")).statusCode).not.toBe(403);
+    expect((await call("owner", "POST", "/v1/invoices")).statusCode).not.toBe(403);
+    const refused = await call("finance", "POST", "/v1/quotes");
+    expect(refused.json().detail ?? refused.json().title).toMatch(/finance can't make this change/);
+    await app.close();
+  });
+
   it("checks identity's access JWT when its public key is set, and forwards the session", async () => {
     const access = generateContextKeys();
     const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });
