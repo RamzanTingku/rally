@@ -444,7 +444,7 @@ export const epics = [
         t("Run sheet PDF", "L", ["api"], "FR-6.8", "Sessions, vendors, staff and contacts in time order", { pts: 2 }),
       ]),
       story("Event tasks and documents", "As a planner, I want tasks with due dates and shared documents, so that nothing is forgotten before the day.", [
-        t("Tasks with relative due dates and overdue reminders", "H", ["api", "admin"], "FR-6.4", "Moving the event date moves relative due dates", { pts: 3 }),
+        t("Tasks with relative due dates and overdue reminders", "H", ["api", "admin"], "FR-6.4", "Moving the event date moves relative due dates", { pts: 3, done: true }),
         t("Event documents with client and vendor sharing", "M", ["api", "admin"], "FR-6.5", "Only shared documents visible outside the agency", { pts: 2 }),
       ]),
       story("Guest list and RSVPs", "As a planner, I want the guest list and RSVPs managed with the client, so that headcounts are always right.", [

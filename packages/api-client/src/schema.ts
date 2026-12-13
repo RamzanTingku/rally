@@ -126,6 +126,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/tasks/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open tasks due within a week or overdue, across events that aren't finished (dashboard) */
+        get: operations["events_getEventsTasksDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{id}": {
         parameters: {
             query?: never;
@@ -159,6 +176,42 @@ export interface paths {
          */
         post: operations["events_postEventsIdStatus"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An event's checklist, in order */
+        get: operations["events_getEventsIdTasks"];
+        put?: never;
+        /** Add a task to the checklist */
+        post: operations["events_postEventsIdTasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tick off, rename or re-date a task */
+        put: operations["events_putEventsIdTasksTaskId"];
+        post?: never;
+        /** Delete a task */
+        delete: operations["events_deleteEventsIdTasksTaskId"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1076,6 +1129,35 @@ export interface operations {
             };
         };
     };
+    events_getEventsTasksDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: {
+                            done: boolean;
+                            dueDate: string | null;
+                            eventId: string;
+                            eventName: string;
+                            id: string;
+                            title: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     events_getEventsId: {
         parameters: {
             query?: never;
@@ -1230,6 +1312,132 @@ export interface operations {
                         version: number;
                     };
                 };
+            };
+        };
+    };
+    events_getEventsIdTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: {
+                            done: boolean;
+                            dueDate: string | null;
+                            eventId: string;
+                            eventName: string;
+                            id: string;
+                            title: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dueDate?: string | null;
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: boolean;
+                        dueDate: string | null;
+                        eventId: string;
+                        eventName: string;
+                        id: string;
+                        title: string;
+                    };
+                };
+            };
+        };
+    };
+    events_putEventsIdTasksTaskId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    done?: boolean;
+                    dueDate?: string | null;
+                    title?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: boolean;
+                        dueDate: string | null;
+                        eventId: string;
+                        eventName: string;
+                        id: string;
+                        title: string;
+                    };
+                };
+            };
+        };
+    };
+    events_deleteEventsIdTasksTaskId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

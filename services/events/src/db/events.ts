@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import { eventCreated } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
+import { seedChecklist } from "../tasks.js";
 
 export const EVENT_TYPES = ["wedding", "corporate", "conference", "tour", "other"] as const;
 export const EVENT_STATUSES = ["planning", "confirmed", "live", "completed", "closed", "cancelled"] as const;
@@ -136,6 +137,7 @@ export function eventStore(pool: Q) {
         ],
       );
       if (!rowCount) return undefined;
+      await seedChecklist(pool, tenantId, id, e.type);
       await publish(
         pool,
         eventCreated,

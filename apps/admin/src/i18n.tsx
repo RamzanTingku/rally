@@ -332,6 +332,10 @@ const en = {
   "claims.verify": "Verify: money arrived",
   "claims.reject": "Reject",
   "claims.why": "Why are you rejecting it? The reason is saved with the report.",
+  "task.title": "Checklist",
+  "task.new": "New task",
+  "task.due": "Due date",
+  "task.add": "Add task",
 } as const;
 
 type Key = keyof typeof en;
@@ -666,6 +670,10 @@ const bn: Record<Key, string> = {
   "claims.verify": "যাচাই: টাকা এসেছে",
   "claims.reject": "বাতিল",
   "claims.why": "কেন বাতিল করছেন? কারণটি রিপোর্টের সাথে সংরক্ষিত থাকবে।",
+  "task.title": "চেকলিস্ট",
+  "task.new": "নতুন কাজ",
+  "task.due": "শেষ তারিখ",
+  "task.add": "কাজ যোগ করুন",
 };
 
 export type Lang = "en" | "bn";

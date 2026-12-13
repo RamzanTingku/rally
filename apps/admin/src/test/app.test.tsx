@@ -929,9 +929,28 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+      "/events/e_1/tasks": () => ({
+        status: 200,
+        body: {
+          tasks: [
+            {
+              id: "t_1",
+              eventId: "e_1",
+              eventName: "Wedding reception",
+              title: "Confirm the venue booking",
+              dueDate: "2026-12-16",
+              done: false,
+            },
+          ],
+        },
+      }),
+      "/events/e_1/tasks/t_1": () => ({ status: 200, body: {} }),
     });
     render(<App history={at("/events/e_1")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     expect(await screen.findByRole("heading", { name: "Wedding reception" })).toBeTruthy();
+    // FR-6.4: the checklist ticks off.
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Confirm the venue booking" }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/tasks/t_1")?.body).toEqual({ done: true }));
     expect((await screen.findByTestId("ev.collected")).textContent).toContain("145,762.50");
     expect(screen.getByTestId("ev.margin").textContent).toContain("145,875.00");
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
