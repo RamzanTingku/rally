@@ -27,6 +27,8 @@ export const invoices = pgTable(
     /** Where it came from, when it came from a quote's payment schedule (FR-4.7). */
     quoteId: char("quote_id", { length: 26 }),
     eventId: char("event_id", { length: 26 }),
+    /** deposit, instalment or manual: the deposit's payment confirms the event (BRL-04). */
+    kind: varchar("kind", { length: 12 }).notNull().default("manual"),
     clientName: varchar("client_name", { length: 120 }).notNull(),
     clientEmail: varchar("client_email", { length: 254 }),
     clientPhone: varchar("client_phone", { length: 20 }),

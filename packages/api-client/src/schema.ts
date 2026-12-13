@@ -108,6 +108,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's events, soonest first */
+        get: operations["events_getEvents"];
+        put?: never;
+        /** Add an event by hand */
+        post: operations["events_postEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One event */
+        get: operations["events_getEventsId"];
+        /** Save an event's details */
+        put: operations["events_putEventsId"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the event on: Live, Completed, Closed (only from Completed) or Cancelled
+         * @description Confirmed comes on its own when the deposit is paid (BRL-04), or by hand from Planning.
+         */
+        post: operations["events_postEventsIdStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/forms": {
         parameters: {
             query?: never;
@@ -813,6 +869,273 @@ export interface operations {
                     "application/json": {
                         archived: boolean;
                         id: string;
+                    };
+                };
+            };
+        };
+    };
+    events_getEvents: {
+        parameters: {
+            query?: {
+                status?: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: {
+                            budgetMinor: number;
+                            clientEmail: string | null;
+                            clientName: string;
+                            clientPhone: string | null;
+                            currency: string;
+                            endDate: string | null;
+                            guests: number;
+                            id: string;
+                            leadId: string | null;
+                            name: string;
+                            nextStatuses: ("planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled")[];
+                            notes: string | null;
+                            quoteId: string | null;
+                            revenueMinor: number;
+                            startDate: string | null;
+                            /** @enum {string} */
+                            status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                            /** @enum {string} */
+                            type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                            venue: string | null;
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    events_postEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: string | null;
+                    clientName: string;
+                    clientPhone?: string | null;
+                    /**
+                     * @default BDT
+                     * @enum {string}
+                     */
+                    currency?: "BDT" | "USD";
+                    endDate?: string | null;
+                    /** @default 0 */
+                    guests?: number;
+                    name: string;
+                    notes?: string | null;
+                    startDate?: string | null;
+                    /** @enum {string} */
+                    type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                    venue?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budgetMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        currency: string;
+                        endDate: string | null;
+                        guests: number;
+                        id: string;
+                        leadId: string | null;
+                        name: string;
+                        nextStatuses: ("planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled")[];
+                        notes: string | null;
+                        quoteId: string | null;
+                        revenueMinor: number;
+                        startDate: string | null;
+                        /** @enum {string} */
+                        status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                        /** @enum {string} */
+                        type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        venue: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    events_getEventsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budgetMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        currency: string;
+                        endDate: string | null;
+                        guests: number;
+                        id: string;
+                        leadId: string | null;
+                        name: string;
+                        nextStatuses: ("planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled")[];
+                        notes: string | null;
+                        quoteId: string | null;
+                        revenueMinor: number;
+                        startDate: string | null;
+                        /** @enum {string} */
+                        status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                        /** @enum {string} */
+                        type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        venue: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    events_putEventsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: string | null;
+                    clientName: string;
+                    clientPhone?: string | null;
+                    endDate?: string | null;
+                    /** @default 0 */
+                    guests?: number;
+                    name: string;
+                    notes?: string | null;
+                    startDate?: string | null;
+                    /** @enum {string} */
+                    type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                    venue?: string | null;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budgetMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        currency: string;
+                        endDate: string | null;
+                        guests: number;
+                        id: string;
+                        leadId: string | null;
+                        name: string;
+                        nextStatuses: ("planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled")[];
+                        notes: string | null;
+                        quoteId: string | null;
+                        revenueMinor: number;
+                        startDate: string | null;
+                        /** @enum {string} */
+                        status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                        /** @enum {string} */
+                        type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        venue: string | null;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budgetMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        currency: string;
+                        endDate: string | null;
+                        guests: number;
+                        id: string;
+                        leadId: string | null;
+                        name: string;
+                        nextStatuses: ("planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled")[];
+                        notes: string | null;
+                        quoteId: string | null;
+                        revenueMinor: number;
+                        startDate: string | null;
+                        /** @enum {string} */
+                        status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                        /** @enum {string} */
+                        type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        venue: string | null;
+                        version: number;
                     };
                 };
             };

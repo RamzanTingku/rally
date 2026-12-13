@@ -877,3 +877,61 @@ describe("invoices (FR-10.2)", () => {
     expect((await within(dialog).findByTestId("inv-balance")).textContent).toContain("65,000.00");
   });
 });
+
+describe("events (FR-6.1)", () => {
+  it("shows an event made from a quote, its money and invoices, and moves its status", async () => {
+    let status = "confirmed";
+    const ev = () => ({
+      id: "e_1",
+      quoteId: "q_1",
+      leadId: null,
+      name: "Wedding reception",
+      type: "wedding",
+      startDate: "2027-02-14",
+      venue: null,
+      clientName: "Farhana Akter",
+      clientPhone: null,
+      guests: 250,
+      status,
+      nextStatuses: status === "confirmed" ? ["live", "completed", "cancelled"] : ["completed"],
+      currency: "BDT",
+      revenueMinor: 48_587_500,
+      budgetMinor: 34_000_000,
+    });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/events/e_1": () => ({ status: 200, body: ev() }),
+      "/events/e_1/status": () => {
+        status = "live";
+        return { status: 200, body: ev() };
+      },
+      "/invoices": () => ({
+        status: 200,
+        body: {
+          invoices: [
+            {
+              id: "i_1",
+              number: "INV-2026-0004",
+              title: "Deposit (30%)",
+              dueDate: "2026-12-16",
+              status: "paid",
+              overdue: false,
+              totalMinor: 14_576_250,
+              paidMinor: 14_576_250,
+              currency: "BDT",
+            },
+          ],
+        },
+      }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/events/e_1")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByRole("heading", { name: "Wedding reception" })).toBeTruthy();
+    expect((await screen.findByTestId("ev.collected")).textContent).toContain("145,762.50");
+    expect(screen.getByTestId("ev.margin").textContent).toContain("145,875.00");
+    expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start (Live)" }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/status")?.body).toEqual({ status: "live" }));
+    expect(await screen.findByRole("button", { name: "Mark completed" })).toBeTruthy();
+  });
+});

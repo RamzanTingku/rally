@@ -111,7 +111,76 @@ describe.runIf(() => available)("invoices (FR-10.2, BRL-09, BRL-10)", () => {
     const { rows } = await pool.query("SELECT type FROM outbox WHERE envelope->>'tenantId' = $1 ORDER BY created_at", [
       tenantId,
     ]);
-    expect(rows.map((r) => r.type)).toEqual(["invoice.issued", "payment.succeeded", "payment.succeeded"]);
+    expect(rows.map((r) => r.type)).toEqual([
+      "invoice.issued",
+      "payment.succeeded",
+      "payment.succeeded",
+      "invoice.paid",
+    ]);
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("an accepted quote gets its invoices (FR-4.7, BRL-04)", () => {
+  it("issues a 30% deposit, drafts 50% and 20%, once; paying the deposit publishes invoice.paid", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const quoteId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const handler = service.handlers![0]!;
+    const event = {
+      tenantId,
+      data: {
+        quoteId,
+        number: 4,
+        revision: 2,
+        acceptedName: "Farhana Akter",
+        total: { amountMinor: 1_000_001, currency: "BDT" },
+        title: "Wedding reception",
+        eventDate: "2099-02-14",
+        clientName: "Farhana Akter",
+      },
+    };
+    const c = await pool.connect();
+    try {
+      await handler.handle(event as never, c);
+      await handler.handle(event as never, c); // delivered twice: still three invoices
+    } finally {
+      c.release();
+    }
+    const list = (await app.inject({ method: "GET", url: `/v1/invoices?quoteId=${quoteId}`, headers: as })).json()
+      .invoices;
+    const byDue = [...list].sort((a: { dueDate: string }, b: { dueDate: string }) =>
+      a.dueDate.localeCompare(b.dueDate),
+    );
+    expect(
+      byDue.map((i: { totalMinor: number; status: string; dueDate: string }) => [
+        i.totalMinor,
+        i.status,
+        i.dueDate.slice(0, 4),
+      ]),
+    ).toEqual([
+      [300_000, "sent", String(new Date().getUTCFullYear())],
+      [500_001, "draft", "2099"],
+      [200_000, "draft", "2099"],
+    ]);
+    expect(byDue[1].dueDate).toBe("2099-01-31");
+    expect(byDue[2].dueDate).toBe("2099-02-21");
+    const deposit = byDue[0];
+    expect(deposit.title).toBe("Deposit (30%): Wedding reception");
+    await app.inject({
+      method: "POST",
+      url: `/v1/invoices/${deposit.id}/payments`,
+      headers: as,
+      payload: { amountMinor: 300_000, method: "bkash", paidOn: "2026-12-13" },
+    });
+    const { rows } = await pool.query(
+      "SELECT envelope FROM outbox WHERE type = 'invoice.paid' AND envelope->>'tenantId' = $1",
+      [tenantId],
+    );
+    expect(rows.map((r) => r.envelope.data)).toEqual([
+      { invoiceId: deposit.id, quoteId, deposit: true, total: { amountMinor: 300_000, currency: "BDT" } },
+    ]);
     await app.close();
   });
 });

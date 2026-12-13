@@ -1,3 +1,52 @@
 // Drizzle tables for the rally_events schema (TDD §6). After a change: pnpm --filter @rally/events db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-export {};
+import {
+  bigint,
+  char,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+const minor = (name: string) => bigint(name, { mode: "number" });
+
+/** An agency's events (FR-6.1): made from an accepted quote (FR-4.7) or by hand. */
+export const events = pgTable(
+  "events",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    quoteId: char("quote_id", { length: 26 }),
+    leadId: char("lead_id", { length: 26 }),
+    name: varchar("name", { length: 160 }).notNull(),
+    /** wedding, corporate, conference, tour, other */
+    type: varchar("type", { length: 16 }).notNull(),
+    startDate: date("start_date", { mode: "string" }),
+    endDate: date("end_date", { mode: "string" }),
+    venue: varchar("venue", { length: 200 }),
+    clientName: varchar("client_name", { length: 120 }).notNull(),
+    clientPhone: varchar("client_phone", { length: 20 }),
+    clientEmail: varchar("client_email", { length: 254 }),
+    guests: integer("guests").notNull().default(0),
+    /** planning, confirmed, live, completed, closed, cancelled */
+    status: varchar("status", { length: 12 }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    /** What the client pays (the accepted quote's total) and what it should cost (its internal cost). */
+    revenueMinor: minor("revenue_minor").notNull().default(0),
+    budgetMinor: minor("budget_minor").notNull().default(0),
+    notes: text("notes"),
+    version: integer("version").notNull().default(1),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("events_tenant_quote").on(t.tenantId, t.quoteId),
+    index("events_tenant_start").on(t.tenantId, t.startDate),
+  ],
+);

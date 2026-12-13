@@ -1,4 +1,6 @@
 import { defineService } from "@rally/service-kit";
+import { eventRoutes } from "./event-routes.js";
+import { confirmOnDeposit, createFromQuote } from "./handlers.js";
 
 /**
  * Events, agenda, tasks, documents, approvals, guests, tickets and vendors (FR-6, FR-7).
@@ -9,6 +11,9 @@ export const service = defineService({
   port: 4105,
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
-  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
-  routes: () => {},
+  // Every route sits under /v1 behind the gateway's context token.
+  routes: (v1, { pool }) => {
+    eventRoutes(v1, { pool });
+  },
+  handlers: [createFromQuote, confirmOnDeposit],
 });

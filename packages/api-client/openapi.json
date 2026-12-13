@@ -766,6 +766,1091 @@
         ]
       }
     },
+    "/v1/events": {
+      "get": {
+        "operationId": "events_getEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "planning",
+                "confirmed",
+                "live",
+                "completed",
+                "closed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "events": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "clientEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "clientName": {
+                            "type": "string"
+                          },
+                          "clientPhone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "guests": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "leadId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nextStatuses": {
+                            "items": {
+                              "enum": [
+                                "planning",
+                                "confirmed",
+                                "live",
+                                "completed",
+                                "closed",
+                                "cancelled"
+                              ],
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "notes": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "quoteId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "revenueMinor": {
+                            "type": "number"
+                          },
+                          "startDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "planning",
+                              "confirmed",
+                              "live",
+                              "completed",
+                              "closed",
+                              "cancelled"
+                            ],
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "wedding",
+                              "corporate",
+                              "conference",
+                              "tour",
+                              "other"
+                            ],
+                            "type": "string"
+                          },
+                          "venue": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "quoteId",
+                          "leadId",
+                          "name",
+                          "type",
+                          "startDate",
+                          "endDate",
+                          "venue",
+                          "clientName",
+                          "clientPhone",
+                          "clientEmail",
+                          "guests",
+                          "status",
+                          "nextStatuses",
+                          "currency",
+                          "revenueMinor",
+                          "budgetMinor",
+                          "notes",
+                          "version"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "events"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The agency's events, soonest first",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "operationId": "events_postEvents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "maxLength": 254,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "currency": {
+                    "default": "BDT",
+                    "enum": [
+                      "BDT",
+                      "USD"
+                    ],
+                    "type": "string"
+                  },
+                  "endDate": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "guests": {
+                    "default": 0,
+                    "maximum": 100000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "name": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startDate": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "enum": [
+                      "wedding",
+                      "corporate",
+                      "conference",
+                      "tour",
+                      "other"
+                    ],
+                    "type": "string"
+                  },
+                  "venue": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "clientName"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "budgetMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guests": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "leadId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "nextStatuses": {
+                      "items": {
+                        "enum": [
+                          "planning",
+                          "confirmed",
+                          "live",
+                          "completed",
+                          "closed",
+                          "cancelled"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "revenueMinor": {
+                      "type": "number"
+                    },
+                    "startDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planning",
+                        "confirmed",
+                        "live",
+                        "completed",
+                        "closed",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "wedding",
+                        "corporate",
+                        "conference",
+                        "tour",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "quoteId",
+                    "leadId",
+                    "name",
+                    "type",
+                    "startDate",
+                    "endDate",
+                    "venue",
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "guests",
+                    "status",
+                    "nextStatuses",
+                    "currency",
+                    "revenueMinor",
+                    "budgetMinor",
+                    "notes",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add an event by hand",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/events/{id}": {
+      "get": {
+        "operationId": "events_getEventsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "budgetMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guests": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "leadId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "nextStatuses": {
+                      "items": {
+                        "enum": [
+                          "planning",
+                          "confirmed",
+                          "live",
+                          "completed",
+                          "closed",
+                          "cancelled"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "revenueMinor": {
+                      "type": "number"
+                    },
+                    "startDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planning",
+                        "confirmed",
+                        "live",
+                        "completed",
+                        "closed",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "wedding",
+                        "corporate",
+                        "conference",
+                        "tour",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "quoteId",
+                    "leadId",
+                    "name",
+                    "type",
+                    "startDate",
+                    "endDate",
+                    "venue",
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "guests",
+                    "status",
+                    "nextStatuses",
+                    "currency",
+                    "revenueMinor",
+                    "budgetMinor",
+                    "notes",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "One event",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "operationId": "events_putEventsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "maxLength": 254,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "endDate": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "guests": {
+                    "default": 0,
+                    "maximum": 100000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "name": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startDate": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "enum": [
+                      "wedding",
+                      "corporate",
+                      "conference",
+                      "tour",
+                      "other"
+                    ],
+                    "type": "string"
+                  },
+                  "venue": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "clientName",
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "budgetMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guests": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "leadId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "nextStatuses": {
+                      "items": {
+                        "enum": [
+                          "planning",
+                          "confirmed",
+                          "live",
+                          "completed",
+                          "closed",
+                          "cancelled"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "revenueMinor": {
+                      "type": "number"
+                    },
+                    "startDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planning",
+                        "confirmed",
+                        "live",
+                        "completed",
+                        "closed",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "wedding",
+                        "corporate",
+                        "conference",
+                        "tour",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "quoteId",
+                    "leadId",
+                    "name",
+                    "type",
+                    "startDate",
+                    "endDate",
+                    "venue",
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "guests",
+                    "status",
+                    "nextStatuses",
+                    "currency",
+                    "revenueMinor",
+                    "budgetMinor",
+                    "notes",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save an event's details",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/events/{id}/status": {
+      "post": {
+        "description": "Confirmed comes on its own when the deposit is paid (BRL-04), or by hand from Planning.",
+        "operationId": "events_postEventsIdStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "planning",
+                      "confirmed",
+                      "live",
+                      "completed",
+                      "closed",
+                      "cancelled"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "budgetMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guests": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "leadId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "nextStatuses": {
+                      "items": {
+                        "enum": [
+                          "planning",
+                          "confirmed",
+                          "live",
+                          "completed",
+                          "closed",
+                          "cancelled"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "revenueMinor": {
+                      "type": "number"
+                    },
+                    "startDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planning",
+                        "confirmed",
+                        "live",
+                        "completed",
+                        "closed",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "wedding",
+                        "corporate",
+                        "conference",
+                        "tour",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "quoteId",
+                    "leadId",
+                    "name",
+                    "type",
+                    "startDate",
+                    "endDate",
+                    "venue",
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "guests",
+                    "status",
+                    "nextStatuses",
+                    "currency",
+                    "revenueMinor",
+                    "budgetMinor",
+                    "notes",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Move the event on: Live, Completed, Closed (only from Completed) or Cancelled",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/v1/forms": {
       "get": {
         "operationId": "leads_getForms",
