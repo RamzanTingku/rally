@@ -4,6 +4,7 @@ import type { DbPool } from "@rally/service-kit/db";
 import { paymentSchedule } from "@rally/shared";
 import { invoiceIssued } from "@rally/contracts";
 import { dhakaToday, invoiceStore } from "./db/invoices.js";
+import { planOverdue } from "./overdue.js";
 
 /** The default schedule (BRL-04): 30% on acceptance, 50% two weeks before the event, 20% after it. */
 const SCHEDULE = [
@@ -61,6 +62,7 @@ export const scheduleOnAcceptance = on(quoteAcceptedV2, async (event, db) => {
     );
     if (s.kind === "deposit") {
       await db.query("UPDATE invoices SET status = 'sent', sent_at = now() WHERE id = $1", [id]);
+      await planOverdue(db, tenantId, id, due[i]!);
       await publish(
         db,
         invoiceIssued,

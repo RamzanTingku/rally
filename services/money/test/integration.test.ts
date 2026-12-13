@@ -205,3 +205,48 @@ describe.runIf(() => available)("an accepted quote gets its invoices (FR-4.7, BR
     await app.close();
   });
 });
+
+describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
+  it("emails the client while unpaid, at 1, 3 and 7 days after due; stops once paid", async () => {
+    const { memoryMailer } = await import("../src/mail.js");
+    const { runOverdue, overdueAt } = await import("../src/overdue.js");
+    expect(overdueAt("2027-01-10", 0).toISOString()).toBe("2027-01-11T04:00:00.000Z");
+    expect(overdueAt("2027-01-10", 2).toISOString()).toBe("2027-01-17T04:00:00.000Z");
+    const mailer = memoryMailer();
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const inv = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/invoices",
+        headers: as,
+        payload: {
+          clientName: "Rafiq",
+          clientEmail: "rafiq@example.test",
+          title: "Deposit (30%): Birthday",
+          dueDate: "2020-01-01",
+          lines: [{ description: "Deposit", qtyMilli: 1000, unitPriceMinor: 500_000, vatBp: 0 }],
+        },
+      })
+    ).json();
+    const job = { invoiceId: inv.id, tenantId, step: 0 };
+    expect(await runOverdue({ pool, mailer }, job)).toBe("stopped"); // a draft isn't chased
+    await app.inject({ method: "POST", url: `/v1/invoices/${inv.id}/send`, headers: as });
+    expect(await runOverdue({ pool, mailer }, job)).toBe("reminded");
+    expect(mailer.sent.at(-1)).toMatchObject({
+      to: "rafiq@example.test",
+      subject: `Reminder: invoice ${inv.number} was due on 2020-01-01`,
+    });
+    expect(mailer.sent.at(-1)!.text).toContain("5,000.00");
+    await app.inject({
+      method: "POST",
+      url: `/v1/invoices/${inv.id}/payments`,
+      headers: as,
+      payload: { amountMinor: 500_000, method: "cash", paidOn: "2026-12-13" },
+    });
+    expect(await runOverdue({ pool, mailer }, { ...job, step: 1 })).toBe("stopped");
+    expect(mailer.sent).toHaveLength(1);
+    await app.close();
+  });
+});
