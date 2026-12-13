@@ -600,7 +600,7 @@ export const epics = [
   epic(10, "p10-admin", "Web admin polish and reports", "2027-05-23", "A polished, accessible web admin with a dashboard, reports, audit log and search, in Bangla and English.", [
     feature("Dashboard and reports", "Home dashboard, reports and exports.", [
       story("Agency dashboard", "As an agency owner, I want one screen with pipeline, events, money and reply time, so that I know how the business is doing at a glance.", [
-        t("Dashboard: pipeline, events, overdue invoices, tasks, cash, reply time", "H", ["admin"], "FR-14.1", "Loads in under 1.5 s with 2 years of data", { pts: 3 }),
+        t("Dashboard: pipeline, events, overdue invoices, tasks, cash, reply time", "H", ["admin"], "FR-14.1", "Loads in under 1.5 s with 2 years of data", { pts: 3, done: true }),
         v("Click through the dashboard: this week's enquiries, win rate, replies waiting and the pipeline", "M", ["admin"], "FR-14.1", "Figures match the inbox and pipeline for the demo agency", { pts: 0.5, hours: 0.5 }),
       ]),
       story("Reports and exports", "As an agency owner, I want reports I can export and get by email, so that I can share results with partners.", [

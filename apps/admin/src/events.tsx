@@ -10,7 +10,7 @@ import { useSession } from "./session";
 import { btn, field, input, primaryBtn, StagePill } from "./ui";
 
 type Status = "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
-interface RallyEvent {
+export interface RallyEvent {
   id: string;
   quoteId: string | null;
   leadId: string | null;
