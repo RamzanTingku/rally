@@ -30,6 +30,9 @@ const epic = (n, label, name, due, goal, children) => ({ type: "EPIC", n, label,
 
 export const REPO = "https://github.com/RamzanTingku/rally";
 export const STORY_POINTS = [0.5, 1, 2, 3, 5, 8, 13, 21];
+// Must-haves for the local MVP by 20 Dec 2026 (docs/MVP.md): labelled mvp and due that day.
+export const MVP_DUE = "2026-12-20";
+const MVP = new Set(["Convert lead to client with draft quote, or to guest", "Team invites by email or WhatsApp with roles and 7-day expiry", "Permission policies from the SRS matrix, with a test for every row", "Booking page: progress, what needs me now and the quote, opened from the private link", "Offline payments and verification", "Tasks with relative due dates and overdue reminders", "Vendor directory with encrypted payment details", "Vendor bookings per event", "Expenses with receipt photos", "Event P&L and close lock", "Dashboard: pipeline, events, overdue invoices, tasks, cash, reply time", "Demo agency 'Shaadi & Co. Events' with realistic seed data", "Click through agency sign-up: new agency, trial end date, switch between agencies", "Click through sign-in: sign up, confirm the email, sign in, sign out, reset the password", "Click through enquiry form → inbox: submit the public form on a phone and see it in the inbox"]);
 const LEAF = new Set(["TASK", "VALIDATION"]);
 const RANK = { U: 4, H: 3, M: 2, L: 1 };
 const PRIORITY = { U: "URGENT", H: "HIGH", M: "MEDIUM", L: "LOW" };
@@ -685,6 +688,16 @@ export const epics = [
     ]),
   ]),
   epic(12, "p12-launch", "Demo, deploy and launch", "2027-06-09", "A realistic demo agency, every app deployed, monitoring and alerts live, and Rally ready to show.", [
+    feature("Local MVP by 20 Dec", "The smallest Rally an agency can use from enquiry to a paid, confirmed event, running locally (docs/MVP.md).", [
+      story("MVP scope and documents", "As the owner, I want the MVP scope fixed and documented in easy language, so that we finish the must-haves by Sunday.", [
+        t("MVP scope: must-have features for a local MVP by 20 Dec", "U", ["docs"], "docs/MVP.md", "docs/MVP.md lists what is in and out; MVP tickets carry the mvp label", { pts: 1, done: true }),
+        t("Printable quote and invoice pages (browser Save as PDF)", "H", ["admin", "portal"], "FR-4.3, FR-10.1", "Print shows a clean A4 page with agency name, lines, totals and terms", { pts: 2 }),
+        t("User manual in easy language for every MVP screen", "H", ["docs"], "docs/USER-MANUAL.md", "Each MVP step in docs/MVP.md has a short how-to with screenshots", { pts: 3 }),
+        t("Technical guide: architecture, run locally, database per schema, tests", "H", ["docs"], "docs/OPERATIONS.md, docs/TDD.md", "A new developer can run, test and inspect the database from the guide alone", { pts: 2 }),
+        t("Tutorials: enquiry to paid booking, invoices and payments, team", "H", ["docs"], "docs/USER-MANUAL.md §12", "Written on 20 Dec against the finished MVP", { pts: 2 }),
+        v("Click through the whole MVP locally: enquiry to a paid, confirmed event", "H", ["demo"], "docs/MVP.md", "Every step in docs/MVP.md works on your computer", { pts: 1, hours: 1 }),
+      ]),
+    ]),
     feature("Demo agency", "Seed data, demo mode and nightly reset.", [
       story("Try Rally with a realistic demo", "As a visitor, I want a ready-made demo agency I can sign into with one click, so that I see Rally working without setting anything up.", [
         t("Demo agency 'Shaadi & Co. Events' with realistic seed data", "H", ["api", "demo"], "FR-14.5", "Every module has believable data", { pts: 3 }),
@@ -767,6 +780,7 @@ export function tickets() {
         `Done when: ${node.doneWhen}`,
       ],
     }[node.type];
+    const mvpItem = MVP.has(node.title) || (LEAF.has(node.type) && ep.n === 12 && parent?.title === "MVP scope and documents");
     list.push({
       type: node.type,
       title: node.title,
@@ -777,8 +791,8 @@ export function tickets() {
       points: node.pts ?? null,
       estimateHours: node.hours ?? null,
       priority: PRIORITY[priority],
-      labels: [ep.label, ...(node.type === "EPIC" ? [] : areas)].slice(0, 8),
-      dueDate: ep.due ? `${ep.due}T12:00:00.000Z` : null,
+      labels: [ep.label, ...(mvpItem ? ["mvp"] : []), ...(node.type === "EPIC" ? [] : areas)].slice(0, 8),
+      dueDate: mvpItem ? `${MVP_DUE}T12:00:00.000Z` : ep.due ? `${ep.due}T12:00:00.000Z` : null,
       description: [...description, "", `Docs live in ${REPO.replace("https://", "")}/tree/main/docs`].join("\n"),
     });
     for (const k of kids) walk(k, ep, node);

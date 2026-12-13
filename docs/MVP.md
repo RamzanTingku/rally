@@ -1,0 +1,36 @@
+# Rally MVP: what's in by Sunday 20 December 2026
+
+The MVP is the smallest Rally an event agency can use from first enquiry to a paid, confirmed event. It runs **locally** for now; going live on Render, Vercel and Aiven comes after the MVP.
+
+On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 Dec 2026**.
+
+## In the MVP
+
+| Step | What the agency can do | State |
+|---|---|---|
+| 1. Sign up | Create an agency, sign in, reset a password | Built |
+| 2. Team | Invite planners and finance staff with a role; each role sees only what it should | To do |
+| 3. Enquiries | Share an enquiry form link; enquiries land in the inbox and pipeline | Built |
+| 4. Lead to client | Turn an enquiry into a client with a draft quote in one click | To do |
+| 5. Quotes | Build a quote, send the link, client accepts or asks for changes, versions | Built |
+| 6. Print | Print or save a quote or an invoice as PDF from the browser | To do |
+| 7. Booking | Accepting makes the event and the 30/50/20 invoices; deposit paid confirms it | Built |
+| 8. Client page | The client sees the quote, progress and what to pay on one private link | Partly built |
+| 9. Payments | Client sends a bKash, Nagad or bank transaction ID; the agency verifies it | To do |
+| 10. Invoices | Numbering, VAT, part payments, reminders by email | Built |
+| 11. Event work | Event checklist with due dates | To do |
+| 12. Vendors and costs | Vendor list, which vendors work an event, expenses per event | To do |
+| 13. Profit | Profit and loss per event: invoices minus costs | To do |
+| 14. Clients | Client page with lifetime revenue and history | Built |
+| 15. Dashboard | Pipeline, upcoming events, money owed, tasks due | To do |
+| 16. Demo data | One command fills a demo agency with realistic data | To do |
+| 17. Documents | User manual in easy language, technical guide, tutorials | To do (tutorials on Sunday) |
+
+## Not in the MVP (later)
+
+- Going live: Render, Vercel, Aiven, deploy pipeline
+- WhatsApp and Facebook (Meta) integration and Meta marketing
+- Online card payments (Stripe, SSLCommerz); the MVP records payments made by bKash, Nagad, bank or cash
+- Storefront, tour departures and ticket sales, check-in, live map and shuttles
+- Mobile app (Kotlin Multiplatform)
+- Platform console, subscription billing, data export
