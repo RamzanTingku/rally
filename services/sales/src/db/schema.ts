@@ -1,6 +1,17 @@
 // Drizzle tables for the rally_sales schema (TDD §6). After a change: pnpm --filter @rally/sales db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-import { char, index, integer, pgTable, primaryKey, timestamp, varchar, text, bigint } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  char,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const minor = (name: string) => bigint(name, { mode: "number" });
@@ -51,4 +62,69 @@ export const catalogPackageItems = pgTable(
     position: integer("position").notNull(),
   },
   (t) => [primaryKey({ columns: [t.packageId, t.itemId] })],
+);
+
+/**
+ * A quote (FR-4.3). Lines are copies, not links: a later catalogue price change never alters a quote.
+ * `version` guards against two people saving over each other (TDD §7.1, If-Match).
+ */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    /** Q-0001, Q-0002 … per agency. */
+    number: integer("number").notNull(),
+    /** The enquiry it came from, if any (FR-3.16). */
+    leadId: char("lead_id", { length: 26 }),
+    clientName: varchar("client_name", { length: 120 }).notNull(),
+    clientPhone: varchar("client_phone", { length: 20 }),
+    clientEmail: varchar("client_email", { length: 254 }),
+    title: varchar("title", { length: 160 }).notNull(),
+    eventDate: varchar("event_date", { length: 10 }),
+    guests: integer("guests").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    discountBp: integer("discount_bp").notNull().default(0),
+    vatBp: integer("vat_bp").notNull(),
+    notes: text("notes"),
+    terms: text("terms"),
+    validUntil: varchar("valid_until", { length: 10 }).notNull(),
+    /** draft, sent, accepted, declined, expired */
+    status: varchar("status", { length: 12 }).notNull(),
+    /** Kept in step on every save, for lists and reports. */
+    totalMinor: minor("total_minor").notNull(),
+    marginMinor: minor("margin_minor").notNull(),
+    version: integer("version").notNull().default(1),
+    createdBy: char("created_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("quotes_tenant_number").on(t.tenantId, t.number),
+    index("quotes_tenant_updated").on(t.tenantId, t.updatedAt),
+  ],
+);
+
+export const quoteLines = pgTable(
+  "quote_lines",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    quoteId: char("quote_id", { length: 26 })
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    /** A heading the line sits under, such as "Catering" or "Day 2". */
+    section: varchar("section", { length: 80 }),
+    /** Where it was copied from, for reports; null for a custom line. */
+    catalogItemId: char("catalog_item_id", { length: 26 }),
+    name: varchar("name", { length: 160 }).notNull(),
+    description: text("description"),
+    unit: varchar("unit", { length: 12 }).notNull(),
+    qtyMilli: integer("qty_milli").notNull(),
+    unitPriceMinor: minor("unit_price_minor").notNull(),
+    unitCostMinor: minor("unit_cost_minor").notNull(),
+    discountBp: integer("discount_bp").notNull().default(0),
+  },
+  (t) => [index("quote_lines_quote").on(t.quoteId, t.position)],
 );

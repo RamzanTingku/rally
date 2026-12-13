@@ -284,6 +284,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's quotes, last changed first */
+        get: operations["sales_getQuotes"];
+        put?: never;
+        /**
+         * Start a draft quote
+         * @description Valid for 14 days with 15% VAT unless changed. From an enquiry, pass leadId and the client's details (FR-3.16).
+         */
+        post: operations["sales_postQuotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A quote with its lines, totals, cost and margin */
+        get: operations["sales_getQuotesId"];
+        /**
+         * Save a draft quote: its details and every line
+         * @description Send the version you loaded; if someone saved in between, the answer is 409 and nothing changes.
+         */
+        put: operations["sales_putQuotesId"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reminders/due": {
         parameters: {
             query?: never;
@@ -966,6 +1008,226 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         received: true;
+                    };
+                };
+            };
+        };
+    };
+    sales_getQuotes: {
+        parameters: {
+            query?: {
+                status?: "draft" | "sent" | "accepted" | "declined" | "expired";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        quotes: {
+                            clientName: string;
+                            currency: string;
+                            eventDate: string | null;
+                            guests: number;
+                            id: string;
+                            marginMinor: number;
+                            number: number;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                            title: string;
+                            totalMinor: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            validUntil: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: (string | null) | "";
+                    clientName: string;
+                    clientPhone?: string | null;
+                    currency?: string;
+                    eventDate?: (string | null) | "";
+                    /** @default 0 */
+                    guests?: number;
+                    leadId?: string | null;
+                    lines?: {
+                        catalogItemId?: string | null;
+                        description?: string | null;
+                        /** @default 0 */
+                        discountBp?: number;
+                        name: string;
+                        qtyMilli: number;
+                        section?: string | null;
+                        /** @enum {string} */
+                        unit: "each" | "per_guest" | "per_day" | "per_hour";
+                        unitCostMinor: number;
+                        unitPriceMinor: number;
+                    }[];
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    sales_getQuotesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        currency: string;
+                        discountBp: number;
+                        eventDate: string | null;
+                        guests: number;
+                        id: string;
+                        leadId: string | null;
+                        lines: {
+                            catalogItemId: string | null;
+                            description: string | null;
+                            discountBp: number;
+                            name: string;
+                            qtyMilli: number;
+                            section: string | null;
+                            /** @enum {string} */
+                            unit: "each" | "per_guest" | "per_day" | "per_hour";
+                            unitCostMinor: number;
+                            unitPriceMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                        terms: string | null;
+                        title: string;
+                        totals: {
+                            costMinor: number;
+                            discountMinor: number;
+                            lines: {
+                                costMinor: number;
+                                discountMinor: number;
+                                grossMinor: number;
+                                netMinor: number;
+                                qtyMilli: number;
+                            }[];
+                            marginBp: number;
+                            marginMinor: number;
+                            netMinor: number;
+                            subtotalMinor: number;
+                            totalMinor: number;
+                            vatMinor: number;
+                        };
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date */
+                        validUntil: string;
+                        vatBp: number;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_putQuotesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: (string | null) | "";
+                    clientName: string;
+                    clientPhone?: string | null;
+                    discountBp: number;
+                    eventDate?: (string | null) | "";
+                    guests: number;
+                    lines: {
+                        catalogItemId?: string | null;
+                        description?: string | null;
+                        /** @default 0 */
+                        discountBp?: number;
+                        name: string;
+                        qtyMilli: number;
+                        section?: string | null;
+                        /** @enum {string} */
+                        unit: "each" | "per_guest" | "per_day" | "per_hour";
+                        unitCostMinor: number;
+                        unitPriceMinor: number;
+                    }[];
+                    notes?: string | null;
+                    terms?: string | null;
+                    title: string;
+                    /** Format: date */
+                    validUntil: string;
+                    vatBp: number;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        version: number;
                     };
                 };
             };

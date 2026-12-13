@@ -1701,6 +1701,913 @@
         ]
       }
     },
+    "/v1/quotes": {
+      "get": {
+        "operationId": "sales_getQuotes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "sent",
+                "accepted",
+                "declined",
+                "expired"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "quotes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "clientName": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "eventDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "guests": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "marginMinor": {
+                            "type": "number"
+                          },
+                          "number": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "enum": [
+                              "draft",
+                              "sent",
+                              "accepted",
+                              "declined",
+                              "expired"
+                            ],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "totalMinor": {
+                            "type": "number"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "validUntil": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "clientName",
+                          "title",
+                          "eventDate",
+                          "guests",
+                          "currency",
+                          "status",
+                          "totalMinor",
+                          "marginMinor",
+                          "validUntil",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "quotes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The agency's quotes, last changed first",
+        "tags": [
+          "sales"
+        ]
+      },
+      "post": {
+        "description": "Valid for 14 days with 15% VAT unless changed. From an enquiry, pass leadId and the client's details (FR-3.16).",
+        "operationId": "sales_postQuotes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "format": "email",
+                            "maxLength": 254,
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "currency": {
+                    "maxLength": 3,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "eventDate": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "guests": {
+                    "default": 0,
+                    "maximum": 100000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "leadId": {
+                    "anyOf": [
+                      {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lines": {
+                    "items": {
+                      "properties": {
+                        "catalogItemId": {
+                          "anyOf": [
+                            {
+                              "maxLength": 26,
+                              "minLength": 26,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "discountBp": {
+                          "default": 0,
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "name": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "qtyMilli": {
+                          "maximum": 100000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "section": {
+                          "anyOf": [
+                            {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unit": {
+                          "enum": [
+                            "each",
+                            "per_guest",
+                            "per_day",
+                            "per_hour"
+                          ],
+                          "type": "string"
+                        },
+                        "unitCostMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "unitPriceMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "unit",
+                        "qtyMilli",
+                        "unitPriceMinor",
+                        "unitCostMinor"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 300,
+                    "type": "array"
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "clientName",
+                  "title"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Start a draft quote",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quotes/{id}": {
+      "get": {
+        "operationId": "sales_getQuotesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "discountBp": {
+                      "maximum": 10000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "eventDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guests": {
+                      "maximum": 100000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "leadId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogItemId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "discountBp": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "maxLength": 160,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 100000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "section": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "enum": [
+                              "each",
+                              "per_guest",
+                              "per_day",
+                              "per_hour"
+                            ],
+                            "type": "string"
+                          },
+                          "unitCostMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "catalogItemId",
+                          "name",
+                          "description",
+                          "unit",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "unitCostMinor",
+                          "discountBp"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "accepted",
+                        "declined",
+                        "expired"
+                      ],
+                      "type": "string"
+                    },
+                    "terms": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "title": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "totals": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "costMinor": {
+                          "type": "number"
+                        },
+                        "discountMinor": {
+                          "type": "number"
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "costMinor": {
+                                "type": "number"
+                              },
+                              "discountMinor": {
+                                "type": "number"
+                              },
+                              "grossMinor": {
+                                "type": "number"
+                              },
+                              "netMinor": {
+                                "type": "number"
+                              },
+                              "qtyMilli": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "qtyMilli",
+                              "grossMinor",
+                              "discountMinor",
+                              "netMinor",
+                              "costMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "marginBp": {
+                          "type": "number"
+                        },
+                        "marginMinor": {
+                          "type": "number"
+                        },
+                        "netMinor": {
+                          "type": "number"
+                        },
+                        "subtotalMinor": {
+                          "type": "number"
+                        },
+                        "totalMinor": {
+                          "type": "number"
+                        },
+                        "vatMinor": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lines",
+                        "subtotalMinor",
+                        "discountMinor",
+                        "netMinor",
+                        "vatMinor",
+                        "totalMinor",
+                        "costMinor",
+                        "marginMinor",
+                        "marginBp"
+                      ],
+                      "type": "object"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "validUntil": {
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "type": "string"
+                    },
+                    "vatBp": {
+                      "maximum": 10000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "title",
+                    "eventDate",
+                    "guests",
+                    "discountBp",
+                    "vatBp",
+                    "notes",
+                    "terms",
+                    "validUntil",
+                    "id",
+                    "number",
+                    "leadId",
+                    "currency",
+                    "status",
+                    "version",
+                    "lines",
+                    "totals",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "A quote with its lines, totals, cost and margin",
+        "tags": [
+          "sales"
+        ]
+      },
+      "put": {
+        "description": "Send the version you loaded; if someone saved in between, the answer is 409 and nothing changes.",
+        "operationId": "sales_putQuotesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "format": "email",
+                            "maxLength": 254,
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "discountBp": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "eventDate": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "guests": {
+                    "maximum": 100000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "lines": {
+                    "items": {
+                      "properties": {
+                        "catalogItemId": {
+                          "anyOf": [
+                            {
+                              "maxLength": 26,
+                              "minLength": 26,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "discountBp": {
+                          "default": 0,
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "name": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "qtyMilli": {
+                          "maximum": 100000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "section": {
+                          "anyOf": [
+                            {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unit": {
+                          "enum": [
+                            "each",
+                            "per_guest",
+                            "per_day",
+                            "per_hour"
+                          ],
+                          "type": "string"
+                        },
+                        "unitCostMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "unitPriceMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "unit",
+                        "qtyMilli",
+                        "unitPriceMinor",
+                        "unitCostMinor"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 300,
+                    "type": "array"
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "terms": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "validUntil": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "vatBp": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "clientName",
+                  "title",
+                  "guests",
+                  "discountBp",
+                  "vatBp",
+                  "validUntil",
+                  "version",
+                  "lines"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save a draft quote: its details and every line",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/reminders/due": {
       "get": {
         "operationId": "leads_getRemindersDue",

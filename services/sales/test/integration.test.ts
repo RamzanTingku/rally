@@ -149,3 +149,124 @@ describe.runIf(() => available)("catalogue (FR-4.2)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("quotes (FR-4.3)", () => {
+  it("numbers drafts per agency, prices per head, keeps copied prices, and refuses a stale save", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const item = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/catalog/items",
+        headers: as,
+        payload: { name: "Kacchi dinner", unit: "per_guest", costMinor: 90_000, priceMinor: 125_000 },
+      })
+    ).json().id;
+
+    const dinner = {
+      section: "Catering",
+      catalogItemId: item,
+      name: "Kacchi dinner",
+      unit: "per_guest",
+      qtyMilli: 1000,
+      unitPriceMinor: 125_000,
+      unitCostMinor: 90_000,
+    };
+    const create = (payload: object) => app.inject({ method: "POST", url: "/v1/quotes", headers: as, payload });
+    const first = await create({
+      clientName: "Farhana Akter",
+      title: "Wedding reception",
+      guests: 200,
+      lines: [dinner],
+    });
+    expect(first.statusCode).toBe(201);
+    const second = await create({ clientName: "Tanvir Hasan", title: "Sales conference", eventDate: "" });
+    const otherAgency = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    await app.inject({
+      method: "POST",
+      url: "/v1/quotes",
+      headers: otherAgency,
+      payload: { clientName: "X", title: "Y" },
+    });
+
+    const q = (await app.inject({ method: "GET", url: `/v1/quotes/${first.json().id}`, headers: as })).json();
+    expect(q).toMatchObject({ number: 1, status: "draft", version: 1, vatBp: 1500, currency: "BDT", guests: 200 });
+    expect(q.totals).toMatchObject({
+      netMinor: 25_000_000,
+      vatMinor: 3_750_000,
+      totalMinor: 28_750_000,
+      marginBp: 2800,
+    });
+    expect(Date.parse(q.validUntil) - Date.parse(new Date().toISOString().slice(0, 10))).toBe(14 * 86_400_000);
+    expect(
+      (await app.inject({ method: "GET", url: `/v1/quotes/${second.json().id}`, headers: as })).json().number,
+    ).toBe(2);
+
+    // A later catalogue price change leaves the quote alone.
+    await app.inject({
+      method: "PUT",
+      url: `/v1/catalog/items/${item}`,
+      headers: as,
+      payload: { name: "Kacchi dinner", unit: "per_guest", costMinor: 99_000, priceMinor: 150_000 },
+    });
+    const again = (await app.inject({ method: "GET", url: `/v1/quotes/${q.id}`, headers: as })).json();
+    expect(again.lines[0].unitPriceMinor).toBe(125_000);
+
+    // Save: more guests, a décor line with a line discount, 10% off, VAT stays.
+    const save = (version: number, guests: number) =>
+      app.inject({
+        method: "PUT",
+        url: `/v1/quotes/${q.id}`,
+        headers: as,
+        payload: {
+          clientName: "Farhana Akter",
+          clientPhone: "+8801712345678",
+          clientEmail: "",
+          title: "Wedding reception",
+          eventDate: "2027-02-14",
+          guests,
+          discountBp: 1000,
+          vatBp: 1500,
+          notes: "Menu tasting included",
+          terms: null,
+          validUntil: "2027-01-10",
+          version,
+          lines: [
+            dinner,
+            {
+              section: "Décor",
+              name: "Stage décor",
+              unit: "each",
+              qtyMilli: 1000,
+              unitPriceMinor: 8_000_000,
+              unitCostMinor: 5_500_000,
+              discountBp: 500,
+            },
+          ],
+        },
+      });
+    const saved = await save(1, 250);
+    expect(saved.json()).toEqual({ id: q.id, version: 2 });
+    const stale = await save(1, 300);
+    expect(stale.statusCode).toBe(409);
+    const now = (await app.inject({ method: "GET", url: `/v1/quotes/${q.id}`, headers: as })).json();
+    expect(now).toMatchObject({ guests: 250, version: 2, clientEmail: null, eventDate: "2027-02-14" });
+    // 250 × 1,250 = 312,500; décor 80,000 − 5% = 76,000; 10% off 388,500 = 38,850; net 349,650; VAT 52,447.50
+    expect(now.totals).toMatchObject({ netMinor: 34_965_000, vatMinor: 5_244_750, totalMinor: 40_209_750 });
+    expect(now.lines.map((l: { section: string }) => l.section)).toEqual(["Catering", "Décor"]);
+
+    const list = (await app.inject({ method: "GET", url: "/v1/quotes", headers: as })).json().quotes;
+    expect(list.map((x: { number: number }) => x.number)).toEqual([1, 2]);
+    expect(list[0]).toMatchObject({ totalMinor: 40_209_750, marginMinor: 34_965_000 - (250 * 90_000 + 5_500_000) });
+    expect(
+      (await app.inject({ method: "GET", url: "/v1/quotes?q=conference", headers: as })).json().quotes,
+    ).toHaveLength(1);
+    // Other agencies can neither see nor change it.
+    expect((await app.inject({ method: "GET", url: `/v1/quotes/${q.id}`, headers: otherAgency })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/v1/quotes", headers: otherAgency })).json().quotes).toHaveLength(
+      1,
+    );
+    await app.close();
+  });
+});

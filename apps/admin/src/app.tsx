@@ -20,6 +20,7 @@ import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
 import { CataloguePage } from "./catalogue";
+import { QuoteEditorPage, QuotesPage } from "./quotes";
 import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
@@ -106,9 +107,17 @@ const sections = [...NAV, ACCOUNT].map((item) =>
               ? ClientsPage
               : item.path === "/catalogue"
                 ? CataloguePage
-                : () => <Section item={item} />,
+                : item.path === "/quotes"
+                  ? QuotesPage
+                  : () => <Section item={item} />,
   }),
 );
+
+const quoteEditor = createRoute({
+  getParentRoute: () => signedIn,
+  path: "/quotes/$quoteId",
+  component: QuoteEditorPage,
+});
 
 const routeTree = root.addChildren([
   signIn,
@@ -117,7 +126,7 @@ const routeTree = root.addChildren([
   verifyEmail,
   resetPassword,
   createAgency,
-  signedIn.addChildren(sections),
+  signedIn.addChildren([...sections, quoteEditor]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {
