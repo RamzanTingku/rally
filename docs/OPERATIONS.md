@@ -292,7 +292,11 @@ Then connect with any tool from §5.2–5.4 using the host, port and database fr
 ### 6.2 One-time setup (owner)
 
 1. **Aiven:** create a PostgreSQL 17 service. In its SQL console, run `ops/postgres/init/10-service-schemas.sql` **after replacing every `-dev` password** with a long random one. Save each service's connection string in your password manager.
-2. **Render:** create a Key Value instance (policy `noeviction`), then a Web Service from the GitHub repo with **Auto-Deploy off**, built from a Docker image that runs `services/bundle`. Today `ops/docker/services.Dockerfile` builds the per-service images for `pnpm services:up`; the bundle image for Render comes with the deploy ticket. Add the environment variables from [§7](#7-settings-and-secrets).
+2. **Render:** choose **New → Blueprint** and pick the repo. `render.yaml` makes two things: the Key Value store `rally-redis` (`noeviction`) and the web service `rally-api`. The web service is built from `ops/docker/services.Dockerfile`, runs `services/bundle`, checks `/ready`, and has auto-deploy off. Render then asks for each secret marked `sync: false`:
+   - the ten `DATABASE_URL_*` strings from step 1
+   - four signing keys: make a fresh set in a spare copy of the repo with `cp .env.example .env && pnpm keys:dev`, copy the four values, then delete that `.env`
+   - `WEB_ADMIN_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the Vercel addresses from step 3)
+   - `SMTP_URL` and `MAIL_FROM` (Brevo)
 3. **Vercel:** import the repo twice: project `rally-admin` (root `apps/admin`) and `rally-portal` (root `apps/portal`). Set `VITE_API_URL` and `RALLY_API_URL` to the Render address.
 4. **Cloudflare R2:** create a private bucket and an access key limited to it.
 5. **GitHub:** add the Render deploy hook URL and the Vercel token as repository secrets for the deploy job.
