@@ -162,5 +162,18 @@
   "wake": {
     "title": "Just a moment…",
     "body": "The page is waking up. This can take up to a minute the first time."
+  },
+  "rsvp": {
+    "hello": "Dear {name}, you're invited to",
+    "question": "Can you come?",
+    "yes": "Yes, I'll be there",
+    "maybe": "Maybe",
+    "no": "Sorry, I can't come",
+    "plusOnes": "How many people are coming with you?",
+    "notes": "Food or access needs (optional)",
+    "send": "Send my answer",
+    "thanks": "Thank you! Your answer is saved. You can change it here any time.",
+    "thanksNo": "Thank you for letting us know. You can change your answer here any time.",
+    "error": "Please choose an answer and try again."
   }
 }

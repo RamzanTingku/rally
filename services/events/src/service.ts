@@ -2,6 +2,7 @@ import { defineService } from "@rally/service-kit";
 import { eventRoutes } from "./event-routes.js";
 import { taskRoutes } from "./tasks.js";
 import { vendorRoutes } from "./vendors.js";
+import { guestRoutes } from "./guests.js";
 import { alertOnSpend, confirmOnDeposit, createFromQuote } from "./handlers.js";
 
 /**
@@ -18,6 +19,7 @@ export const service = defineService({
     eventRoutes(v1, { pool });
     taskRoutes(v1, { pool });
     vendorRoutes(v1, { pool });
+    guestRoutes(v1, { pool });
   },
   handlers: [createFromQuote, confirmOnDeposit, alertOnSpend],
 });

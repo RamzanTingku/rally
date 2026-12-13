@@ -449,7 +449,7 @@ export const epics = [
         t("Event documents with client and vendor sharing", "M", ["api", "admin"], "FR-6.5", "Only shared documents visible outside the agency", { pts: 2 }),
       ]),
       story("Guest list and RSVPs", "As a planner, I want the guest list and RSVPs managed with the client, so that headcounts are always right.", [
-        t("Guests and RSVPs: groups, plus-ones, notes", "H", ["api", "admin"], "FR-6.6", "RSVP answers update guests; live counts", { pts: 3 }),
+        t("Guests and RSVPs: groups, plus-ones, notes", "H", ["api", "admin"], "FR-6.6", "RSVP answers update guests; live counts", { pts: 3, done: true }),
         t("Client guest-list import in the portal", "M", ["portal"], "FR-5.7", "500-guest CSV with row-level errors", { pts: 2 }),
       ]),
     ]),

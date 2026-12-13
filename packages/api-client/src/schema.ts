@@ -213,6 +213,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/{id}/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An event's guests by group, with counts by RSVP answer */
+        get: operations["events_getEventsIdGuests"];
+        put?: never;
+        /** Add one guest */
+        post: operations["events_postEventsIdGuests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/guests/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add guests from a pasted list, one per line: name, phone, group */
+        post: operations["events_postEventsIdGuestsImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{id}/status": {
         parameters: {
             query?: never;
@@ -336,6 +371,24 @@ export interface paths {
         head?: never;
         /** Change a form's title and settings: open or closed, dates, capacity, one per phone, language */
         patch: operations["leads_patchFormsId"];
+        trace?: never;
+    };
+    "/v1/guests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a guest, or record their RSVP for them */
+        put: operations["events_putGuestsId"];
+        post?: never;
+        /** Remove a guest */
+        delete: operations["events_deleteGuestsId"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/invoices": {
@@ -783,6 +836,24 @@ export interface paths {
          * @description Opens the next revision as a draft for the planner, with the client's note (FR-4.6). The link shows it once sent.
          */
         post: operations["sales_postPublicQuotesTokenChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/rsvp/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A guest's invitation, from their RSVP link */
+        get: operations["events_getPublicRsvpToken"];
+        put?: never;
+        /** A guest answers their invitation: coming or not, plus-ones, dietary and access notes */
+        post: operations["events_postPublicRsvpToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1628,6 +1699,116 @@ export interface operations {
             };
         };
     };
+    events_getEventsIdGuests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        counts: {
+                            attending: number;
+                            maybe: number;
+                            no: number;
+                            pending: number;
+                            yes: number;
+                        };
+                        guests: {
+                            group: string | null;
+                            id: string;
+                            name: string;
+                            notes: string | null;
+                            phone: string | null;
+                            plusOnes: number;
+                            respondedAt: string | null;
+                            /** @enum {string} */
+                            rsvp: "pending" | "yes" | "no" | "maybe";
+                            token: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdGuests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    group?: string | null;
+                    name: string;
+                    notes?: string | null;
+                    phone?: string | null;
+                    /** @default 0 */
+                    plusOnes?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdGuestsImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    group?: string | null;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                        skipped: number;
+                    };
+                };
+            };
+        };
+    };
     events_postEventsIdStatus: {
         parameters: {
             query?: never;
@@ -1991,6 +2172,58 @@ export interface operations {
                         title: string;
                     };
                 };
+            };
+        };
+    };
+    events_putGuestsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    group?: string | null;
+                    name?: string;
+                    notes?: string | null;
+                    phone?: string | null;
+                    plusOnes?: number;
+                    /** @enum {string} */
+                    rsvp?: "pending" | "yes" | "no" | "maybe";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_deleteGuestsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3174,6 +3407,78 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         ok: true;
+                    };
+                };
+            };
+        };
+    };
+    events_getPublicRsvpToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventName: string;
+                        guestName: string;
+                        notes: string | null;
+                        plusOnes: number;
+                        /** @enum {string} */
+                        rsvp: "pending" | "yes" | "no" | "maybe";
+                        startDate: string | null;
+                        venue: string | null;
+                    };
+                };
+            };
+        };
+    };
+    events_postPublicRsvpToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    notes?: string | null;
+                    /** @default 0 */
+                    plusOnes?: number;
+                    /** @enum {string} */
+                    rsvp: "yes" | "no" | "maybe";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventName: string;
+                        guestName: string;
+                        notes: string | null;
+                        plusOnes: number;
+                        /** @enum {string} */
+                        rsvp: "pending" | "yes" | "no" | "maybe";
+                        startDate: string | null;
+                        venue: string | null;
                     };
                 };
             };

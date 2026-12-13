@@ -1008,6 +1008,26 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/bookings/b_1": () => ({ status: 204, body: null }),
+      "/events/e_1/guests": () => ({
+        status: 200,
+        body: {
+          guests: [
+            {
+              id: "g_1",
+              name: "Shila Akter",
+              phone: "01711000111",
+              group: "Bride's side",
+              plusOnes: 2,
+              rsvp: "pending",
+              notes: "Vegetarian",
+              token: "tok_shila_000000000000000",
+              respondedAt: null,
+            },
+          ],
+          counts: { pending: 1, yes: 3, no: 1, maybe: 0, attending: 7 },
+        },
+      }),
+      "/guests/g_1": () => ({ status: 204, body: null }),
       "/expenses": (body) =>
         body
           ? { status: 201, body: {} }
@@ -1053,6 +1073,17 @@ describe("events (FR-6.1)", () => {
       }),
     );
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
+    // FR-6.6: guests by group with live counts; the planner records an RSVP by hand.
+    expect((await screen.findByTestId("guest-counts")).textContent).toBe("7 comingWaiting: 1Yes: 3Maybe: 0No: 1");
+    expect(screen.getByText("Bride's side")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("RSVP: Shila Akter"), { target: { value: "yes" } });
+    await waitFor(() => expect(calls.find((c) => c.path === "/guests/g_1")?.body).toEqual({ rsvp: "yes" }));
+    expect(
+      screen
+        .getByRole("link", { name: "Send on WhatsApp" })
+        .getAttribute("href")
+        ?.startsWith("https://wa.me/8801711000111?text="),
+    ).toBe(true);
     // FR-7.6: rate a confirmed vendor; the first score fills both until the other is picked.
     fireEvent.change(await screen.findByLabelText("Work: Dhaka Kitchen"), { target: { value: "4" } });
     await waitFor(() => expect(calls.find((c) => c.path === "/bookings/b_1")?.body).toEqual({ quality: 4, onTime: 4 }));

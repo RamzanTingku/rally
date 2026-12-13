@@ -52,6 +52,31 @@ export const events = pgTable(
   ],
 );
 
+/** Guests and RSVPs (FR-6.6): each guest has their own RSVP link (portal /r/{token}). */
+export const guests = pgTable(
+  "guests",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    phone: varchar("phone", { length: 20 }),
+    /** e.g. Bride's side, Office */
+    guestGroup: varchar("guest_group", { length: 60 }),
+    plusOnes: integer("plus_ones").notNull().default(0),
+    /** pending, yes, no or maybe */
+    rsvp: varchar("rsvp", { length: 8 }).notNull().default("pending"),
+    /** Dietary and access notes */
+    notes: varchar("notes", { length: 500 }),
+    token: varchar("token", { length: 64 }).notNull(),
+    respondedAt: at("responded_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("guests_token").on(t.token), index("guests_event").on(t.tenantId, t.eventId)],
+);
+
 /** Budget warnings (FR-11.3): one row per event and threshold, written the first time spending reaches it. */
 export const budgetAlerts = pgTable(
   "budget_alerts",
