@@ -7,8 +7,12 @@ export interface ClientQuote {
   guests: number;
   currency: string;
   validUntil: string;
-  status: "draft" | "sent" | "accepted" | "declined" | "expired";
+  status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
   expired: boolean;
+  revision: number;
+  canRespond: boolean;
+  acceptedName: string | null;
+  acceptedAt: string | null;
   notes: string | null;
   terms: string | null;
   lines: {
@@ -19,6 +23,7 @@ export interface ClientQuote {
     qtyMilli: number;
     unitPriceMinor: number;
     amountMinor: number;
+    change: "new" | "changed" | null;
   }[];
   subtotalMinor: number;
   discountMinor: number;
@@ -35,4 +40,30 @@ export async function loadQuote(token: string): Promise<ClientQuote | null> {
   if (res.status === 404 || res.status === 400) return null;
   if (!res.ok) throw new Error(`Quote lookup failed with ${res.status}`);
   return (await res.json()) as ClientQuote;
+}
+
+export type RespondResult = "ok" | "expired" | "locked" | "invalid" | "failed";
+
+/** Accepts the quote, or asks for changes, from the portal's server (FR-4.6). */
+export async function respondToQuote(
+  token: string,
+  body: { accept: { name: string } } | { changes: { comment: string } },
+  clientIp?: string,
+): Promise<RespondResult> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base || !/^[\w-]{20,64}$/.test(token)) return "failed";
+  const [path, payload] =
+    "accept" in body ? ["accept", { name: body.accept.name, agree: true }] : ["changes", body.changes];
+  const res = await fetch(`${base}/v1/public/quotes/${token}/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(clientIp ? { "x-forwarded-for": clientIp } : {}) },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) return "ok";
+  if (res.status === 400) return "invalid";
+  if (res.status === 409) {
+    const p = (await res.json().catch(() => ({}))) as { detail?: string };
+    return /date/.test(p.detail ?? "") ? "expired" : "locked";
+  }
+  return "failed";
 }

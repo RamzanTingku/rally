@@ -115,6 +115,41 @@ export const quoteAccepted = defineEvent({
   data: z.object({ quoteId: id, version: z.number().int(), clientId: id, total: money }),
 });
 
+/**
+ * v2: what sales knows when the client accepts from the quote link (FR-4.6). v1 asked for a client ID,
+ * which comes with the Clients module; nothing published v1.
+ */
+export const quoteAcceptedV2 = defineEvent({
+  type: "quote.accepted",
+  version: 2,
+  source: "sales",
+  description: "A client accepted a quote from its link; leads marks the enquiry won, events and money set up next.",
+  data: z.object({
+    quoteId: id,
+    number: z.number().int(),
+    revision: z.number().int().min(1),
+    acceptedName: z.string(),
+    total: money,
+    leadId: id.optional(),
+  }),
+});
+
+export const quoteChangesRequested = defineEvent({
+  type: "quote.changes-requested",
+  version: 1,
+  source: "sales",
+  description: "The client asked for changes; sales opened the next version as a draft for the planner (FR-4.6).",
+  data: z.object({
+    /** The new draft. */
+    quoteId: id,
+    previousId: id,
+    number: z.number().int(),
+    revision: z.number().int().min(2),
+    comment: z.string(),
+    leadId: id.optional(),
+  }),
+});
+
 export const bookingCreated = defineEvent({
   type: "booking.created",
   version: 1,
@@ -250,6 +285,8 @@ export const EVENTS = [
   quoteDrafted,
   quoteSent,
   quoteAccepted,
+  quoteAcceptedV2,
+  quoteChangesRequested,
   bookingCreated,
   bookingLinkReset,
   eventCreated,

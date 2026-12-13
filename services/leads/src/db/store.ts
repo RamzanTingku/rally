@@ -63,14 +63,16 @@ export async function linkQuote(
 }
 
 /**
- * A quote went out (FR-4.5): the timeline says so, and an enquiry still at New, Contacted or Qualified
- * moves to Quoted. Won, lost and already-quoted enquiries keep their stage.
+ * A quote event reaches the enquiry's timeline (FR-4.5, FR-4.6), and moves the enquiry to `to` when it is
+ * at one of the `from` stages. Sent: New, Contacted or Qualified → Quoted. Accepted: anything open → Won.
  */
-export async function markQuoteSent(
+export async function recordQuoteEvent(
   db: Queryable | DbClient,
   tenantId: string,
   leadId: string,
-  quote: { quoteId: string; number: number; via: string },
+  kind: "quote-sent" | "quote-accepted" | "changes-requested",
+  data: Record<string, unknown>,
+  move?: { from: readonly string[]; to: string },
 ): Promise<void> {
   const { rows } = await db.query<{ stage: string }>(
     "SELECT stage FROM leads WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
@@ -78,17 +80,18 @@ export async function markQuoteSent(
   );
   const from = rows[0]?.stage;
   if (from === undefined) return;
-  await db.query("INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, 'quote-sent', $4)", [
+  await db.query("INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, $4, $5)", [
     ulid(),
     tenantId,
     leadId,
-    JSON.stringify(quote),
+    kind,
+    JSON.stringify(data),
   ]);
-  if (["new", "contacted", "qualified"].includes(from)) {
-    await db.query("UPDATE leads SET stage = 'quoted' WHERE tenant_id = $1 AND id = $2", [tenantId, leadId]);
+  if (move && move.from.includes(from)) {
+    await db.query("UPDATE leads SET stage = $3 WHERE tenant_id = $1 AND id = $2", [tenantId, leadId, move.to]);
     await db.query(
       "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, 'stage-changed', $4)",
-      [ulid(), tenantId, leadId, JSON.stringify({ from, to: "quoted" })],
+      [ulid(), tenantId, leadId, JSON.stringify({ from, to: move.to })],
     );
   }
 }

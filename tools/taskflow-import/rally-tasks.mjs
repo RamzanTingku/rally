@@ -380,7 +380,7 @@ export const epics = [
     feature("Client booking page", "One page per booking from a shared link: progress, quote, payments, approvals, plan and WhatsApp.", [
       story("One booking page, no sign-in", "As a client, I want everything about my booking on one page I open from a link, so that booking never feels hard.", [
         t("Booking page: progress, what needs me now and the quote, opened from the private link", "H", ["portal"], "FR-5.1, FR-2.8", "Shows only this booking; no sign-in or code; LCP ≤ 2.5 s on slow 4G", { pts: 3, formerly: "Portal: magic-link session and client home" }),
-        t("Booking page quote: accept or ask for changes, see every line", "H", ["portal", "api"], "FR-4.6, FR-5.2", "Accepted quote is locked; a change request creates a new version", { pts: 3, formerly: "Portal quote view: accept, request changes, compare versions" }),
+        t("Booking page quote: accept or ask for changes, see every line", "H", ["portal", "api"], "FR-4.6, FR-5.2", "Accepted quote is locked; a change request creates a new version", { pts: 3, formerly: "Portal quote view: accept, request changes, compare versions", done: true }),
         t("sales.booking_view read model fed by events from money, events and comms", "H", ["api"], "TDD §6.4b, ADR-018", "Booking page loads from one query; it updates within 5 s of a payment", { pts: 3 }),
       ]),
       story("Approve, pay and talk from the page", "As a client, I want to approve changes, pay and reach my planner from the same page, so that nothing gets lost in chats.", [

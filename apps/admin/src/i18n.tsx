@@ -220,6 +220,7 @@ const en = {
   "quote.sendAgain": "Send again",
   "quote.sentOn": "Sent",
   "quote.opened": "Opened {n} times",
+  "quote.openedOnce": "Opened once",
   "quote.notOpened": "Not opened yet",
   "quote.copyLink": "Copy link",
   "quote.via.email": "By email",
@@ -234,6 +235,13 @@ const en = {
   "quote.clientEmail": "Client email",
   "quote.clientPhone": "Client phone",
   "lead.quoteSent": "Quote sent:",
+  "quote.st.revised": "Changes asked",
+  "quote.clientAsked": "The client asked for changes:",
+  "quote.seePrevious": "See the version they saw",
+  "quote.revisedNote": "The client asked for changes, so this version is closed. Work on",
+  "quote.acceptedBy": "Accepted by {name}",
+  "lead.quoteAccepted": "Quote accepted:",
+  "lead.changesRequested": "Client asked for changes:",
 } as const;
 
 type Key = keyof typeof en;
@@ -457,6 +465,7 @@ const bn: Record<Key, string> = {
   "quote.sendAgain": "আবার পাঠান",
   "quote.sentOn": "পাঠানো হয়েছে",
   "quote.opened": "{n} বার খোলা হয়েছে",
+  "quote.openedOnce": "একবার খোলা হয়েছে",
   "quote.notOpened": "এখনো খোলা হয়নি",
   "quote.copyLink": "লিংক কপি করুন",
   "quote.via.email": "ইমেইলে",
@@ -471,6 +480,13 @@ const bn: Record<Key, string> = {
   "quote.clientEmail": "ক্লায়েন্টের ইমেইল",
   "quote.clientPhone": "ক্লায়েন্টের ফোন",
   "lead.quoteSent": "কোটেশন পাঠানো হয়েছে:",
+  "quote.st.revised": "পরিবর্তন চাওয়া হয়েছে",
+  "quote.clientAsked": "ক্লায়েন্ট পরিবর্তন চেয়েছেন:",
+  "quote.seePrevious": "তাঁরা যে সংস্করণ দেখেছেন",
+  "quote.revisedNote": "ক্লায়েন্ট পরিবর্তন চেয়েছেন, তাই এই সংস্করণ বন্ধ। কাজ করুন",
+  "quote.acceptedBy": "{name} গ্রহণ করেছেন",
+  "lead.quoteAccepted": "কোটেশন গৃহীত:",
+  "lead.changesRequested": "ক্লায়েন্ট পরিবর্তন চেয়েছেন:",
 };
 
 export type Lang = "en" | "bn";

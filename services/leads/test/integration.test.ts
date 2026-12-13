@@ -289,6 +289,52 @@ describe.runIf(() => available)("a quote made from an enquiry (FR-3.16)", () => 
     expect(
       timeline.filter((e: { kind: string }) => e.kind === "quote-drafted").map((e: { data: unknown }) => e.data),
     ).toEqual([{ quoteId, number: 3 }]);
+
+    // Sent twice: Quoted once, two entries. Then changes asked for, then accepted: Won.
+    const on = (type: string) =>
+      service.handlers!.find((h) => (h as unknown as { event: { type: string } }).event.type === type)!;
+    const c2 = await pool.connect();
+    try {
+      for (const via of ["email", "whatsapp"]) {
+        await on("quote.sent").handle({ tenantId, data: { quoteId, number: 3, via, leadId: lead.id } } as never, c2);
+      }
+      const quoted = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: asOwner })).json();
+      expect(quoted.stage).toBe("quoted");
+      expect(quoted.timeline.filter((e: { kind: string }) => e.kind === "stage-changed")).toHaveLength(1);
+      expect(quoted.timeline.filter((e: { kind: string }) => e.kind === "quote-sent")).toHaveLength(2);
+      await on("quote.changes-requested").handle(
+        {
+          tenantId,
+          data: { quoteId, previousId: quoteId, number: 3, revision: 2, comment: "Fewer chairs", leadId: lead.id },
+        } as never,
+        c2,
+      );
+      await on("quote.accepted").handle(
+        {
+          tenantId,
+          data: {
+            quoteId,
+            number: 3,
+            revision: 2,
+            acceptedName: "Nusrat Jahan",
+            total: { amountMinor: 1, currency: "BDT" },
+            leadId: lead.id,
+          },
+        } as never,
+        c2,
+      );
+    } finally {
+      c2.release();
+    }
+    const won = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: asOwner })).json();
+    expect(won.stage).toBe("won");
+    expect(won.timeline.find((e: { kind: string }) => e.kind === "changes-requested").data).toMatchObject({
+      comment: "Fewer chairs",
+      revision: 2,
+    });
+    expect(won.timeline.find((e: { kind: string }) => e.kind === "quote-accepted").data).toMatchObject({
+      name: "Nusrat Jahan",
+    });
     await app.close();
   });
 });

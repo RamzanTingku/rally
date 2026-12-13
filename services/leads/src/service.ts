@@ -1,6 +1,6 @@
-import { quoteDrafted, quoteSent, tenantCreated } from "@rally/contracts";
+import { quoteAcceptedV2, quoteChangesRequested, quoteDrafted, quoteSent, tenantCreated } from "@rally/contracts";
 import { defineService, on } from "@rally/service-kit";
-import { createDefaultForm, linkQuote, markQuoteSent } from "./db/store.js";
+import { createDefaultForm, linkQuote, recordQuoteEvent } from "./db/store.js";
 import { leadRoutes } from "./routes.js";
 
 /**
@@ -24,7 +24,41 @@ export const service = defineService({
     on(quoteSent, async (event, db) => {
       if (event.data.leadId && event.tenantId) {
         const { quoteId, number, via } = event.data;
-        await markQuoteSent(db, event.tenantId, event.data.leadId, { quoteId, number, via });
+        await recordQuoteEvent(
+          db,
+          event.tenantId,
+          event.data.leadId,
+          "quote-sent",
+          { quoteId, number, via },
+          {
+            from: ["new", "contacted", "qualified"],
+            to: "quoted",
+          },
+        );
+      }
+    }),
+    on(quoteAcceptedV2, async (event, db) => {
+      if (event.data.leadId && event.tenantId) {
+        const { quoteId, number, revision, acceptedName } = event.data;
+        await recordQuoteEvent(
+          db,
+          event.tenantId,
+          event.data.leadId,
+          "quote-accepted",
+          { quoteId, number, revision, name: acceptedName },
+          { from: ["new", "contacted", "qualified", "quoted"], to: "won" },
+        );
+      }
+    }),
+    on(quoteChangesRequested, async (event, db) => {
+      if (event.data.leadId && event.tenantId) {
+        const { quoteId, number, revision, comment } = event.data;
+        await recordQuoteEvent(db, event.tenantId, event.data.leadId, "changes-requested", {
+          quoteId,
+          number,
+          revision,
+          comment,
+        });
       }
     }),
   ],
