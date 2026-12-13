@@ -121,6 +121,13 @@ const en = {
   "dash.waiting": "Waiting {n} h",
   "dash.openInbox": "Open the inbox",
   "dash.pipeline": "Pipeline",
+  "clients.lead": "Everyone who has enquired, latest first.",
+  "clients.empty": "No clients yet. They appear here after their first enquiry.",
+  "clients.enquiries": "Enquiries",
+  "clients.won": "Won",
+  "clients.revenue": "Revenue",
+  "clients.revenueSoon": "Shown once quotes and invoices are in Rally",
+  "clients.last": "Last enquiry",
 } as const;
 
 type Key = keyof typeof en;
@@ -245,6 +252,13 @@ const bn: Record<Key, string> = {
   "dash.waiting": "{n} ঘণ্টা ধরে অপেক্ষায়",
   "dash.openInbox": "ইনবক্স খুলুন",
   "dash.pipeline": "পাইপলাইন",
+  "clients.lead": "যারা জিজ্ঞাসা করেছেন, সর্বশেষ আগে।",
+  "clients.empty": "এখনও কোনো ক্লায়েন্ট নেই। প্রথম জিজ্ঞাসার পর তারা এখানে আসবে।",
+  "clients.enquiries": "জিজ্ঞাসা",
+  "clients.won": "পাওয়া গেছে",
+  "clients.revenue": "আয়",
+  "clients.revenueSoon": "কোটেশন ও ইনভয়েস এলে দেখানো হবে",
+  "clients.last": "সর্বশেষ জিজ্ঞাসা",
 };
 
 export type Lang = "en" | "bn";
