@@ -1127,3 +1127,42 @@ describe("payments to check (FR-10.4)", () => {
     await waitFor(() => expect(calls.some((c) => c.path === "/invoices/claims/c_1/verify")).toBe(true));
   });
 });
+
+describe("vendors (FR-7.1)", () => {
+  it("lists vendors and adds one", async () => {
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/vendors": (body) =>
+        body
+          ? { status: 201, body: { id: "v_2", bookings: 0, ...(body as object) } }
+          : {
+              status: 200,
+              body: {
+                vendors: [
+                  {
+                    id: "v_1",
+                    name: "Dhaka Kitchen",
+                    category: "catering",
+                    phone: "01711000000",
+                    email: null,
+                    notes: null,
+                    bookings: 3,
+                  },
+                ],
+              },
+            },
+    });
+    render(<App history={at("/vendors")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Dhaka Kitchen")).toBeTruthy();
+    expect(screen.getByText("3 bookings")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Bloom Decor" } });
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "decor" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add vendor" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/vendors" && c.body)?.body).toMatchObject({
+        name: "Bloom Decor",
+        category: "decor",
+      }),
+    );
+  });
+});

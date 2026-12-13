@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { formatMoney } from "@rally/shared";
 import { api } from "./api";
+import { EventVendors } from "./vendors";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
@@ -241,6 +242,7 @@ export function EventPage() {
         {save.error && <p style={{ color: "#b3261e", margin: "8px 0 0" }}>{save.error.message}</p>}
       </section>
       <Checklist eventId={eventId} />
+      <EventVendors eventId={eventId} currency={e.currency} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("ev.waitingDeposit")}
