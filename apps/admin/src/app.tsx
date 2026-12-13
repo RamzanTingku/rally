@@ -20,6 +20,7 @@ import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
 import { TeamPage } from "./team";
+import { RequestStatus, ScreenError } from "./states";
 import { AccountPage } from "./account";
 import { FormsPage } from "./forms";
 import { VendorsPage } from "./vendors";
@@ -47,6 +48,7 @@ interface RouterContext {
 const root = createRootRouteWithContext<RouterContext>()({
   component: () => <Outlet />,
   notFoundComponent: NotFound,
+  errorComponent: ScreenError,
 });
 
 /** Pages for visitors who aren't signed in; a signed-in user goes to the dashboard instead. */
@@ -316,6 +318,7 @@ export function App(props: { history?: RouterHistory; session?: Session | null; 
       <I18nProvider {...(props.lang ? { initial: props.lang } : {})}>
         <SessionProvider {...(props.session !== undefined ? { initial: props.session } : {})}>
           <RouterInvalidator router={router} />
+          <RequestStatus />
         </SessionProvider>
       </I18nProvider>
     </QueryClientProvider>

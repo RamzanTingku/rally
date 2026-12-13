@@ -617,7 +617,7 @@ export const epics = [
         t("Global search (Ctrl/⌘-K)", "M", ["admin", "api"], "FR-14.6", "Results within 300 ms for 50,000 records", { pts: 3 }),
       ]),
       story("Polished screens", "As an agency user, I want every screen to handle loading, errors and empty data gracefully, so that the app always feels reliable.", [
-        t("Loading, error and empty states on every screen", "M", ["admin", "portal"], "NFR-09", "No blank screens on slow or failed requests", { pts: 3 }),
+        t("Loading, error and empty states on every screen", "M", ["admin", "portal"], "NFR-09", "No blank screens on slow or failed requests", { pts: 3, done: true }),
         t("Visual polish of the 'field operations' design", "M", ["design"], "SRS §6.1", "Screens reviewed against the style guide", { pts: 3 }),
       ]),
     ]),
