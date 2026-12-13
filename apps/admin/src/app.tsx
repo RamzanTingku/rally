@@ -13,7 +13,8 @@ import {
 import { useEffect } from "react";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
-import { DEMO_SESSION, SessionProvider, useSession, type Session } from "./session";
+import { SessionProvider, useSession, type Session } from "./session";
+import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage, VerifyEmailPage } from "./auth-pages";
 
 interface RouterContext {
   signedIn: boolean;
@@ -24,13 +25,34 @@ const root = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFound,
 });
 
+/** Pages for visitors who aren't signed in; a signed-in user goes to the dashboard instead. */
+const guestOnly = ({ context }: { context: RouterContext }) => {
+  if (context.signedIn) throw redirect({ to: "/" });
+};
 const signIn = createRoute({
   getParentRoute: () => root,
   path: "/sign-in",
-  beforeLoad: ({ context }) => {
-    if (context.signedIn) throw redirect({ to: "/" });
-  },
-  component: SignIn,
+  beforeLoad: guestOnly,
+  component: SignInPage,
+});
+const signUp = createRoute({
+  getParentRoute: () => root,
+  path: "/sign-up",
+  beforeLoad: guestOnly,
+  component: SignUpPage,
+});
+const forgot = createRoute({
+  getParentRoute: () => root,
+  path: "/forgot-password",
+  beforeLoad: guestOnly,
+  component: ForgotPasswordPage,
+});
+// Links from emails work whether or not someone is signed in on this browser.
+const verifyEmail = createRoute({ getParentRoute: () => root, path: "/verify-email", component: VerifyEmailPage });
+const resetPassword = createRoute({
+  getParentRoute: () => root,
+  path: "/reset-password",
+  component: ResetPasswordPage,
 });
 
 /** Everything else needs a session; without one the visitor goes to /sign-in. */
@@ -47,7 +69,14 @@ const sections = [...NAV, ACCOUNT].map((item) =>
   createRoute({ getParentRoute: () => signedIn, path: item.path, component: () => <Section item={item} /> }),
 );
 
-const routeTree = root.addChildren([signIn, signedIn.addChildren(sections)]);
+const routeTree = root.addChildren([
+  signIn,
+  signUp,
+  forgot,
+  verifyEmail,
+  resetPassword,
+  signedIn.addChildren(sections),
+]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, context: { signedIn: false }, ...(history ? { history } : {}) });
@@ -57,23 +86,6 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
   }
-}
-
-function SignIn() {
-  const { t } = useI18n();
-  const { signIn } = useSession();
-  return (
-    <main style={{ maxWidth: 420, margin: "10vh auto", padding: "var(--space-6)" }}>
-      <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("signIn.title")}</h1>
-      <p style={{ color: "var(--color-muted)" }}>{t("signIn.notYet")}</p>
-      {import.meta.env.DEV && (
-        <button type="button" style={button} onClick={() => signIn(DEMO_SESSION)}>
-          {t("signIn.demo")}
-        </button>
-      )}
-      <LanguageSwitch />
-    </main>
-  );
 }
 
 function Shell() {
@@ -86,7 +98,7 @@ function Shell() {
           {t("app.name")}
         </div>
         <div style={{ padding: "0 var(--space-4) var(--space-4)", color: "#b9bcc2", fontSize: 13 }}>
-          {session?.agency}
+          {session?.agency || session?.email}
         </div>
         {NAV.map((n) => (
           <Link
@@ -168,7 +180,7 @@ export function App(props: { history?: RouterHistory; session?: Session | null; 
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider {...(props.lang ? { initial: props.lang } : {})}>
-        <SessionProvider initial={props.session ?? null}>
+        <SessionProvider {...(props.session !== undefined ? { initial: props.session } : {})}>
           <RouterInvalidator router={router} />
         </SessionProvider>
       </I18nProvider>
@@ -177,27 +189,17 @@ export function App(props: { history?: RouterHistory; session?: Session | null; 
 }
 
 function RouterInvalidator({ router }: { router: ReturnType<typeof createAppRouter> }) {
-  const { session } = useSession();
+  const { session, restoring } = useSession();
+  // Don't run the route guards before the cookie check has said whether someone is signed in.
   useEffect(() => {
-    void router.invalidate();
-  }, [session, router]);
+    if (!restoring) void router.invalidate();
+  }, [session, restoring, router]);
+  if (restoring) return null;
   return <RouterProvider router={router} context={{ signedIn: session !== null }} />;
 }
 
 export { createMemoryHistory };
 
-const button = {
-  minHeight: "var(--touch-min)",
-  padding: "0 var(--space-5)",
-  background: "var(--color-blue)",
-  color: "var(--color-surface)",
-  border: 0,
-  borderRadius: "var(--radius-control)",
-  font: "inherit",
-  fontWeight: 600,
-  cursor: "pointer",
-  marginRight: "var(--space-3)",
-} as const;
 const link = { color: "var(--color-blue)", font: "inherit", cursor: "pointer", padding: "var(--space-3)" } as const;
 const sidebar = {
   background: "var(--color-nav)",

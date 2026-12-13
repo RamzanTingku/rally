@@ -10,6 +10,14 @@ export function sessionStore(pool: DbPool) {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
     },
 
+    async findUserById(id: string) {
+      const [row] = await db
+        .select({ id: users.id, email: users.email, name: users.name })
+        .from(users)
+        .where(eq(users.id, id));
+      return row;
+    },
+
     async findUserByEmail(email: string) {
       const [row] = await db
         .select({
