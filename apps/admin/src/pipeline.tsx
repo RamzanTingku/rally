@@ -4,17 +4,11 @@ import { api, ApiError } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, type Lead } from "./inbox";
 import { useSession } from "./session";
+import { Avatar, STAGE_COLOR, StagePill } from "./ui";
 
 const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
 type Stage = (typeof STAGES)[number];
-const COLOR: Record<Stage, string> = {
-  new: "#1f4fd1",
-  contacted: "#6b4fd1",
-  qualified: "#0f7b8a",
-  quoted: "#b26b00",
-  won: "#1e8e3e",
-  lost: "#8a1c12",
-};
+const COLOR = STAGE_COLOR as Record<Stage, string>;
 
 interface TimelineEntry {
   id: string;
@@ -38,6 +32,7 @@ export function PipelinePage() {
   });
   const [losing, setLosing] = useState<Lead | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [over, setOver] = useState<Stage | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const move = useMutation({
@@ -85,9 +80,13 @@ export function PipelinePage() {
   };
 
   return (
-    <main style={{ padding: "var(--space-6)" }}>
-      <h1 style={{ fontFamily: "var(--font-heading)", margin: 0 }}>{t("nav.pipeline")}</h1>
-      <p style={{ color: "var(--color-muted)", marginTop: 6 }}>{t("pipeline.lead")}</p>
+    <main className="r-page" style={{ maxWidth: "none" }}>
+      <header>
+        <div>
+          <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.pipeline")}</h1>
+          <p className="r-sub">{t("pipeline.lead")}</p>
+        </div>
+      </header>
       {error && (
         <p role="alert" style={{ color: "#8a1c12" }}>
           {error}
@@ -96,7 +95,7 @@ export function PipelinePage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: `repeat(${STAGES.length}, minmax(190px, 1fr))`,
+          gridTemplateColumns: `repeat(${STAGES.length}, minmax(168px, 1fr))`,
           gap: 12,
           overflowX: "auto",
         }}
@@ -107,13 +106,44 @@ export function PipelinePage() {
             <section
               key={stage}
               aria-label={t(`stage.${stage}` as MessageKey)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={onDrop(stage)}
-              style={{ background: "#ebe8e1", borderRadius: 10, padding: 10, minHeight: 300 }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver(stage);
+              }}
+              onDragLeave={() => setOver((o) => (o === stage ? null : o))}
+              onDrop={(e) => {
+                setOver(null);
+                onDrop(stage)(e);
+              }}
+              className={`r-col${over === stage ? " r-over" : ""}`}
+              style={{ padding: 10, minHeight: 420, borderTop: `3px solid ${COLOR[stage]}` }}
             >
-              <h2 style={{ fontSize: 14, margin: "2px 4px 10px", display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: COLOR[stage] }}>{t(`stage.${stage}` as MessageKey)}</span>
-                <span style={{ color: "var(--color-muted)" }}>{cards.length}</span>
+              <h2
+                style={{
+                  fontSize: 13,
+                  margin: "4px 4px 12px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  textTransform: "uppercase",
+                  letterSpacing: ".05em",
+                }}
+              >
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: COLOR[stage] }} />
+                <span>{t(`stage.${stage}` as MessageKey)}</span>
+                <span
+                  style={{
+                    marginLeft: "auto",
+                    background: "#fff",
+                    border: "1px solid var(--line)",
+                    borderRadius: 999,
+                    padding: "0 8px",
+                    fontSize: 12,
+                    color: "var(--color-muted)",
+                  }}
+                >
+                  {cards.length}
+                </span>
               </h2>
               {cards.map((l) => (
                 <article
@@ -121,29 +151,50 @@ export function PipelinePage() {
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
                   aria-label={l.name}
-                  style={{
-                    background: "#fff",
-                    borderRadius: 8,
-                    padding: 10,
-                    marginBottom: 8,
-                    borderLeft: `4px solid ${COLOR[stage]}`,
-                    cursor: "grab",
-                  }}
+                  className="r-lead"
+                  style={{ padding: 12, marginBottom: 10, cursor: "grab" }}
                 >
-                  <button type="button" onClick={() => setOpen(l.id)} style={linkish}>
-                    {l.name}
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <Avatar name={l.name} size={28} />
+                    <button type="button" onClick={() => setOpen(l.id)} style={linkish}>
+                      {l.name}
+                    </button>
+                  </div>
                   <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
                     {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) ?? "—"}
                     {l.answers.guests !== undefined ? ` · ${l.answers.guests}` : ""}
                   </div>
-                  {l.lostReason && <div style={{ fontSize: 12, color: "#8a1c12", marginTop: 4 }}>{l.lostReason}</div>}
-                  <label style={{ display: "block", fontSize: 12, marginTop: 6, color: "var(--color-muted)" }}>
+                  {l.lostReason && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "#b3261e",
+                        background: "#b3261e10",
+                        borderRadius: 6,
+                        padding: "3px 8px",
+                        marginTop: 6,
+                      }}
+                    >
+                      {l.lostReason}
+                    </div>
+                  )}
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 12,
+                      marginTop: 10,
+                      paddingTop: 8,
+                      borderTop: "1px dashed var(--line)",
+                      color: "var(--color-muted)",
+                    }}
+                  >
                     {t("pipeline.moveTo")}{" "}
                     <select
                       value={l.stage}
                       onChange={(e) => request(l, e.target.value as Stage)}
-                      style={{ font: "inherit", fontSize: 12 }}
+                      style={{ font: "inherit", fontSize: 12, height: 28, padding: "0 4px", flex: 1, minWidth: 0 }}
                     >
                       {STAGES.map((s) => (
                         <option key={s} value={s}>
@@ -191,7 +242,8 @@ function LostDialog({
           e.preventDefault();
           if (reason.trim()) onConfirm(reason.trim());
         }}
-        style={{ ...panelBox, width: 400 }}
+        style={{ ...panelBox, width: 420 }}
+        className="r-pop"
       >
         <h2 style={{ marginTop: 0, fontFamily: "var(--font-heading)" }}>{t("pipeline.lostTitle")}</h2>
         <p style={{ color: "var(--color-muted)" }}>{lead.name}</p>
@@ -242,21 +294,34 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 420,
+        width: 460,
         background: "#fff",
-        boxShadow: "-8px 0 30px rgba(0,0,0,.15)",
-        padding: 24,
+        boxShadow: "-12px 0 40px rgba(16,24,40,.18)",
+        padding: 28,
         overflowY: "auto",
+        zIndex: 10,
       }}
+      className="r-drawer"
     >
       <button type="button" onClick={onClose} aria-label={t("pipeline.close")} style={{ ...btn, float: "right" }}>
         ×
       </button>
       {lead.data && (
         <>
-          <h2 style={{ fontFamily: "var(--font-heading)", marginTop: 0 }}>{lead.data.name}</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}>
+            <Avatar name={lead.data.name} size={48} />
+            <div>
+              <h2 style={{ fontFamily: "var(--font-heading)", margin: 0 }}>{lead.data.name}</h2>
+              <StagePill stage={lead.data.stage} label={stage(lead.data.stage)} />
+            </div>
+          </div>
           <p style={{ margin: 0 }}>
-            <a href={`https://wa.me/${lead.data.phone.replace(/^\+/, "")}`} target="_blank" rel="noreferrer">
+            <a
+              className="r-phone"
+              href={`https://wa.me/${lead.data.phone.replace(/^\+/, "")}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               {lead.data.phone}
             </a>
             {lead.data.email ? ` · ${lead.data.email}` : ""}
@@ -289,9 +354,12 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
           </dl>
           <FollowUp leadId={id} />
           <h3 style={{ fontSize: 15 }}>{t("pipeline.timeline")}</h3>
-          <ol style={{ listStyle: "none", padding: 0, margin: 0, borderLeft: "2px solid #ebe8e1" }}>
+          <ol
+            className="r-timeline"
+            style={{ listStyle: "none", padding: 0, margin: "0 0 0 6px", borderLeft: "2px solid var(--line)" }}
+          >
             {lead.data.timeline.map((e) => (
-              <li key={e.id} style={{ padding: "4px 0 12px 14px", position: "relative" }}>
+              <li key={e.id} style={{ padding: "4px 0 16px 20px", position: "relative" }}>
                 <div style={{ fontSize: 14 }}>
                   {e.kind === "submitted"
                     ? t("pipeline.submitted").replace("{form}", e.data.form ?? "")
@@ -426,6 +494,8 @@ const btn = {
   cursor: "pointer",
 } as const;
 const backdrop = {
+  backdropFilter: "blur(2px)",
+  zIndex: 30,
   position: "fixed",
   inset: 0,
   background: "rgba(0,0,0,.35)",
@@ -433,6 +503,6 @@ const backdrop = {
   alignItems: "center",
   justifyContent: "center",
 } as const;
-const panelBox = { background: "#fff", borderRadius: 12, padding: 24 } as const;
+const panelBox = { background: "#fff", borderRadius: 16, padding: 28, boxShadow: "var(--shadow-2)" } as const;
 const dt = { color: "var(--color-muted)" } as const;
 const dd = { margin: 0 } as const;

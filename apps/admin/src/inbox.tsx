@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
+import { Avatar, StagePill } from "./ui";
 import { useSession } from "./session";
 
 export interface Lead {
@@ -78,9 +79,13 @@ export function InboxPage() {
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
 
   return (
-    <main style={{ padding: "var(--space-6)", maxWidth: 1100 }}>
-      <h1 style={{ fontFamily: "var(--font-heading)", margin: 0 }}>{t("nav.inbox")}</h1>
-      <p style={{ color: "var(--color-muted)", marginTop: 6 }}>{t("inbox.lead")}</p>
+    <main className="r-page" style={{ maxWidth: 1200 }}>
+      <header>
+        <div>
+          <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.inbox")}</h1>
+          <p className="r-sub">{t("inbox.lead")}</p>
+        </div>
+      </header>
 
       {link && (
         <section aria-label={t("inbox.share")} style={card}>
@@ -106,7 +111,15 @@ export function InboxPage() {
               {copied ? t("inbox.copied") : t("inbox.copy")}
             </button>
             <a
-              style={{ ...small, background: "#1e8e3e", color: "#fff", textDecoration: "none", border: 0 }}
+              style={{
+                ...small,
+                display: "inline-flex",
+                alignItems: "center",
+                background: "#1e8e3e",
+                color: "#fff",
+                textDecoration: "none",
+                border: 0,
+              }}
               href={`https://wa.me/?text=${encodeURIComponent(link)}`}
               target="_blank"
               rel="noreferrer"
@@ -186,80 +199,73 @@ export function InboxPage() {
         <p style={{ ...card, color: "var(--color-muted)" }}>{t("inbox.empty")}</p>
       )}
       {leads.data && leads.data.leads.length > 0 && (
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            background: "#fff",
-            borderRadius: 10,
-            overflow: "hidden",
-          }}
-        >
-          <thead>
-            <tr style={{ textAlign: "left", fontSize: 13, color: "var(--color-muted)" }}>
-              <th style={th}>{t("inbox.who")}</th>
-              <th style={th}>{t("inbox.what")}</th>
-              <th style={th}>{t("inbox.stage")}</th>
-              <th style={th}>{t("inbox.when")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leads.data.leads.map((l) => (
-              <tr key={l.id} style={{ borderTop: "1px solid #ebe8e1" }}>
-                <td style={td}>
-                  <div style={{ fontWeight: 600 }}>{l.name}</div>
-                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                    <a href={`https://wa.me/${l.phone.replace(/^\+/, "")}`} target="_blank" rel="noreferrer">
-                      {l.phone}
-                    </a>
-                    {l.email ? ` · ${l.email}` : ""}
-                  </div>
-                </td>
-                <td style={td}>
-                  <div>
-                    {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) ?? l.answers.eventType ?? "—"}
-                  </div>
-                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                    {[
-                      l.answers.eventDate &&
-                        new Date(l.answers.eventDate).toLocaleDateString(locale, {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        }),
-                      l.answers.guests !== undefined && `${l.answers.guests} ${t("inbox.guests")}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                  {l.answers.message && <div style={{ fontSize: 13, marginTop: 4 }}>“{l.answers.message}”</div>}
-                </td>
-                <td style={td}>
-                  <span
-                    style={{
-                      padding: "2px 8px",
-                      borderRadius: 999,
-                      background: "#e8eefc",
-                      color: "#1f4fd1",
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t(`stage.${l.stage}` as MessageKey)}
-                  </span>
-                </td>
-                <td style={{ ...td, fontSize: 13, whiteSpace: "nowrap" }}>
-                  {new Date(l.createdAt).toLocaleString(locale, {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </td>
+        <div className="r-card" style={{ overflow: "hidden" }}>
+          <table className="r-table">
+            <thead>
+              <tr style={{ textAlign: "left", fontSize: 13, color: "var(--color-muted)" }}>
+                <th style={th}>{t("inbox.who")}</th>
+                <th style={th}>{t("inbox.what")}</th>
+                <th style={th}>{t("inbox.stage")}</th>
+                <th style={th}>{t("inbox.when")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {leads.data.leads.map((l) => (
+                <tr key={l.id}>
+                  <td style={td}>
+                    <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      <Avatar name={l.name} size={36} />
+                      <div>
+                        <div style={{ fontWeight: 650 }}>{l.name}</div>
+                        <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                          <a
+                            className="r-phone"
+                            href={`https://wa.me/${l.phone.replace(/^\+/, "")}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {l.phone}
+                          </a>
+                          {l.email ? ` · ${l.email}` : ""}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={td}>
+                    <div>
+                      {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) ?? l.answers.eventType ?? "—"}
+                    </div>
+                    <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                      {[
+                        l.answers.eventDate &&
+                          new Date(l.answers.eventDate).toLocaleDateString(locale, {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          }),
+                        l.answers.guests !== undefined && `${l.answers.guests} ${t("inbox.guests")}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                    {l.answers.message && <div style={{ fontSize: 13, marginTop: 4 }}>“{l.answers.message}”</div>}
+                  </td>
+                  <td style={td}>
+                    <StagePill stage={l.stage} label={t(`stage.${l.stage}` as MessageKey)} />
+                  </td>
+                  <td style={{ ...td, fontSize: 13, whiteSpace: "nowrap" }}>
+                    {new Date(l.createdAt).toLocaleString(locale, {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );
@@ -267,14 +273,16 @@ export function InboxPage() {
 
 const card = {
   background: "#fff",
-  padding: 16,
-  borderRadius: 10,
-  margin: "16px 0",
-  border: "1px solid #ebe8e1",
+  padding: "18px 20px",
+  borderRadius: 14,
+  margin: "0 0 16px",
+  border: "1px solid var(--line)",
+  boxShadow: "var(--shadow-1)",
 } as const;
 const small = {
-  padding: "6px 12px",
-  borderRadius: 8,
+  padding: "0 14px",
+  height: 38,
+  borderRadius: 9,
   border: "1.5px solid #d8d5cc",
   background: "#fff",
   font: "inherit",
@@ -282,5 +290,5 @@ const small = {
   fontWeight: 600,
   cursor: "pointer",
 } as const;
-const th = { padding: "10px 14px", fontWeight: 600 } as const;
-const td = { padding: "12px 14px", verticalAlign: "top" } as const;
+const th = { padding: "12px 18px", fontWeight: 600 } as const;
+const td = { padding: "14px 18px", verticalAlign: "top" } as const;

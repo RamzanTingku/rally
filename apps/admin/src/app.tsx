@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
+import type { MessageKey } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
 import { InboxPage } from "./inbox";
@@ -120,12 +121,38 @@ function Shell() {
   const { t, lang } = useI18n();
   const { session, signOut } = useSession();
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "232px 1fr", minHeight: "100vh" }}>
-      <nav aria-label={t("nav.main")} style={sidebar}>
-        <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, padding: "var(--space-4)" }}>
-          {t("app.name")}
+    <div style={{ display: "grid", gridTemplateColumns: "244px 1fr", minHeight: "100vh" }}>
+      <nav aria-label={t("nav.main")} style={sidebar} className="r-nav">
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "20px 22px 6px" }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 9,
+              background: "linear-gradient(135deg, #f2a33a, #e2572b)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 800,
+              color: "#fff",
+            }}
+          >
+            R
+          </span>
+          <span style={{ fontFamily: "var(--font-heading)", fontSize: 20, fontWeight: 750 }}>{t("app.name")}</span>
         </div>
-        <div style={{ padding: "0 var(--space-4) var(--space-4)", color: "#b9bcc2", fontSize: 13 }}>
+        <div
+          style={{
+            margin: "10px 12px 8px",
+            padding: "10px 12px",
+            borderRadius: 10,
+            background: "rgba(255,255,255,.06)",
+            color: "#e7e9ec",
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
           {session?.agency}
           {session?.trialEndsAt && (
             <div
@@ -150,7 +177,12 @@ function Shell() {
             </div>
           )}
         </div>
-        {NAV.map((n) => (
+        {NAV.map((n) => [
+          GROUP_BEFORE[n.path] && (
+            <div key={`g-${n.path}`} className="r-group">
+              {t(GROUP_BEFORE[n.path]!)}
+            </div>
+          ),
           <Link
             key={n.path}
             to={n.path as "/"}
@@ -159,9 +191,9 @@ function Shell() {
             activeOptions={{ exact: true }}
           >
             {t(n.label)}
-          </Link>
-        ))}
-        <div style={{ marginTop: "auto", borderTop: "1px solid #3a3f46" }}>
+          </Link>,
+        ])}
+        <div style={{ marginTop: "auto", borderTop: "1px solid rgba(255,255,255,.08)", padding: "8px 0 12px" }}>
           <Link to={ACCOUNT.path as "/"} style={navLink} activeProps={{ style: { ...navLink, ...active } }}>
             {t(ACCOUNT.label)} · {session?.name}
           </Link>
@@ -187,7 +219,7 @@ function Shell() {
 function Section({ item }: { item: (typeof NAV)[number] }) {
   const { t } = useI18n();
   return (
-    <main style={{ padding: "var(--space-6)" }}>
+    <main className="r-page">
       <h1 style={{ fontFamily: "var(--font-heading)", marginTop: 0 }}>{t(item.label)}</h1>
       <p>{item.purpose}</p>
       <p style={{ color: "var(--color-muted)" }}>{t("page.comingSoon")}</p>
@@ -267,11 +299,17 @@ const sidebar = {
 } as const;
 const navLink = {
   display: "block",
-  color: "var(--color-surface)",
+  color: "#c9ced4",
   textDecoration: "none",
-  padding: "var(--space-2) var(--space-4)",
-  minHeight: 36,
+  padding: "7px 12px",
   font: "inherit",
+  fontSize: 14,
   cursor: "pointer",
 } as const;
-const active = { background: "var(--color-blue)", fontWeight: 600 } as const;
+const active = { background: "rgba(47,95,224,.9)", color: "#fff", fontWeight: 600 } as const;
+/** Section headings in the sidebar, shown before these items. */
+const GROUP_BEFORE: Record<string, MessageKey> = {
+  "/inbox": "nav.groupSell",
+  "/catalogue": "nav.groupPlan",
+  "/finance": "nav.groupRun",
+};
