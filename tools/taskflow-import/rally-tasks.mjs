@@ -404,7 +404,7 @@ export const epics = [
     ]),
     feature("Invoices and payments", "Money maths, gateways, invoices, refunds, ledger and reconciliation.", [
       story("Money maths that never loses a poisha", "As a finance user, I want amounts stored and split exactly, so that totals always add up.", [
-        t("Money helpers: minor units, largest-remainder rounding, property tests", "U", ["shared", "payments"], "ADR-010, TEST-PLAN §9.3", "fast-check suites pass for totals, splits and conversions", { pts: 2 }),
+        t("Money helpers: minor units, largest-remainder rounding, property tests", "U", ["shared", "payments"], "ADR-010, TEST-PLAN §9.3", "fast-check suites pass for totals, splits and conversions", { pts: 2, done: true }),
       ]),
       story("Agencies take payments directly", "As an agency owner, I want clients to pay into my own Stripe or SSLCommerz account, so that Rally never holds my money.", [
         t("PaymentGateway interface and webhook processing pipeline", "U", ["api", "payments"], "TDD §12.1, §12.3", "Duplicate and out-of-order webhooks give exactly one payment", { pts: 5 }),
