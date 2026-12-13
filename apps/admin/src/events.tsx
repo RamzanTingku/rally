@@ -1,3 +1,4 @@
+import { EventGuests } from "./guests";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -274,6 +275,7 @@ export function EventPage() {
         {save.error && <p style={{ color: "#b3261e", margin: "8px 0 0" }}>{save.error.message}</p>}
       </section>
       <Checklist eventId={eventId} />
+      <EventGuests eventId={eventId} eventName={e.name} />
       <EventVendors eventId={eventId} currency={e.currency} />
       <Expenses eventId={eventId} currency={e.currency} />
       {e.status === "planning" && (

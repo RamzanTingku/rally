@@ -33,6 +33,79 @@ afterAll(async () => {
   await pool?.end();
 });
 
+describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
+  it("imports a guest list, takes RSVPs by each guest's link and counts them", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const pub = contextHeaders();
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const ev = (
+      await call("POST", "/events", {
+        name: "Holud night",
+        type: "wedding",
+        clientName: "Nusrat",
+        startDate: "2027-02-12",
+      })
+    ).json();
+
+    expect(
+      (await call("POST", `/events/${ev.id}/guests`, { name: "Karim Uncle", group: "Groom's side", plusOnes: 1 }))
+        .statusCode,
+    ).toBe(201);
+    const imported = (
+      await call("POST", `/events/${ev.id}/guests/import`, {
+        text: "Shila Akter, 01711-000111, Bride's side\nTanvir\t01811000222\n\nRumi, Office",
+        group: "Bride's side",
+      })
+    ).json();
+    expect(imported).toEqual({ added: 3, skipped: 0 });
+    const list = async () => (await call("GET", `/events/${ev.id}/guests`)).json();
+    const { guests, counts } = await list();
+    expect(counts).toEqual({ pending: 4, yes: 0, no: 0, maybe: 0, attending: 0 });
+    expect(
+      guests.map((g: { name: string; group: string | null; phone: string | null }) => [g.name, g.group, g.phone]),
+    ).toEqual([
+      ["Shila Akter", "Bride's side", "01711000111"],
+      ["Tanvir", "Bride's side", "01811000222"],
+      ["Karim Uncle", "Groom's side", null],
+      ["Rumi", "Office", null],
+    ]);
+
+    // The guest answers from their own link, with no sign-in.
+    const shila = guests[0];
+    const invite = (await call("GET", `/public/rsvp/${shila.token}`, undefined, pub)).json();
+    expect(invite).toMatchObject({
+      guestName: "Shila Akter",
+      eventName: "Holud night",
+      startDate: "2027-02-12",
+      rsvp: "pending",
+    });
+    const answered = (
+      await call("POST", `/public/rsvp/${shila.token}`, { rsvp: "yes", plusOnes: 2, notes: "Vegetarian" }, pub)
+    ).json();
+    expect(answered).toMatchObject({ rsvp: "yes", plusOnes: 2, notes: "Vegetarian" });
+    expect((await call("GET", "/public/rsvp/not-a-real-token-at-all-000", undefined, pub)).statusCode).toBe(404);
+
+    // The planner records one by hand; counts follow.
+    expect((await call("PUT", `/guests/${guests[2].id}`, { rsvp: "yes" })).statusCode).toBe(204);
+    expect((await call("PUT", `/guests/${guests[3].id}`, { rsvp: "no" })).statusCode).toBe(204);
+    const after = await list();
+    expect(after.counts).toEqual({ pending: 1, yes: 2, no: 1, maybe: 0, attending: 5 });
+    expect(after.guests[0].respondedAt).not.toBeNull();
+
+    // Another agency sees and changes nothing; removing a guest works.
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("GET", `/events/${ev.id}/guests`, undefined, other)).json().guests).toEqual([]);
+    expect((await call("PUT", `/guests/${guests[1].id}`, { rsvp: "yes" }, other)).statusCode).toBe(404);
+    expect((await call("POST", `/events/${ev.id}/guests`, { name: "x" }, other)).statusCode).toBe(404);
+    expect((await call("DELETE", `/guests/${guests[3].id}`)).statusCode).toBe(204);
+    expect((await list()).guests).toHaveLength(3);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("budget alerts (FR-11.3)", () => {
   it("warns once at 80% and once at 100% of the budget", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

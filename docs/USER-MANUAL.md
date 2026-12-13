@@ -18,7 +18,7 @@ This manual explains how to use Rally, step by step, in plain language. It is fo
 10. [The Dashboard and Clients](#10-the-dashboard-and-clients)
 11. [Your password and signing in](#11-your-password-and-signing-in)
 12. [Your team and who can do what](#12-your-team-and-who-can-do-what)
-13. [Running an event: checklist, vendors and expenses](#13-running-an-event-checklist-vendors-and-expenses)
+13. [Running an event: checklist, guests, vendors and expenses](#13-running-an-event-checklist-guests-vendors-and-expenses)
 14. [Money: payments clients report, and profit](#14-money-payments-clients-report-and-profit)
 15. [What your client sees](#15-what-your-client-sees)
 16. [Print or save as PDF](#16-print-or-save-as-pdf)
@@ -249,7 +249,7 @@ Until they join, the invitation shows in grey under your team, with the date the
 
 If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
 
-## 13. Running an event: checklist, vendors and expenses
+## 13. Running an event: checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.
 
@@ -265,6 +265,14 @@ Open **Events** and click an event. Everything for that event is on one page.
 2. Change the status as you go: **Asked** → **Confirmed**, or **Cancelled**.
 The heading shows the total of the agreed prices (cancelled ones are left out).
 3. After the event, rate each confirmed vendor from 1 to 5 stars for **Work** and for **On time**. The **Vendors** page shows each vendor's average rating and how many ratings it has, so you can pick the reliable ones next time.
+
+**Guests and RSVPs.** Keep the guest list here and see who is coming.
+- Add a guest with their name, phone and group (for example *Bride's side* or *Office*), then click **Add guest**.
+- Got the list on WhatsApp? Open **Paste a guest list** and paste it, one guest per line: name, phone, group. Phone and group are optional. Guests without a group go into the group typed above. Click **Add these guests**.
+- Each guest has their own RSVP link. Click **Send on WhatsApp** to send it with a short invitation, or **Copy RSVP link** to send it another way.
+- The guest opens the link on their phone, with no sign-in. They choose **Yes**, **Maybe** or **No**, say how many people are coming with them, and add any food or access needs. They can change their answer later from the same link.
+- Their answer shows on the event straight away, with the totals at the top: how many people are coming, and how many said Yes, Maybe, No or haven't answered yet.
+- If a guest tells you by phone, change their answer yourself in the list. Click **✕** to remove a guest.
 
 **Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
 
