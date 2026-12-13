@@ -16,6 +16,8 @@ export interface NewExpense {
   billPaymentId?: string;
   /** FR-11.2: approved unless it is over the recorder's limit */
   status?: "approved" | "submitted";
+  /** Paid with the recorder's own money (FR-11.4) */
+  paidPersonally?: boolean;
 }
 
 /**
@@ -30,8 +32,8 @@ export async function recordExpense(pool: DbPool, e: NewExpense): Promise<void> 
 export async function insertExpense(tx: Queryable, e: NewExpense): Promise<void> {
   await tx.query(
     `INSERT INTO expenses (id, tenant_id, event_id, description, paid_to, amount_minor, currency, method, paid_on,
-         recorded_by, bill_payment_id, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+         recorded_by, bill_payment_id, status, paid_personally)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [
       e.id,
       e.tenantId,
@@ -45,6 +47,7 @@ export async function insertExpense(tx: Queryable, e: NewExpense): Promise<void>
       e.recordedBy,
       e.billPaymentId ?? null,
       e.status ?? "approved",
+      e.paidPersonally ?? false,
     ],
   );
   if ((e.status ?? "approved") === "approved") await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id);
@@ -87,10 +90,21 @@ export async function resubmitExpense(
   return withTransaction(pool, async (tx) => {
     const r = await tx.query(
       `UPDATE expenses SET description = $4, paid_to = $5, amount_minor = $6, method = $7, paid_on = $8, status = $9,
-         reviewed_by = NULL, reviewed_at = NULL, review_comment = NULL
+         paid_personally = $10, reviewed_by = NULL, reviewed_at = NULL, review_comment = NULL
        WHERE tenant_id = $1 AND id = $2 AND recorded_by = $3 AND status IN ('submitted', 'rejected')
          AND bill_payment_id IS NULL`,
-      [e.tenantId, e.id, e.recordedBy, e.description, e.paidTo, e.amountMinor, e.method, e.paidOn, e.status],
+      [
+        e.tenantId,
+        e.id,
+        e.recordedBy,
+        e.description,
+        e.paidTo,
+        e.amountMinor,
+        e.method,
+        e.paidOn,
+        e.status,
+        e.paidPersonally ?? false,
+      ],
     );
     if (!r.rowCount) return false;
     if (e.status === "approved") await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id);

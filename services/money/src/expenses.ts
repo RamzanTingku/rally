@@ -30,12 +30,14 @@ const Expense = z.object({
   mine: z.boolean(),
   /** The person asking may approve or reject it */
   canReview: z.boolean(),
+  /** The recorder paid with their own money: the agency owes it back (FR-11.4) */
+  paidPersonally: z.boolean(),
 });
 
 /** BRL-07 defaults, in BDT minor units: within the limit an expense is approved at once. null: no limit. */
 export const DEFAULT_LIMITS: Record<string, number | null> = { owner: null, finance: null, planner: 2_000_000 };
 export const LIMIT_ROLES = ["planner", "finance"] as const;
-const REVIEWERS = new Set(["owner", "finance"]);
+export const REVIEWERS = new Set(["owner", "finance"]);
 type Limits = Record<string, number | null>;
 
 async function limits(pool: DbPool, tenantId: string): Promise<Limits> {
@@ -65,6 +67,7 @@ const toExpense = (r: Row, me?: { userId: string; role?: string | undefined; lim
   fromBill: r.bill_payment_id != null,
   status: String(r.status) as "submitted" | "approved" | "rejected",
   reviewComment: (r.review_comment as string | null) ?? null,
+  paidPersonally: r.paid_personally === true,
   mine: String(r.recorded_by) === me?.userId,
   // Nobody approves their own expense above their own limit (BRL-07).
   canReview:
@@ -128,6 +131,7 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
           currency: z.string().length(3).default("BDT"),
           method: z.enum(PAY_METHODS),
           paidOn: z.iso.date(),
+          paidPersonally: z.boolean().default(false),
         }),
         response: { 201: Expense },
       },
@@ -250,6 +254,7 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
           amountMinor: z.number().int().min(1).max(1e13),
           method: z.enum(PAY_METHODS),
           paidOn: z.iso.date(),
+          paidPersonally: z.boolean().default(false),
         }),
         response: { 200: z.object({ status: z.enum(["submitted", "approved"]) }) },
       },

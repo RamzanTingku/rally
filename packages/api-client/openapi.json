@@ -4213,6 +4213,9 @@
                           "paidOn": {
                             "type": "string"
                           },
+                          "paidPersonally": {
+                            "type": "boolean"
+                          },
                           "paidTo": {
                             "type": [
                               "string",
@@ -4247,7 +4250,8 @@
                           "status",
                           "reviewComment",
                           "mine",
-                          "canReview"
+                          "canReview",
+                          "paidPersonally"
                         ],
                         "type": "object"
                       },
@@ -4323,6 +4327,10 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "type": "string"
                   },
+                  "paidPersonally": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "paidTo": {
                     "anyOf": [
                       {
@@ -4387,6 +4395,9 @@
                     "paidOn": {
                       "type": "string"
                     },
+                    "paidPersonally": {
+                      "type": "boolean"
+                    },
                     "paidTo": {
                       "type": [
                         "string",
@@ -4421,7 +4432,8 @@
                     "status",
                     "reviewComment",
                     "mine",
-                    "canReview"
+                    "canReview",
+                    "paidPersonally"
                   ],
                   "type": "object"
                 }
@@ -4503,6 +4515,10 @@
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "type": "string"
+                  },
+                  "paidPersonally": {
+                    "default": false,
+                    "type": "boolean"
                   },
                   "paidTo": {
                     "anyOf": [
@@ -10717,6 +10733,241 @@
         "summary": "Send a quote to the client by email, WhatsApp or a link to copy",
         "tags": [
           "sales"
+        ]
+      }
+    },
+    "/v1/reimbursements": {
+      "get": {
+        "operationId": "money_getReimbursements",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "BDT",
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balances": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "balanceMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "party": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "party",
+                          "balanceMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "history": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "amountMinor",
+                          "id",
+                          "note",
+                          "paidOn",
+                          "currency"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "suggested": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "amountMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "balances",
+                    "suggested",
+                    "history"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Who is owed what (positive) or owes (negative), the fewest transfers to settle up, and past transfers",
+        "tags": [
+          "money"
+        ]
+      },
+      "post": {
+        "operationId": "money_postReimbursements",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amountMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "currency": {
+                    "default": "BDT",
+                    "maxLength": 3,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "agency"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "paidOn": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "agency"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "amountMinor",
+                  "paidOn"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Record money handed over between the agency and a member: an advance, a reimbursement, a settle-up",
+        "tags": [
+          "money"
         ]
       }
     },

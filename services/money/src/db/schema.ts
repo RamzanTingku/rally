@@ -2,6 +2,7 @@
 // review and commit the SQL in drizzle/; it is applied when the service starts.
 import {
   bigint,
+  boolean,
   char,
   date,
   index,
@@ -146,9 +147,32 @@ export const expenses = pgTable(
     reviewedAt: at("reviewed_at"),
     /** Why it was rejected */
     reviewComment: varchar("review_comment", { length: 300 }),
+    /** The recorder paid with their own money: once approved, the agency owes it to them (FR-11.4) */
+    paidPersonally: boolean("paid_personally").notNull().default(false),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("expenses_event").on(t.tenantId, t.eventId)],
+);
+
+/**
+ * Money moved between the agency and its staff (FR-11.4): cash advances, reimbursements and settle-up payments.
+ * A party is "agency" or a member's user id.
+ */
+export const staffTransfers = pgTable(
+  "staff_transfers",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    fromParty: varchar("from_party", { length: 26 }).notNull(),
+    toParty: varchar("to_party", { length: 26 }).notNull(),
+    amountMinor: minor("amount_minor").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    note: varchar("note", { length: 200 }),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    recordedBy: char("recorded_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("staff_transfers_tenant").on(t.tenantId, t.currency)],
 );
 
 /**
