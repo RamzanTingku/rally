@@ -1,6 +1,6 @@
 // Drizzle tables for the rally_identity schema (TDD §6). After a change: pnpm --filter @rally/identity db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-import { char, index, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { char, index, uniqueIndex, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -73,4 +73,19 @@ export const refreshTokens = pgTable(
     usedAt: at("used_at"),
   },
   (t) => [index("refresh_tokens_session").on(t.sessionId)],
+);
+
+/** Who belongs to which agency (TDD §6). Roles arrive with FR-2.10; until then `role` is the built-in role. */
+export const memberships = pgTable(
+  "memberships",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    userId: char("user_id", { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 30 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId), index("memberships_user").on(t.userId)],
 );

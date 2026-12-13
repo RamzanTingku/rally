@@ -12,7 +12,17 @@ export const tenantCreated = defineEvent({
   version: 1,
   source: "tenancy",
   description: "An agency signed up.",
-  data: z.object({ tenantId: id, slug: z.string(), ownerEmail: z.email(), businessType: z.string(), plan: z.string() }),
+  data: z.object({
+    tenantId: id,
+    slug: z.string(),
+    ownerEmail: z.email(),
+    businessType: z.string(),
+    plan: z.string(),
+    /** Added with agency sign-up (FR-1.1): identity makes this user the agency's owner. */
+    ownerUserId: id.optional(),
+    name: z.string().optional(),
+    trialEndsAt: z.iso.datetime().optional(),
+  }),
 });
 
 export const tenantPlanChanged = defineEvent({

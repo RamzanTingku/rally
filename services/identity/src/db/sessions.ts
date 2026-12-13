@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
-import { emailTokens, refreshTokens, sessions, users } from "./schema.js";
+import { emailTokens, memberships, refreshTokens, sessions, users } from "./schema.js";
 
 /** Data access for users, sessions and refresh tokens. The only module that touches these tables. */
 export function sessionStore(pool: DbPool) {
@@ -8,6 +8,29 @@ export function sessionStore(pool: DbPool) {
   return {
     async createUser(u: { id: string; email: string; name: string; passwordHash?: string }): Promise<void> {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
+    },
+
+    async listMemberships(userId: string) {
+      return db
+        .select({ tenantId: memberships.tenantId, role: memberships.role })
+        .from(memberships)
+        .where(eq(memberships.userId, userId))
+        .orderBy(memberships.createdAt);
+    },
+
+    /** Points a live session at one of the user's agencies; false if they aren't a member. */
+    async setSessionTenant(sessionId: string, userId: string, tenantId: string): Promise<boolean> {
+      const [member] = await db
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId)));
+      if (!member) return false;
+      const rows = await db
+        .update(sessions)
+        .set({ tenantId })
+        .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+        .returning({ id: sessions.id });
+      return rows.length > 0;
     },
 
     async findUserById(id: string) {

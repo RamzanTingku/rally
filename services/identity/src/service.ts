@@ -1,4 +1,6 @@
-import { ConfigError, defineService, generateContextKeys, privateKeyFrom } from "@rally/service-kit";
+import { ulid } from "ulid";
+import { tenantCreated } from "@rally/contracts";
+import { ConfigError, defineService, generateContextKeys, on, privateKeyFrom } from "@rally/service-kit";
 import { sessionStore } from "./db/sessions.js";
 import { tokenService } from "./auth/tokens.js";
 import { authRoutes } from "./routes.js";
@@ -15,6 +17,18 @@ export const service = defineService({
   port: 4101,
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
+  // tenant.created: the user who signed the agency up becomes its owner (FR-1.1).
+  handlers: [
+    on(tenantCreated, async (event, db) => {
+      const { tenantId, ownerUserId } = event.data;
+      if (!ownerUserId) return;
+      await db.query(
+        `INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING`,
+        [ulid(), tenantId, ownerUserId],
+      );
+    }),
+  ],
   routes: (v1, { env, config, logger, pool }) => {
     if (!pool) return; // a test built without a database registers no routes
     const key = env.ACCESS_TOKEN_SIGNING_KEY;

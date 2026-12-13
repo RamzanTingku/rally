@@ -39,6 +39,28 @@ export interface Me {
   id: string;
   email: string;
   name: string;
+  memberships: { tenantId: string; role: string }[];
+}
+export interface Agency {
+  id: string;
+  slug: string;
+  name: string;
+  country: string;
+  currency: string;
+  plan: string;
+  status: string;
+  trialEndsAt: string | null;
+}
+
+/** Reads the agency an access token acts in. Only for display; the gateway checks the signature. */
+export function tokenTenant(accessToken: string): string | undefined {
+  try {
+    const part = accessToken.split(".")[1] ?? "";
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { tid?: string; tenantId?: string };
+    return json.tid ?? json.tenantId;
+  } catch {
+    return undefined;
+  }
 }
 
 let inFlight: Promise<Tokens> | null = null;
