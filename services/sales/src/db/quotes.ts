@@ -1,5 +1,7 @@
 import { ulid } from "ulid";
 import { quoteTotals, type LineUnit, type QuoteTotals } from "@rally/shared";
+import { quoteDrafted } from "@rally/contracts";
+import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
 
 export const QUOTE_STATUSES = ["draft", "sent", "accepted", "declined", "expired"] as const;
@@ -199,6 +201,12 @@ export function quoteStore(pool: DbPool) {
           ],
         );
         await writeLines(db, tenantId, id, lines);
+        await publish(
+          db,
+          quoteDrafted,
+          { quoteId: id, number: rows[0]!.n, ...(input.leadId ? { leadId: input.leadId } : {}) },
+          { tenantId },
+        );
       });
       return id;
     },

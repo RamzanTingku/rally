@@ -609,3 +609,59 @@ describe("quotes", () => {
     });
   });
 });
+
+describe("enquiry to quote (FR-3.16)", () => {
+  it("starts a quote from the lead panel with the enquiry's details, and links quotes on the timeline", async () => {
+    const lead = {
+      id: "01J0LEAD00000000000000000B",
+      name: "Sadia Islam",
+      phone: "+8801678990011",
+      email: "sadia@example.test",
+      stage: "qualified",
+      channel: "form",
+      formTitle: "Event enquiry",
+      answers: { eventType: "wedding", eventDate: "2027-04-18", guests: 500 },
+      lostReason: null,
+      createdAt: "2026-12-13T09:00:00.000Z",
+    };
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads": () => ({ status: 200, body: { leads: [lead] } }),
+      [`/leads/${lead.id}`]: () => ({
+        status: 200,
+        body: {
+          ...lead,
+          timeline: [
+            {
+              id: "e1",
+              kind: "quote-drafted",
+              data: { quoteId: "01J0QUOTE0000000000000000A", number: 4 },
+              actorUserId: null,
+              createdAt: "2026-12-13T10:00:00.000Z",
+            },
+          ],
+        },
+      }),
+      "/quotes": () => ({ status: 201, body: { id: "01J0QUOTE0000000000000000B" } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/pipeline")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sadia Islam" }));
+    expect(await screen.findByRole("link", { name: "Q-0004" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Make a quote/ }));
+    const dialog = await screen.findByRole("dialog", { name: "New quote" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create draft" }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/quotes")?.body).toBeTruthy());
+    expect(calls.find((c) => c.path === "/quotes")?.body).toMatchObject({
+      clientName: "Sadia Islam",
+      clientPhone: "+8801678990011",
+      clientEmail: "sadia@example.test",
+      title: "Wedding",
+      eventDate: "2027-04-18",
+      guests: 500,
+      currency: "BDT",
+      leadId: lead.id,
+    });
+  });
+});

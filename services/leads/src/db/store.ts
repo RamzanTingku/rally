@@ -47,6 +47,21 @@ export async function createDefaultForm(db: Queryable | DbClient, tenantId: stri
   );
 }
 
+/** Puts "quote drafted" on an enquiry's timeline. Does nothing for an enquiry of another agency. */
+export async function linkQuote(
+  db: Queryable | DbClient,
+  tenantId: string,
+  leadId: string,
+  quoteId: string,
+  number: number,
+): Promise<void> {
+  await db.query(
+    `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data)
+     SELECT $1, $2, id, 'quote-drafted', $4 FROM leads WHERE tenant_id = $2 AND id = $3`,
+    [ulid(), tenantId, leadId, JSON.stringify({ quoteId, number })],
+  );
+}
+
 /** Reads and writes rally_leads. Every query names the tenant. */
 export function leadStore(pool: DbPool) {
   return {

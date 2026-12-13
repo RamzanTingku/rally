@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type DragEvent } from "react";
 import { api, ApiError } from "./api";
+import { NewQuoteDialog, quoteNumber } from "./quotes";
+import { useNavigate, Link } from "@tanstack/react-router";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, type Lead } from "./inbox";
 import { useSession } from "./session";
@@ -13,7 +15,16 @@ const COLOR = STAGE_COLOR as Record<Stage, string>;
 interface TimelineEntry {
   id: string;
   kind: string;
-  data: { from?: string; to?: string; reason?: string; form?: string; text?: string; dueAt?: string };
+  data: {
+    from?: string;
+    to?: string;
+    reason?: string;
+    form?: string;
+    text?: string;
+    dueAt?: string;
+    quoteId?: string;
+    number?: number;
+  };
   createdAt: string;
 }
 
@@ -286,6 +297,8 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
     queryFn: () => api<Lead & { timeline: TimelineEntry[] }>(`/leads/${id}`, { token: session?.accessToken ?? "" }),
   });
   const stage = (s?: string) => (s ? t(`stage.${s}` as MessageKey) : "");
+  const [quoting, setQuoting] = useState(false);
+  const navigate = useNavigate();
   return (
     <aside
       role="dialog"
@@ -327,6 +340,25 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
             </a>
             {lead.data.email ? ` · ${lead.data.email}` : ""}
           </p>
+          <button type="button" style={{ ...btn, margin: "12px 0 4px" }} onClick={() => setQuoting(true)}>
+            📄 {t("lead.makeQuote")}
+          </button>
+          {quoting && (
+            <NewQuoteDialog
+              initial={{
+                clientName: lead.data.name,
+                clientPhone: lead.data.phone,
+                clientEmail: lead.data.email,
+                title:
+                  (lead.data.answers.eventType && EVENT_LABELS[lead.data.answers.eventType]?.[lang]) || lead.data.name,
+                eventDate: lead.data.answers.eventDate ?? null,
+                guests: Number(lead.data.answers.guests ?? 0) || 0,
+                leadId: lead.data.id,
+              }}
+              onClose={() => setQuoting(false)}
+              onCreated={(quoteId) => void navigate({ to: "/quotes/$quoteId", params: { quoteId } })}
+            />
+          )}
           <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 12px", fontSize: 14 }}>
             <dt style={dt}>{t("inbox.what")}</dt>
             <dd style={dd}>
@@ -362,13 +394,22 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
             {lead.data.timeline.map((e) => (
               <li key={e.id} style={{ padding: "4px 0 16px 20px", position: "relative" }}>
                 <div style={{ fontSize: 14 }}>
-                  {e.kind === "submitted"
-                    ? t("pipeline.submitted").replace("{form}", e.data.form ?? "")
-                    : e.kind === "note"
-                      ? `📝 ${e.data.text ?? ""}`
-                      : e.kind === "reminder-set"
-                        ? `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
-                        : `${stage(e.data.from)} → ${stage(e.data.to)}${e.data.reason ? ` (${e.data.reason})` : ""}`}
+                  {e.kind === "submitted" ? (
+                    t("pipeline.submitted").replace("{form}", e.data.form ?? "")
+                  ) : e.kind === "note" ? (
+                    `📝 ${e.data.text ?? ""}`
+                  ) : e.kind === "quote-drafted" && e.data.quoteId ? (
+                    <>
+                      📄 {t("lead.quoteDrafted")}{" "}
+                      <Link to="/quotes/$quoteId" params={{ quoteId: e.data.quoteId }}>
+                        {quoteNumber(e.data.number ?? 0)}
+                      </Link>
+                    </>
+                  ) : e.kind === "reminder-set" ? (
+                    `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                  ) : (
+                    `${stage(e.data.from)} → ${stage(e.data.to)}${e.data.reason ? ` (${e.data.reason})` : ""}`
+                  )}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
                   {new Date(e.createdAt).toLocaleString(locale, {

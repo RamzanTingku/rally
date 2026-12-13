@@ -256,3 +256,39 @@ describe.runIf(() => available)("notes and reminders (FR-3.13)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("a quote made from an enquiry (FR-3.16)", () => {
+  it("shows on that enquiry's timeline, and never on another agency's", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    await app.inject({
+      method: "POST",
+      url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+      headers: contextHeaders(),
+      payload: { answers: { name: "Nusrat Jahan", phone: "01911223344", eventType: "holud" }, consent: true },
+    });
+    const asOwner = contextHeaders({ userId: ulid(), tenantId });
+    const [lead] = (await app.inject({ method: "GET", url: "/v1/leads", headers: asOwner })).json().leads;
+    const quoteId = ulid();
+    const handler = service.handlers!.find(
+      (h) => (h as unknown as { event: { type: string } }).event.type === "quote.drafted",
+    )!;
+    const client = await pool.connect();
+    try {
+      await handler.handle({ tenantId, data: { quoteId, number: 3, leadId: lead.id } } as never, client);
+      // Another agency naming this enquiry changes nothing.
+      await handler.handle(
+        { tenantId: ulid(), data: { quoteId: ulid(), number: 9, leadId: lead.id } } as never,
+        client,
+      );
+    } finally {
+      client.release();
+    }
+    const timeline = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: asOwner })).json()
+      .timeline;
+    expect(
+      timeline.filter((e: { kind: string }) => e.kind === "quote-drafted").map((e: { data: unknown }) => e.data),
+    ).toEqual([{ quoteId, number: 3 }]);
+    await app.close();
+  });
+});
