@@ -9,6 +9,7 @@ export interface ClientQuote {
   validUntil: string;
   status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
   expired: boolean;
+  quoteId: string | null;
   revision: number;
   canRespond: boolean;
   acceptedName: string | null;
@@ -66,4 +67,25 @@ export async function respondToQuote(
     return /date/.test(p.detail ?? "") ? "expired" : "locked";
   }
   return "failed";
+}
+
+export interface ClientInvoice {
+  number: string;
+  title: string;
+  dueDate: string;
+  status: "sent" | "partially_paid" | "paid";
+  overdue: boolean;
+  currency: string;
+  totalMinor: number;
+  paidMinor: number;
+  balanceMinor: number;
+}
+
+/** The accepted quote's issued invoices (FR-5.3). Empty when there are none yet or the API is away. */
+export async function loadInvoices(quoteId: string): Promise<ClientInvoice[]> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return [];
+  const res = await fetch(`${base}/v1/public/invoices?quote=${encodeURIComponent(quoteId)}`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return ((await res.json()) as { invoices: ClientInvoice[] }).invoices;
 }

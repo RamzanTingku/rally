@@ -4710,6 +4710,100 @@
         ]
       }
     },
+    "/v1/public/invoices": {
+      "get": {
+        "description": "Only invoices that were sent; drafts and voids stay with the agency. The quote ID comes from the client's private link.",
+        "operationId": "money_getPublicInvoices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "quote",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "invoices": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "balanceMinor": {
+                            "type": "number"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "overdue": {
+                            "type": "boolean"
+                          },
+                          "paidMinor": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "enum": [
+                              "draft",
+                              "sent",
+                              "partially_paid",
+                              "paid",
+                              "void"
+                            ],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "totalMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "title",
+                          "dueDate",
+                          "status",
+                          "overdue",
+                          "currency",
+                          "totalMinor",
+                          "paidMinor",
+                          "balanceMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "invoices"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "An accepted quote's issued invoices, for the client's page (FR-5.3)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/v1/public/quotes/{token}": {
       "get": {
         "description": "No cost or margin. Each open while the quote is out is counted for the agency (FR-4.5).",
@@ -4850,6 +4944,12 @@
                     "number": {
                       "type": "number"
                     },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "revision": {
                       "type": "number"
                     },
@@ -4899,6 +4999,7 @@
                     "validUntil",
                     "status",
                     "expired",
+                    "quoteId",
                     "revision",
                     "canRespond",
                     "acceptedName",

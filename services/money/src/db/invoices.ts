@@ -117,6 +117,12 @@ export function invoiceStore(pool: DbPool) {
       return rows.map(toInvoice);
     },
 
+    /** A quote's invoices, by the quote alone: for the client's page, which knows no agency. */
+    async byQuote(quoteId: string) {
+      const { rows } = await pool.query<Row>("SELECT * FROM invoices WHERE quote_id = $1 ORDER BY due_date", [quoteId]);
+      return rows.map(toInvoice);
+    },
+
     async get(tenantId: string, id: string) {
       const { rows } = await pool.query<Row>("SELECT * FROM invoices WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
       if (!rows[0]) return undefined;

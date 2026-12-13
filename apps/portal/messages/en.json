@@ -49,6 +49,11 @@
       "locked": "This quote can't be changed any more.",
       "invalid": "Please type your name and tick the box.",
       "failed": "Something went wrong. Please try again, or message the agency."
-    }
+    },
+    "payTitle": "Payments",
+    "paidMark": "Paid, thank you",
+    "dueOn": "due {date}",
+    "overdue": "overdue",
+    "howToPay": "Pay by bKash, Nagad, bank transfer or cash as your planner told you, then send them the transaction ID. It shows here as paid once they record it."
   }
 }

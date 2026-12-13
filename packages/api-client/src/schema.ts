@@ -427,6 +427,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An accepted quote's issued invoices, for the client's page (FR-5.3)
+         * @description Only invoices that were sent; drafts and voids stay with the agency. The quote ID comes from the client's private link.
+         */
+        get: operations["money_getPublicInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/quotes/{token}": {
         parameters: {
             query?: never;
@@ -1989,6 +2009,41 @@ export interface operations {
             };
         };
     };
+    money_getPublicInvoices: {
+        parameters: {
+            query: {
+                quote: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invoices: {
+                            balanceMinor: number;
+                            currency: string;
+                            dueDate: string;
+                            number: string;
+                            overdue: boolean;
+                            paidMinor: number;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                            title: string;
+                            totalMinor: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     sales_getPublicQuotesToken: {
         parameters: {
             query?: never;
@@ -2029,6 +2084,7 @@ export interface operations {
                         }[];
                         notes: string | null;
                         number: number;
+                        quoteId: string | null;
                         revision: number;
                         /** @enum {string} */
                         status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
