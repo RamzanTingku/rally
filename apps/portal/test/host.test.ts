@@ -18,6 +18,9 @@ describe("tenant from the URL or the host (TDD §19.2)", () => {
     expect(await rewriteForHost("Book.BetaWeddings.test:443", "/", dir)).toBe("/beta-weddings");
     expect(await rewriteForHost("unknown.example", "/f/x", dir)).toBe("unknown");
     expect(await rewriteForHost("events.alpha.test", "/_next/static/a.js", dir)).toBeNull();
+    // The legal pages are Rally's own, on every domain (NFR-07).
+    expect(await rewriteForHost("events.alpha.test", "/privacy", dir)).toBeNull();
+    expect(await rewriteForHost("events.alpha.test", "/data-deletion", dir)).toBeNull();
   });
 
   it("matches platform hosts exactly or by wildcard", () => {

@@ -79,5 +79,84 @@
     "nextPay": "Next: pay {title}, {amount}, by {date}.",
     "nextAllSet": "All set! See you on {date}.",
     "nextLater": "Nothing to pay right now. Your planner will send the next invoice before it's due."
+  },
+  "legal": {
+    "updated": "Last updated 13 December 2026",
+    "links": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "deletion": "Delete my data"
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "sections": [
+        {
+          "h": "Who we are",
+          "p": "Rally is software that event agencies use to answer enquiries, send quotes and run events. When you fill in an agency's form or open a quote, the agency decides what your details are used for, and Rally keeps them for the agency."
+        },
+        {
+          "h": "What we collect",
+          "p": "What you type into a form: usually your name, phone number, email, event date, guest count and your message. We also record the words you agreed to and when, the page you came from (for example a Facebook or WhatsApp link) and, for security, your IP address for a short time."
+        },
+        {
+          "h": "How it is used",
+          "p": "Only so the agency can reply to you, prepare a quote and run your event. We don't sell your details, and we don't use them for advertising unless you agree to it on the page."
+        },
+        {
+          "h": "Who can see it",
+          "p": "The agency's own team. Rally's staff only when the agency asks for help, or when the law requires it. Our hosting and messaging providers process data for us under contract."
+        },
+        {
+          "h": "How long we keep it",
+          "p": "As long as the agency keeps working with you. Enquiries that never became an event are deleted after 24 months, unless the agency deletes them sooner."
+        },
+        {
+          "h": "Your choices",
+          "p": "You can ask to see, correct or delete your details at any time. See the data deletion page for how."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "sections": [
+        {
+          "h": "The service",
+          "p": "Rally gives event agencies forms, quotes, invoices and event tools. Each agency is responsible for its own offers, prices and events. Rally is not a party to your agreement with the agency."
+        },
+        {
+          "h": "Using the forms",
+          "p": "Give true details, and only your own or ones you have permission to share. Don't send spam, harmful files or anything unlawful. We may block submissions that look automated."
+        },
+        {
+          "h": "Quotes and payments",
+          "p": "A quote shows the agency's price and its validity date. When you accept it you agree with the agency, not with Rally. Payments go to the agency, which is responsible for refunds under its own terms."
+        },
+        {
+          "h": "Availability",
+          "p": "We work to keep Rally running, but we can't promise it will always be available or free of errors. Keep your own copy of anything important."
+        },
+        {
+          "h": "Changes",
+          "p": "We may update these terms. The date at the top shows the latest version."
+        }
+      ]
+    },
+    "deletion": {
+      "title": "Delete my data",
+      "sections": [
+        {
+          "h": "Ask the agency",
+          "p": "The agency you contacted controls your details. Message them on the phone number or WhatsApp you used, and say you want your data deleted. They can delete your enquiry, quotes and contact details from Rally."
+        },
+        {
+          "h": "If you can't reach them",
+          "p": "Write to the Rally team from the contact page of the Rally website, with the agency's name and the phone number or email you used. We check that the request is yours and pass it to the agency, or delete the data ourselves."
+        },
+        {
+          "h": "What happens next",
+          "p": "Your details are deleted within 30 days. Records the law makes us keep, such as invoices, are kept only as long as required, and then deleted. If you signed in with Facebook, this also removes the data Rally received from Facebook."
+        }
+      ]
+    }
   }
 }

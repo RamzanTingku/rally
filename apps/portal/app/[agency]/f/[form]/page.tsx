@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { agencyOr404 } from "../../../../lib/agency";
 import { loadForm } from "../../../../lib/forms";
 import { LanguageLink } from "../../../language-link";
+import { LegalLinks } from "../../../legal";
 import { EnquiryForm } from "./enquiry-form";
 
 /** An agency's public form (TDD §19.2, FR-3.4): rendered on the server, small enough for in-app browsers. */
@@ -82,8 +83,9 @@ export default async function FormPage({
           }}
         />
       )}
-      <div style={{ marginTop: 24 }}>
+      <div style={{ marginTop: 24, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <LanguageLink back={`/${agency.slug}/f/${formSlug}`} />
+        <LegalLinks />
       </div>
     </main>
   );

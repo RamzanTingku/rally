@@ -22,6 +22,13 @@ const RESERVED = new Set([
   "static",
   "cdn",
   "blog",
+  // the portal's own pages
+  "privacy",
+  "terms",
+  "data-deletion",
+  "lang",
+  "q",
+  "style-guide",
 ]);
 
 const Tenant = z.object({

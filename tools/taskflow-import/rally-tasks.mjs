@@ -707,7 +707,7 @@ export const epics = [
     ]),
     feature("Production launch", "Legal pages, deploy, cold starts, security scan and the release checklist.", [
       story("Legal pages", "As a user, I want clear privacy, terms and data deletion pages, so that I know how my data is used.", [
-        t("Privacy policy, terms and data deletion pages", "H", ["portal"], "setup guide Part B, NFR-07", "Linked from forms, portal and the Meta app", { pts: 1 }),
+        t("Privacy policy, terms and data deletion pages", "H", ["portal"], "setup guide Part B, NFR-07", "Linked from forms, portal and the Meta app", { pts: 1, done: true }),
       ]),
       story("Everything deployed", "As the owner, I want every app deployed with the right settings and kept warm, so that the first visit is fast.", [
         t("Production deploy of all apps with the TDD environment variables", "H", ["infra"], "TDD §22.3", "Live smoke tests pass", { pts: 3 }),
