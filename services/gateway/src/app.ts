@@ -2,7 +2,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import type { FastifyInstance } from "fastify";
 import { openapiDocument } from "@rally/api-client";
 import { AppError, buildServer, signContext, type ServerDeps } from "@rally/service-kit";
-import { bearerToken, noSignInYet, type AccessTokenVerifier, type Principal } from "./auth.js";
+import { bearerToken, jwtVerifier, noSignInYet, type AccessTokenVerifier, type Principal } from "./auth.js";
 import type { GatewaySettings } from "./config.js";
 import { forward } from "./forward.js";
 import { checkLimits, memoryStore, type RateLimitStore } from "./rate-limit.js";
@@ -23,7 +23,9 @@ export interface GatewayDeps extends Omit<ServerDeps, "routes" | "context"> {
 export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> {
   const { settings } = deps;
   const match = routeMatcher(deps.routes ?? ROUTES);
-  const verify = deps.verifyAccessToken ?? noSignInYet;
+  const verify =
+    deps.verifyAccessToken ??
+    (deps.settings.accessTokenPublicKey ? jwtVerifier(deps.settings.accessTokenPublicKey) : noSignInYet);
   const store = deps.rateLimitStore ?? memoryStore();
 
   const openapi = openapiDocument();
@@ -85,6 +87,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
             requestId: req.id,
             ...(principal?.userId ? { userId: principal.userId } : {}),
             ...(principal?.tenantId ? { tenantId: principal.tenantId } : {}),
+            ...(principal?.sessionId ? { sessionId: principal.sessionId } : {}),
             permissions: principal?.permissions ?? [],
             ...(typeof traceparent === "string" ? { traceparent } : {}),
           },

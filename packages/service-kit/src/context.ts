@@ -11,6 +11,8 @@ export interface RallyContext {
   requestId: string;
   userId?: string;
   tenantId?: string;
+  /** The sign-in session the access token belongs to (TDD §17.1). */
+  sessionId?: string;
   permissions: string[];
   /** W3C traceparent, so the service's spans join the gateway's trace. */
   traceparent?: string;
@@ -84,6 +86,7 @@ export function verifyContext(
     requestId: c.requestId,
     ...(c.userId ? { userId: c.userId } : {}),
     ...(c.tenantId ? { tenantId: c.tenantId } : {}),
+    ...(c.sessionId ? { sessionId: c.sessionId } : {}),
     permissions: Array.isArray(c.permissions) ? c.permissions : [],
     ...(c.traceparent ? { traceparent: c.traceparent } : {}),
   };

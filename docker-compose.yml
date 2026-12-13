@@ -14,10 +14,11 @@ x-rally-service: &rally-service
 
 x-rally-env: &rally-env # Local containers: production settings, talking to the local Postgres without TLS.
   NODE_ENV: production
-  DATABASE_TLS: local
+  DATABASE_TLS: "off" # the local Postgres container serves no TLS
   LOG_LEVEL: info
   REDIS_URL: redis://redis:6379
   CONTEXT_PUBLIC_KEY: ${CONTEXT_PUBLIC_KEY:-}
+  ACCESS_TOKEN_PUBLIC_KEY: ${ACCESS_TOKEN_PUBLIC_KEY:-}
 
 x-rally-health: &rally-health
   interval: 3s
@@ -159,6 +160,7 @@ services:
       <<: *rally-env
       PORT: "4101"
       OTEL_SERVICE_NAME: rally-identity
+      ACCESS_TOKEN_SIGNING_KEY: ${ACCESS_TOKEN_SIGNING_KEY:-}
       DATABASE_URL: postgres://rally_identity:rally-identity-dev@postgres:5432/rally
     healthcheck:
       <<: *rally-health

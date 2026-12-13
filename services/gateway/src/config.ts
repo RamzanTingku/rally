@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { ConfigError, generateContextKeys, parseEnv, privateKeyFrom, type Config } from "@rally/service-kit";
+import {
+  ConfigError,
+  generateContextKeys,
+  parseEnv,
+  privateKeyFrom,
+  publicKeyFrom,
+  type Config,
+} from "@rally/service-kit";
 import type { KeyObject } from "node:crypto";
 import { SERVICES, type ServiceName } from "./routes.js";
 import type { Limit } from "./rate-limit.js";
@@ -11,6 +18,8 @@ const perMinute = (d: number) => z.coerce.number().int().min(1).default(d);
 const GatewayEnv = z.object({
   ...Object.fromEntries(SERVICES.map((s) => [`SERVICE_URL_${s.toUpperCase()}`, url])),
   CONTEXT_SIGNING_KEY: z.string().min(1).optional(),
+  /** The identity service's access-token public key; without it every signed-in route answers 401. */
+  ACCESS_TOKEN_PUBLIC_KEY: z.string().min(1).optional(),
   RATE_LIMIT_PUBLIC_PER_MIN: perMinute(60),
   RATE_LIMIT_USER_PER_MIN: perMinute(300),
   RATE_LIMIT_TENANT_PER_MIN: perMinute(1200),
@@ -23,6 +32,7 @@ export interface GatewaySettings {
   signingKey: KeyObject;
   /** True when no key was set and a throwaway one was made (development and tests only). */
   ephemeralKey: boolean;
+  accessTokenPublicKey?: KeyObject;
   limits: { public: Limit; user: Limit; tenant: Limit };
   upstreamTimeoutMs: number;
 }
@@ -42,6 +52,7 @@ export function loadGatewaySettings(config: Config, env: NodeJS.ProcessEnv = pro
     services,
     signingKey: e.CONTEXT_SIGNING_KEY ? privateKeyFrom(e.CONTEXT_SIGNING_KEY) : generateContextKeys().privateKey,
     ephemeralKey: !e.CONTEXT_SIGNING_KEY,
+    ...(e.ACCESS_TOKEN_PUBLIC_KEY ? { accessTokenPublicKey: publicKeyFrom(e.ACCESS_TOKEN_PUBLIC_KEY) } : {}),
     limits: {
       public: { max: e.RATE_LIMIT_PUBLIC_PER_MIN, windowMs: minute },
       user: { max: e.RATE_LIMIT_USER_PER_MIN, windowMs: minute },

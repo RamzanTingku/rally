@@ -5,11 +5,12 @@ import { CONTEXT_HEADER, generateContextKeys, signContext, type RallyContext } f
 import type { Check } from "./health.js";
 import type { IdempotencyStore } from "./idempotency.js";
 import { buildService, serviceEnv, type ServiceDefinition } from "./service.js";
+import type { DbPool } from "./db/pg.js";
 
 /** A service built for tests: no network, checks that pass, and a key pair to sign context tokens with. */
 export async function testService(
   def: ServiceDefinition,
-  opts: { healthChecks?: Check[]; idempotencyStore?: IdempotencyStore } = {},
+  opts: { healthChecks?: Check[]; idempotencyStore?: IdempotencyStore; env?: NodeJS.ProcessEnv; pool?: DbPool } = {},
 ): Promise<{ app: FastifyInstance; contextHeaders: (ctx?: Partial<RallyContext>) => Record<string, string> }> {
   const keys = generateContextKeys();
   const config = loadConfig(
@@ -26,6 +27,8 @@ export async function testService(
     publicKey: keys.publicKey,
     healthChecks: opts.healthChecks ?? [{ name: def.database ? "postgres" : "redis", run: async () => {} }],
     ...(opts.idempotencyStore ? { idempotencyStore: opts.idempotencyStore } : {}),
+    ...(opts.env ? { env: opts.env } : {}),
+    ...(opts.pool ? { pool: opts.pool } : {}),
   });
   await app.ready();
   return {

@@ -28,6 +28,7 @@ export {
   type BuildServiceDeps,
   type PreparedService,
   type ServiceDefinition,
+  type RouteContext,
 } from "./service.js";
 export * from "./bus/index.js";
 export { migrateWithLock, type MigrateOptions } from "./db/migrate.js";

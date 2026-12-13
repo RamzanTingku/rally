@@ -13,6 +13,7 @@ import { buildServer } from "./server.js";
 import { migrateWithLock } from "./db/migrate.js";
 import { fileStorageFromEnv } from "./files.js";
 import { Jobs, type QueueDefinition } from "./jobs/index.js";
+import type { DbPool } from "./db/pg.js";
 import { memoryIdempotencyStore, redisIdempotencyStore, type IdempotencyStore } from "./idempotency.js";
 import { Consumer, ensureBusTables, startRelay, type Handler } from "./bus/index.js";
 
@@ -24,7 +25,8 @@ export interface ServiceDefinition {
   port: number;
   /** False for services that keep no data of their own (realtime). */
   database: boolean;
-  routes?: (v1: FastifyInstance) => Promise<void> | void;
+  /** The service's /v1 routes. `ctx` gives them the environment, config and (for services with data) the pool. */
+  routes?: (v1: FastifyInstance, ctx: RouteContext) => Promise<void> | void;
   /** The drizzle-kit migrations folder, applied at start-up under a lock (TDD §6.8). */
   migrations?: string | URL;
   /**
@@ -39,6 +41,15 @@ export interface ServiceDefinition {
   queues?: QueueDefinition<never>[];
   /** Events this service listens to (TDD §2.3). Needs a database for processed_event. */
   handlers?: Handler[];
+}
+
+/** What a service's routes are given when they are registered. */
+export interface RouteContext {
+  env: NodeJS.ProcessEnv;
+  config: Config;
+  logger: Logger;
+  /** The service's own Postgres pool; undefined for services without data, and in tests that pass none. */
+  pool?: DbPool;
 }
 
 export const defineService = (def: ServiceDefinition): ServiceDefinition => def;
@@ -79,6 +90,9 @@ export interface BuildServiceDeps {
   readinessChecks?: Check[];
   /** Where Idempotency-Key claims and stored responses live; memory when left out. */
   idempotencyStore?: IdempotencyStore;
+  /** Handed to the routes; defaults to process.env. */
+  env?: NodeJS.ProcessEnv;
+  pool?: DbPool;
 }
 
 /** Builds a service's server without listening, for tests and bundle mode. */
@@ -90,7 +104,17 @@ export function buildService(def: ServiceDefinition, deps: BuildServiceDeps): Pr
     readinessChecks: deps.readinessChecks ?? [],
     context: { publicKey: deps.publicKey, service: def.name },
     idempotency: { store: deps.idempotencyStore ?? memoryIdempotencyStore(), service: def.name },
-    ...(def.routes ? { routes: def.routes } : {}),
+    ...(def.routes
+      ? {
+          routes: (v1: FastifyInstance) =>
+            def.routes!(v1, {
+              env: deps.env ?? process.env,
+              config: deps.config,
+              logger: deps.logger,
+              ...(deps.pool ? { pool: deps.pool } : {}),
+            }),
+        }
+      : {}),
   });
 }
 
@@ -125,8 +149,10 @@ export async function prepareService(
   let idempotencyStore: IdempotencyStore;
   let jobs: Jobs | undefined;
   let closeInfra: () => Promise<void>;
+  let pool: DbPool | undefined;
   if (def.database) {
     const infra = createInfra(config);
+    pool = infra.db;
     checks = infra.checks;
     idempotencyStore = redisIdempotencyStore(infra.redis, prefix);
     // Migrations first: a failure here stops the service rather than running it on an old schema.
@@ -182,7 +208,15 @@ export async function prepareService(
     };
   }
 
-  const app = await buildService(def, { config, logger, publicKey, healthChecks: checks, idempotencyStore });
+  const app = await buildService(def, {
+    config,
+    logger,
+    publicKey,
+    healthChecks: checks,
+    idempotencyStore,
+    env,
+    ...(pool ? { pool } : {}),
+  });
   if (jobs) app.decorate("jobs", jobs);
   const files = fileStorageFromEnv(env);
   if (files) app.decorate("files", files);
