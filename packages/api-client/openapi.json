@@ -5924,6 +5924,16 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "mentions": {
+                    "default": [],
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
                   "text": {
                     "maxLength": 2000,
                     "minLength": 1,
@@ -5963,7 +5973,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Add a note to an enquiry's timeline",
+        "summary": "Add a note to an enquiry's timeline; the team members in `mentions` are notified",
         "tags": [
           "leads"
         ]
@@ -6121,6 +6131,115 @@
           }
         },
         "summary": "Move an enquiry to another pipeline stage",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/mentions": {
+      "get": {
+        "operationId": "leads_getMentions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "mentions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "byUserId": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "leadId": {
+                            "type": "string"
+                          },
+                          "leadName": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "leadId",
+                          "leadName",
+                          "byUserId",
+                          "text",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "mentions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Notes that @mention you and that you haven't marked seen (FR-3.13)",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/mentions/{id}/seen": {
+      "post": {
+        "operationId": "leads_postMentionsIdSeen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Mark a mention as seen",
         "tags": [
           "leads"
         ]

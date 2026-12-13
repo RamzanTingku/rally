@@ -118,3 +118,22 @@ export const reminders = pgTable(
   },
   (t) => [index("reminders_due").on(t.tenantId, t.userId, t.dueAt)],
 );
+
+/** @mentions in lead notes (FR-3.13): the person mentioned sees them until they mark them seen. */
+export const mentions = pgTable(
+  "mentions",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    leadId: char("lead_id", { length: 26 })
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    /** Who was mentioned, and who wrote the note */
+    userId: char("user_id", { length: 26 }).notNull(),
+    byUserId: char("by_user_id", { length: 26 }).notNull(),
+    text: varchar("text", { length: 300 }).notNull(),
+    seenAt: at("seen_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("mentions_for").on(t.tenantId, t.userId, t.seenAt)],
+);

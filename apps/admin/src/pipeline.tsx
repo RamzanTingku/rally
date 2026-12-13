@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { api, ApiError } from "./api";
 import { NewQuoteDialog, quoteNumber } from "./quotes";
-import { useNavigate, Link } from "@tanstack/react-router";
+import { useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, type Lead } from "./inbox";
 import { useSession } from "./session";
@@ -47,6 +47,12 @@ export function PipelinePage() {
   });
   const [losing, setLosing] = useState<Lead | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // A link to /pipeline?lead=… (from a mention) opens that lead's panel.
+  const href = useRouterState({ select: (s) => s.location.href });
+  useEffect(() => {
+    const lead = new URLSearchParams(href.split("?")[1] ?? "").get("lead");
+    if (lead) setOpen(lead);
+  }, [href]);
   const [over, setOver] = useState<Stage | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -460,6 +466,13 @@ function FollowUp({ leadId }: { leadId: string }) {
   const token = session?.accessToken ?? "";
   const [note, setNote] = useState("");
   const [remind, setRemind] = useState({ text: "", at: "" });
+  // Teammates to @mention (FR-3.13): a mention notifies them.
+  const team = useQuery({
+    queryKey: ["team"],
+    queryFn: () => api<{ members: { userId: string; name: string; you: boolean }[] }>("/team", { token }),
+    enabled: Boolean(token),
+  });
+  const others = (team.data?.members ?? []).filter((m) => !m.you);
   const [error, setError] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: (v: { path: string; body: object }) =>
@@ -476,10 +489,11 @@ function FollowUp({ leadId }: { leadId: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!note.trim()) return;
-          send.mutate({ path: "notes", body: { text: note.trim() } });
+          const mentions = others.filter((m) => note.includes(`@${m.name}`)).map((m) => m.userId);
+          send.mutate({ path: "notes", body: { text: note.trim(), mentions } });
           setNote("");
         }}
-        style={{ display: "flex", gap: 6 }}
+        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
       >
         <input
           aria-label={t("lead.note")}
@@ -492,6 +506,22 @@ function FollowUp({ leadId }: { leadId: string }) {
         <button type="submit" disabled={!note.trim()} style={btn}>
           {t("lead.addNote")}
         </button>
+        {others.length > 0 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", fontSize: 13, width: "100%" }}>
+            <span style={{ color: "var(--color-muted)" }}>{t("lead.mention")}</span>
+            {others.map((m) => (
+              <button
+                key={m.userId}
+                type="button"
+                aria-label={`${t("lead.mention")} ${m.name}`}
+                onClick={() => setNote((n) => `${n}${n && !n.endsWith(" ") ? " " : ""}@${m.name} `)}
+                style={{ ...btn, padding: "2px 10px", fontSize: 13 }}
+              >
+                @{m.name}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
       <form
         onSubmit={(e) => {

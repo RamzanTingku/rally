@@ -556,7 +556,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a note to an enquiry's timeline */
+        /** Add a note to an enquiry's timeline; the team members in `mentions` are notified */
         post: operations["leads_postLeadsIdNotes"];
         delete?: never;
         options?: never;
@@ -599,6 +599,40 @@ export interface paths {
          * @description Lost needs a reason (FR-3.12). Every move is recorded in the timeline.
          */
         patch: operations["leads_patchLeadsIdStage"];
+        trace?: never;
+    };
+    "/v1/mentions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notes that @mention you and that you haven't marked seen (FR-3.13) */
+        get: operations["leads_getMentions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mentions/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a mention as seen */
+        post: operations["leads_postMentionsIdSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/public/agencies/{slug}": {
@@ -2690,6 +2724,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @default [] */
+                    mentions?: string[];
                     text: string;
                 };
             };
@@ -2771,6 +2807,61 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         stage: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                    };
+                };
+            };
+        };
+    };
+    leads_getMentions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mentions: {
+                            /** Format: date-time */
+                            at: string;
+                            byUserId: string;
+                            id: string;
+                            leadId: string;
+                            leadName: string;
+                            text: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_postMentionsIdSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
                     };
                 };
             };
