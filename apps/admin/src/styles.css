@@ -268,3 +268,13 @@ select {
     clip: auto;
   }
 }
+
+/* Quote editor: totals move under the lines until the screen is wide enough for both. */
+@media (max-width: 1440px) {
+  .r-quote {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .r-quote aside {
+    position: static !important;
+  }
+}

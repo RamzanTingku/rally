@@ -519,3 +519,93 @@ describe("catalogue", () => {
     );
   });
 });
+
+describe("quotes", () => {
+  it("lists quotes and edits one: guest count drives per-head lines, totals and the private margin", async () => {
+    const quote = {
+      id: "q_1",
+      number: 7,
+      leadId: null,
+      clientName: "Farhana Akter",
+      clientPhone: null,
+      clientEmail: null,
+      title: "Wedding reception",
+      eventDate: "2027-02-14",
+      guests: 200,
+      currency: "BDT",
+      discountBp: 0,
+      vatBp: 1500,
+      notes: null,
+      terms: null,
+      validUntil: "2027-01-10",
+      status: "draft",
+      version: 3,
+      lines: [
+        {
+          section: "Catering",
+          catalogItemId: "i_1",
+          name: "Kacchi dinner",
+          description: null,
+          unit: "per_guest",
+          qtyMilli: 1000,
+          unitPriceMinor: 125_000,
+          unitCostMinor: 90_000,
+          discountBp: 0,
+        },
+      ],
+    };
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/quotes": () => ({
+        status: 200,
+        body: {
+          quotes: [
+            {
+              id: "q_1",
+              number: 7,
+              clientName: "Farhana Akter",
+              title: "Wedding reception",
+              eventDate: "2027-02-14",
+              guests: 200,
+              currency: "BDT",
+              status: "draft",
+              totalMinor: 28_750_000,
+              marginMinor: 7_000_000,
+              validUntil: "2027-01-10",
+              updatedAt: "2026-12-13T08:00:00.000Z",
+            },
+          ],
+        },
+      }),
+      "/quotes/q_1": () => ({ status: 200, body: quote }),
+      "/catalog": () => ({ status: 200, body: { items: [], packages: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/quotes")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Q-0007")).toBeTruthy();
+    expect(screen.getByText("Draft")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Farhana Akter"));
+    expect(await screen.findByRole("heading", { name: "Wedding reception" })).toBeTruthy();
+    // 200 × ৳1,250 = ৳250,000 + 15% VAT = ৳287,500; margin 28%.
+    await waitFor(() => expect(screen.getByTestId("quote-total").textContent).toContain("287,500.00"));
+    expect(screen.getByTestId("quote-margin").textContent).toContain("28.0%");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Guests" }), { target: { value: "250" } });
+    expect(screen.getByTestId("quote-total").textContent).toContain("359,375.00");
+    fireEvent.change(screen.getByRole("textbox", { name: "Discount %" }), { target: { value: "10" } });
+    // 312,500 − 10% = 281,250 + VAT 42,187.50
+    expect(screen.getByTestId("quote-total").textContent).toContain("323,437.50");
+    expect(screen.getByTestId("quote-margin").textContent).toContain("20.0%");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/quotes/q_1" && c.body)).toBe(true));
+    expect(calls.find((c) => c.path === "/quotes/q_1" && c.body)?.body).toMatchObject({
+      guests: 250,
+      discountBp: 1000,
+      vatBp: 1500,
+      version: 3,
+      lines: [{ name: "Kacchi dinner", unit: "per_guest", unitPriceMinor: 125_000, unitCostMinor: 90_000 }],
+    });
+  });
+});

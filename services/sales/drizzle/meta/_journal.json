@@ -8,6 +8,13 @@
       "when": 1797144094832,
       "tag": "0000_graceful_rumiko_fujikawa",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797144512867,
+      "tag": "0001_bizarre_komodo",
+      "breakpoints": true
     }
   ]
 }
