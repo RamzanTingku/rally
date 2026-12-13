@@ -124,6 +124,11 @@ export interface PreparedService {
   app: FastifyInstance;
   /** This service's own checks, so bundle mode can report every service on one /health. */
   checks: Check[];
+  /**
+   * With `deferAttach`, runs the service's `attach` on another server, once: bundle mode gives the
+   * realtime service the gateway, the only server that listens. Otherwise attach already ran.
+   */
+  attachTo: (target: FastifyInstance) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -135,6 +140,7 @@ export async function prepareService(
   def: ServiceDefinition,
   rawEnv: NodeJS.ProcessEnv = process.env,
   parentLogger?: Logger,
+  opts: { deferAttach?: boolean } = {},
 ): Promise<PreparedService> {
   const env = serviceEnv(def, rawEnv);
   const config = loadConfig(env, { service: `rally-${def.name}` });
@@ -220,12 +226,18 @@ export async function prepareService(
   if (jobs) app.decorate("jobs", jobs);
   const files = fileStorageFromEnv(env);
   if (files) app.decorate("files", files);
-  const detach = def.attach ? await def.attach(app, { env, config, logger }) : undefined;
+  let detach: (() => Promise<void>) | undefined;
+  const attachTo = async (target: FastifyInstance) => {
+    if (!def.attach || detach) return;
+    detach = await def.attach(target, { env, config, logger });
+  };
+  if (!opts.deferAttach) await attachTo(app);
   return {
     config,
     logger,
     app,
     checks,
+    attachTo,
     close: async () => {
       await detach?.();
       await app.close();

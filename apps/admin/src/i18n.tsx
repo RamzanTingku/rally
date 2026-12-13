@@ -95,6 +95,12 @@ const en = {
   "stage.quoted": "Quoted",
   "stage.won": "Won",
   "stage.lost": "Lost",
+  "live.newLead": "New enquiry just arrived",
+  "inbox.search": "Search name or phone",
+  "inbox.allStages": "All stages",
+  "inbox.saveView": "Save view",
+  "inbox.viewName": "View name",
+  "inbox.deleteView": "Delete view",
 } as const;
 
 type Key = keyof typeof en;
@@ -193,6 +199,12 @@ const bn: Record<Key, string> = {
   "stage.quoted": "কোটেশন দেওয়া",
   "stage.won": "পাওয়া গেছে",
   "stage.lost": "হারানো",
+  "live.newLead": "এইমাত্র নতুন জিজ্ঞাসা এসেছে",
+  "inbox.search": "নাম বা ফোন খুঁজুন",
+  "inbox.allStages": "সব ধাপ",
+  "inbox.saveView": "ভিউ সেভ করুন",
+  "inbox.viewName": "ভিউয়ের নাম",
+  "inbox.deleteView": "ভিউ মুছুন",
 };
 
 export type Lang = "en" | "bn";

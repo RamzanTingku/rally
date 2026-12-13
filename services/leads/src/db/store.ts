@@ -136,7 +136,14 @@ export function leadStore(pool: DbPool) {
       });
     },
 
-    async listLeads(tenantId: string, limit = 100, onlyId?: string): Promise<LeadListItem[]> {
+    async listLeads(
+      tenantId: string,
+      limit = 100,
+      onlyId?: string,
+      filter: { stage?: string | undefined; formId?: string | undefined; q?: string | undefined } = {},
+    ): Promise<LeadListItem[]> {
+      // A search matches the name, or the phone by its digits ("01712" finds +8801712…).
+      const digits = filter.q?.replace(/\D/g, "") ?? "";
       const { rows } = await pool.query<{
         id: string;
         name: string;
@@ -152,8 +159,19 @@ export function leadStore(pool: DbPool) {
         `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
          WHERE l.tenant_id = $1 AND ($3::char(26) IS NULL OR l.id = $3)
+           AND ($4::text IS NULL OR l.stage = $4)
+           AND ($5::char(26) IS NULL OR l.form_id = $5)
+           AND ($6::text IS NULL OR c.name ILIKE '%' || $6 || '%' OR ($7 <> '' AND c.phone LIKE '%' || ltrim($7, '0') || '%'))
          ORDER BY l.created_at DESC, l.id DESC LIMIT $2`,
-        [tenantId, limit, onlyId ?? null],
+        [
+          tenantId,
+          limit,
+          onlyId ?? null,
+          filter.stage ?? null,
+          filter.formId ?? null,
+          filter.q?.trim() || null,
+          digits,
+        ],
       );
       return rows.map((r) => ({
         id: r.id,

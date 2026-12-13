@@ -279,7 +279,7 @@ export const epics = [
     feature("Leads inbox and pipeline", "Inbox, notifications, pipeline board, lead detail and clean-up tools.", [
       story("See and answer every enquiry in one place", "As a sales planner, I want all enquiries in one live inbox with alerts, so that no lead waits for a reply.", [
         t("Email and push notifications plus per-user preferences", "H", ["api"], "FR-13.1, FR-13.6", "Each message records channel, status and error"),
-        t("Inbox: list, filters, saved views, real-time updates", "H", ["admin", "realtime"], "FR-3.11", "New submission appears within 3 s without a refresh"),
+        t("Inbox: list, filters, saved views, real-time updates", "H", ["admin", "realtime"], "FR-3.11", "New submission appears within 3 s without a refresh", { done: true }),
         t("Response-time indicator and 'Needs reply' list", "M", ["admin"], "FR-3.18", "Median first reply time on the dashboard"),
       ]),
       story("Move leads through the pipeline", "As a sales planner, I want a pipeline with notes and follow-ups, so that I always know the next step for each lead.", [

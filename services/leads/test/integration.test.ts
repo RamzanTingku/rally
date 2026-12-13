@@ -128,6 +128,15 @@ describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", ()
     });
     expect(inbox[0].answers).toMatchObject({ eventType: "holud" });
     expect(inbox[1].answers).toMatchObject({ guests: 350, eventDate: "2027-02-14" });
+    // Filters: stage, form and a search over name or phone digits.
+    const find = async (query: string) =>
+      (await app.inject({ method: "GET", url: `/v1/leads?${query}`, headers: asOwner })).json().leads.length;
+    expect(await find("q=farhana")).toBe(2);
+    expect(await find("q=01712")).toBe(2);
+    expect(await find("q=nobody")).toBe(0);
+    expect(await find("stage=new")).toBe(2);
+    expect(await find("stage=won")).toBe(0);
+    expect(await find(`form=${form.json().id}`)).toBe(2);
     const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
     expect((await app.inject({ method: "GET", url: "/v1/leads", headers: other })).json().leads).toEqual([]);
     expect((await app.inject({ method: "GET", url: "/v1/forms", headers: asOwner })).json().forms).toMatchObject([

@@ -202,7 +202,11 @@ export interface operations {
     };
     leads_getLeads: {
         parameters: {
-            query?: never;
+            query?: {
+                stage?: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                form?: string;
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
