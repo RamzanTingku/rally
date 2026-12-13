@@ -181,7 +181,8 @@ The first page after you sign in. It greets you by name and shows:
 - **New enquiries this week.**
 - **Open in the pipeline:** enquiries not yet Won or Lost.
 - **Won** and **Win rate:** how many enquiries you turned into bookings.
-- **Waiting for a reply:** enquiries still in "New", with how many hours each has been waiting. Reply to these first. When the list is empty you'll see **All caught up. Nothing is waiting.**
+- **Median first reply:** over the last 30 days, how long a client usually waits for your first answer. Moving an enquiry on from "New", or sending a quote, counts as answering; a note doesn't. Below it: how many enquiries are still waiting, and how many are near WhatsApp's 24-hour window (waiting 20 hours or more).
+- **Waiting for a reply:** enquiries nobody has answered yet, the longest wait first, with how long each has waited (for example **22h 10m**). The time turns amber after an hour and red after 20 hours. Reply to these first. The Inbox shows the same time under each waiting enquiry. When the list is empty you'll see **All caught up. Nothing is waiting.**
 - **Pipeline:** how many enquiries are in each stage.
 - **Upcoming events:** your next five events by date. Click one to open it.
 - **Clients owe you:** the total your clients still have to pay on invoices you've sent, how many invoices are **overdue**, and which ones.

@@ -1335,3 +1335,50 @@ describe("my account (FR-2.6, FR-2.7)", () => {
     expect(await screen.findByText(/পাসওয়ার্ড বদলেছে/)).toBeTruthy();
   });
 });
+
+describe("reply time (FR-3.18)", () => {
+  it("shows the median first reply and lists enquiries waiting longest first, with how long", async () => {
+    const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    const lead = (id: string, name: string, createdMin: number, firstReplyAt: string | null, stage = "new") => ({
+      id,
+      name,
+      phone: "+8801711000000",
+      email: null,
+      stage,
+      channel: "form",
+      formTitle: "Event enquiry",
+      answers: { eventType: "wedding" },
+      lostReason: null,
+      createdAt: ago(createdMin),
+      firstReplyAt,
+    });
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads": () => ({
+        status: 200,
+        body: {
+          leads: [
+            lead("l_1", "Sadia Karim", 40, null),
+            lead("l_2", "Farhana Akter", 22 * 60 + 10, null),
+            lead("l_3", "Imran Hasan", 5 * 60, ago(60), "contacted"),
+            lead("l_4", "Old Lost", 3000, null, "lost"),
+          ],
+        },
+      }),
+      "/leads/reply-time": () => ({ status: 200, body: { days: 30, medianMinutes: 105, replied: 1, waiting: 2 } }),
+      "/events": () => ({ status: 200, body: { events: [] } }),
+      "/invoices": () => ({ status: 200, body: { invoices: [] } }),
+      "/events/tasks/due": () => ({ status: 200, body: { tasks: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const tile = await screen.findByTestId("dash.firstReply");
+    await waitFor(() => expect(tile.textContent).toContain("1.8h"));
+    expect(tile.textContent).toContain("2 waiting, 1 near the 24 h window");
+
+    // Waiting longest first; the answered and the lost ones aren't waiting.
+    const waiting = screen.getAllByLabelText(/^Waiting for a reply: /).map((b) => b.getAttribute("aria-label"));
+    expect(waiting).toEqual(["Waiting for a reply: 22h 10m", "Waiting for a reply: 40m"]);
+    expect(screen.queryByText("Imran Hasan")).toBeNull();
+  });
+});

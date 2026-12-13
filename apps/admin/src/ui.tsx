@@ -96,3 +96,46 @@ export const panelBox = {
 } as const;
 export const field = { display: "flex", flexDirection: "column", gap: 6, fontWeight: 600, fontSize: 13 } as const;
 export const input = { height: 38, padding: "0 10px", font: "inherit", fontWeight: 400 } as const;
+
+/** "40m", "5h 02m", "2d 3h": how long something has waited. */
+export function waitFor(ms: number): string {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ${String(m % 60).padStart(2, "0")}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
+}
+
+/** WhatsApp lets the agency reply freely for 24 hours; after 20 the enquiry is "near the window". */
+export const NEAR_WINDOW_MS = 20 * 3_600_000;
+
+/**
+ * How long an enquiry has waited for its first reply (FR-3.18): grey for the first hour, amber after,
+ * red near the 24-hour window. The label carries the meaning; colour only adds to it.
+ */
+export function WaitBadge({ since, label }: { since: string; label: string }) {
+  const ms = Date.now() - Date.parse(since);
+  const c = ms >= NEAR_WINDOW_MS ? "#b3261e" : ms >= 3_600_000 ? "#a05a00" : "#5d6b7a";
+  return (
+    <span
+      title={label}
+      aria-label={`${label}: ${waitFor(ms)}`}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 5,
+        padding: "2px 8px",
+        borderRadius: 999,
+        background: `${c}14`,
+        color: c,
+        fontSize: 12,
+        fontWeight: 650,
+        whiteSpace: "nowrap",
+        fontVariantNumeric: "tabular-nums",
+      }}
+    >
+      <span aria-hidden="true">⏱</span>
+      {waitFor(ms)}
+    </span>
+  );
+}

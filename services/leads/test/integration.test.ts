@@ -208,6 +208,74 @@ describe.runIf(() => available)("pipeline and timeline (FR-3.12, FR-3.13)", () =
   });
 });
 
+describe.runIf(() => available)("reply time (FR-3.18)", () => {
+  it("records the first reply on each enquiry and gives the median time to it", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const submit = (name: string, phone: string) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: contextHeaders(),
+        payload: { answers: { name, phone, eventType: "wedding" }, consent: true },
+      });
+    await submit("Answered Fast", "01711000001");
+    await submit("Answered Slow", "01711000002");
+    await submit("Still Waiting", "01711000003");
+    const asOwner = contextHeaders({ userId: ulid(), tenantId });
+    const list = async () =>
+      (await app.inject({ method: "GET", url: "/v1/leads", headers: asOwner })).json().leads as {
+        id: string;
+        name: string;
+        firstReplyAt: string | null;
+      }[];
+    const byName = Object.fromEntries((await list()).map((l) => [l.name, l.id]));
+    // Pretend the enquiries came in 30 minutes and 3 hours ago.
+    await pool.query("UPDATE leads SET created_at = now() - interval '30 minutes' WHERE id = $1", [
+      byName["Answered Fast"],
+    ]);
+    await pool.query("UPDATE leads SET created_at = now() - interval '3 hours' WHERE id = $1", [
+      byName["Answered Slow"],
+    ]);
+    const time = async () =>
+      (await app.inject({ method: "GET", url: "/v1/leads/reply-time?days=30", headers: asOwner })).json();
+    expect(await time()).toEqual({ days: 30, medianMinutes: null, replied: 0, waiting: 3 });
+
+    // A note is not a reply; moving the enquiry on is.
+    await app.inject({
+      method: "POST",
+      url: `/v1/leads/${byName["Answered Fast"]}/notes`,
+      headers: asOwner,
+      payload: { text: "Call after lunch" },
+    });
+    expect((await time()).replied).toBe(0);
+    for (const n of ["Answered Fast", "Answered Slow"])
+      await app.inject({
+        method: "PATCH",
+        url: `/v1/leads/${byName[n]}/stage`,
+        headers: asOwner,
+        payload: { stage: "contacted" },
+      });
+    const r = await time();
+    expect(r).toMatchObject({ days: 30, replied: 2, waiting: 1 });
+    expect(r.medianMinutes).toBeGreaterThanOrEqual(104); // (30 min + 180 min) / 2
+    expect(r.medianMinutes).toBeLessThanOrEqual(106);
+    const after = await list();
+    expect(after.find((l) => l.name === "Still Waiting")?.firstReplyAt).toBeNull();
+    expect(after.find((l) => l.name === "Answered Fast")?.firstReplyAt).toEqual(expect.any(String));
+
+    // Another agency sees its own numbers only.
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    expect((await app.inject({ method: "GET", url: "/v1/leads/reply-time", headers: other })).json()).toEqual({
+      days: 30,
+      medianMinutes: null,
+      replied: 0,
+      waiting: 0,
+    });
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("notes and reminders (FR-3.13)", () => {
   it("adds notes to the timeline and shows a reminder to its owner once it is due", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

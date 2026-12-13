@@ -36,6 +36,8 @@ const LeadItem = z.object({
   answers: z.record(z.string(), z.unknown()),
   lostReason: z.string().nullable(),
   createdAt: z.iso.datetime(),
+  /** When the agency first answered (moved it on from New, or sent a quote); null while it waits. */
+  firstReplyAt: z.iso.datetime().nullable(),
 });
 
 export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
@@ -139,6 +141,26 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
       const { stage, form, q } = req.query;
       return { leads: await store().listLeads(inAgency(req), 200, undefined, { stage, formId: form, q }) };
     },
+  );
+
+  v1.get(
+    "/leads/reply-time",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "How fast the agency answers enquiries: median time to the first reply",
+        querystring: z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }),
+        response: {
+          200: z.object({
+            days: z.number().int(),
+            medianMinutes: z.number().int().nullable(),
+            replied: z.number().int(),
+            waiting: z.number().int(),
+          }),
+        },
+      },
+    },
+    async (req) => store().replyTime(inAgency(req), req.query.days),
   );
 
   v1.get(

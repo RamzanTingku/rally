@@ -479,6 +479,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leads/reply-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How fast the agency answers enquiries: median time to the first reply */
+        get: operations["leads_getLeadsReplyTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads/{id}": {
         parameters: {
             query?: never;
@@ -2372,6 +2389,7 @@ export interface operations {
                             /** Format: date-time */
                             createdAt: string;
                             email: string | null;
+                            firstReplyAt: string | null;
                             formTitle: string | null;
                             id: string;
                             lostReason: string | null;
@@ -2417,6 +2435,33 @@ export interface operations {
             };
         };
     };
+    leads_getLeadsReplyTime: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        days: number;
+                        medianMinutes: number | null;
+                        replied: number;
+                        waiting: number;
+                    };
+                };
+            };
+        };
+    };
     leads_getLeadsId: {
         parameters: {
             query?: never;
@@ -2442,6 +2487,7 @@ export interface operations {
                         /** Format: date-time */
                         createdAt: string;
                         email: string | null;
+                        firstReplyAt: string | null;
                         formTitle: string | null;
                         id: string;
                         lostReason: string | null;
