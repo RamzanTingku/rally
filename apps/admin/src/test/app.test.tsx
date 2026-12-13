@@ -396,6 +396,16 @@ describe("notes and reminders", () => {
     let reminders = [
       { id: "r_1", leadId: "l_1", leadName: "Rumana Akter", dueAt: "2026-12-13T09:00:00.000Z", text: "Call back" },
     ];
+    let mentions = [
+      {
+        id: "m_1",
+        leadId: "l_1",
+        leadName: "Rumana Akter",
+        byUserId: "u_rahim",
+        text: "@Test Owner she wants a rooftop",
+        at: "2026-12-13T09:00:00.000Z",
+      },
+    ];
     const calls = fakeApi({
       "/leads": () => ({
         status: 200,
@@ -434,6 +444,22 @@ describe("notes and reminders", () => {
       }),
       "/leads/l_1/notes": () => ({ status: 201, body: { ok: true } }),
       "/reminders/due": () => ({ status: 200, body: { reminders } }),
+      "/team": () => ({
+        status: 200,
+        body: {
+          myRole: "owner",
+          invites: [],
+          members: [
+            { userId: "u_me", name: "Test Owner", email: "o@x.test", role: "owner", you: true },
+            { userId: "u_rahim", name: "Rahim", email: "r@x.test", role: "planner", you: false },
+          ],
+        },
+      }),
+      "/mentions": () => ({ status: 200, body: { mentions } }),
+      "/mentions/m_1/seen": () => {
+        mentions = [];
+        return { status: 200, body: { ok: true } };
+      },
       "/reminders/r_1/done": () => {
         reminders = [];
         return { status: 200, body: { ok: true } };
@@ -448,10 +474,22 @@ describe("notes and reminders", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "Add a note" }), {
       target: { value: "Wants a rooftop venue" },
     });
+    // FR-3.13: @mention a teammate; they're sent with the note.
+    fireEvent.click(await screen.findByRole("button", { name: "Mention: Rahim" }));
+    expect((screen.getByRole("textbox", { name: "Add a note" }) as HTMLInputElement).value).toBe(
+      "Wants a rooftop venue @Rahim ",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save note" }));
     await waitFor(() =>
-      expect(calls.find((c) => c.path === "/leads/l_1/notes")?.body).toEqual({ text: "Wants a rooftop venue" }),
+      expect(calls.find((c) => c.path === "/leads/l_1/notes")?.body).toEqual({
+        text: "Wants a rooftop venue @Rahim",
+        mentions: ["u_rahim"],
+      }),
     );
+    // A note that mentions you shows until you mark it seen.
+    const mention = await screen.findByText("💬 Rahim mentioned you on Rumana Akter");
+    fireEvent.click(within(mention.parentElement!).getByRole("button", { name: "Seen" }));
+    await waitFor(() => expect(screen.queryByText("💬 Rahim mentioned you on Rumana Akter")).toBeNull());
   });
 });
 

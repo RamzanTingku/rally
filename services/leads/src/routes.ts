@@ -262,15 +262,20 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     {
       schema: {
         tags: ["leads"],
-        summary: "Add a note to an enquiry's timeline",
+        summary: "Add a note to an enquiry's timeline; the team members in `mentions` are notified",
         params: z.object({ id: z.string().length(26) }),
-        body: z.object({ text: z.string().trim().min(1).max(2000) }),
+        body: z.object({
+          text: z.string().trim().min(1).max(2000),
+          /** User ids of the team members @mentioned in the note (FR-3.13). */
+          mentions: z.array(z.string().length(26)).max(20).default([]),
+        }),
         response: { 201: z.object({ ok: z.literal(true) }) },
       },
     },
     async (req, reply) => {
       const { userId, tenantId } = member(req);
-      if (!(await store().addNote({ tenantId, leadId: req.params.id, text: req.body.text, actorUserId: userId }))) {
+      const note = { tenantId, leadId: req.params.id, text: req.body.text, actorUserId: userId };
+      if (!(await store().addNote({ ...note, mentions: req.body.mentions }))) {
         throw new AppError("not-found", "No such enquiry");
       }
       return reply.code(201).send({ ok: true as const });
@@ -326,6 +331,52 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     async (req) => {
       const { userId, tenantId } = member(req);
       return { reminders: await store().dueReminders(tenantId, userId, new Date()) };
+    },
+  );
+
+  v1.get(
+    "/mentions",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Notes that @mention you and that you haven't marked seen (FR-3.13)",
+        response: {
+          200: z.object({
+            mentions: z.array(
+              z.object({
+                id: z.string(),
+                leadId: z.string(),
+                leadName: z.string(),
+                byUserId: z.string(),
+                text: z.string(),
+                at: z.iso.datetime(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const { userId, tenantId } = member(req);
+      return { mentions: await store().unseenMentions(tenantId, userId) };
+    },
+  );
+
+  v1.post(
+    "/mentions/:id/seen",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Mark a mention as seen",
+        params: z.object({ id: z.string().length(26) }),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      const { userId, tenantId } = member(req);
+      if (!(await store().seeMention(tenantId, userId, req.params.id)))
+        throw new AppError("not-found", "No such mention");
+      return { ok: true as const };
     },
   );
 

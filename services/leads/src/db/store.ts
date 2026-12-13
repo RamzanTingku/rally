@@ -385,11 +385,62 @@ export function leadStore(pool: DbPool) {
     },
 
     /** A note in the timeline. Returns false when the agency has no such lead. */
-    async addNote(c: { tenantId: string; leadId: string; text: string; actorUserId: string }) {
+    /** A note in the timeline; each person @mentioned in it (not the author) gets a mention to see (FR-3.13). */
+    async addNote(c: { tenantId: string; leadId: string; text: string; actorUserId: string; mentions?: string[] }) {
+      const mentioned = [...new Set(c.mentions ?? [])].filter((u) => u !== c.actorUserId);
+      return withTransaction(pool, async (tx) => {
+        const { rowCount } = await tx.query(
+          `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id)
+           SELECT $1, $2, id, 'note', $4, $5 FROM leads WHERE id = $3 AND tenant_id = $2`,
+          [
+            ulid(),
+            c.tenantId,
+            c.leadId,
+            JSON.stringify({ text: c.text, ...(mentioned.length ? { mentions: mentioned } : {}) }),
+            c.actorUserId,
+          ],
+        );
+        if (rowCount !== 1) return false;
+        for (const userId of mentioned) {
+          await tx.query(
+            "INSERT INTO mentions (id, tenant_id, lead_id, user_id, by_user_id, text) VALUES ($1, $2, $3, $4, $5, $6)",
+            [ulid(), c.tenantId, c.leadId, userId, c.actorUserId, c.text.slice(0, 300)],
+          );
+        }
+        return true;
+      });
+    },
+
+    /** Mentions of this person they haven't marked seen, newest first. */
+    async unseenMentions(tenantId: string, userId: string) {
+      const { rows } = await pool.query<{
+        id: string;
+        lead_id: string;
+        name: string;
+        by_user_id: string;
+        text: string;
+        created_at: Date;
+      }>(
+        `SELECT m.id, m.lead_id, c.name, m.by_user_id, m.text, m.created_at
+           FROM mentions m JOIN leads l ON l.id = m.lead_id JOIN contacts c ON c.id = l.contact_id
+          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.seen_at IS NULL
+          ORDER BY m.created_at DESC LIMIT 50`,
+        [tenantId, userId],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        leadId: r.lead_id,
+        leadName: r.name,
+        byUserId: r.by_user_id,
+        text: r.text,
+        at: r.created_at.toISOString(),
+      }));
+    },
+
+    async seeMention(tenantId: string, userId: string, id: string) {
       const { rowCount } = await pool.query(
-        `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id)
-         SELECT $1, $2, id, 'note', $4, $5 FROM leads WHERE id = $3 AND tenant_id = $2`,
-        [ulid(), c.tenantId, c.leadId, JSON.stringify({ text: c.text }), c.actorUserId],
+        "UPDATE mentions SET seen_at = now() WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND seen_at IS NULL",
+        [id, tenantId, userId],
       );
       return rowCount === 1;
     },

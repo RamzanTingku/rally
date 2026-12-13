@@ -381,6 +381,40 @@ describe.runIf(() => available)("notes and reminders (FR-3.13)", () => {
     expect((await post(`/v1/leads/${lead.id}/reminders`, { dueAt: future, text: "x" }, other)).statusCode).toBe(404);
     await app.close();
   });
+  it("notifies each person @mentioned in a note until they mark it seen", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    await app.inject({
+      method: "POST",
+      url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+      headers: contextHeaders(),
+      payload: { answers: { name: "Nusrat Jahan", phone: "01911000222", eventType: "wedding" }, consent: true },
+    });
+    const [meId, rahimId] = [ulid(), ulid()];
+    const me = contextHeaders({ userId: meId, tenantId });
+    const rahim = contextHeaders({ userId: rahimId, tenantId });
+    const [lead] = (await app.inject({ method: "GET", url: "/v1/leads", headers: me })).json().leads;
+    const note = { text: "@Rahim can you call her about the venue?", mentions: [rahimId, meId, rahimId] };
+    expect(
+      (await app.inject({ method: "POST", url: `/v1/leads/${lead.id}/notes`, headers: me, payload: note })).statusCode,
+    ).toBe(201);
+    const mentions = async (headers: Record<string, string>) =>
+      (await app.inject({ method: "GET", url: "/v1/mentions", headers })).json().mentions;
+    // Rahim gets one mention; the author doesn't mention themself.
+    const [m] = await mentions(rahim);
+    expect(await mentions(rahim)).toHaveLength(1);
+    expect(m).toMatchObject({ leadId: lead.id, leadName: "Nusrat Jahan", byUserId: meId, text: note.text });
+    expect(await mentions(me)).toEqual([]);
+    const timeline = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: me })).json().timeline;
+    expect(timeline[1].data).toEqual({ text: note.text, mentions: [rahimId] });
+    // Only Rahim can mark it seen, and then it's gone.
+    const seen = (headers: Record<string, string>) =>
+      app.inject({ method: "POST", url: `/v1/mentions/${m.id}/seen`, headers, payload: {} });
+    expect((await seen(me)).statusCode).toBe(404);
+    expect((await seen(rahim)).statusCode).toBe(200);
+    expect(await mentions(rahim)).toEqual([]);
+    await app.close();
+  });
 });
 
 describe.runIf(() => available)("a quote made from an enquiry (FR-3.16)", () => {

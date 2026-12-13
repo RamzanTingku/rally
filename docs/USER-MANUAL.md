@@ -180,6 +180,8 @@ Open any enquiry (from the Inbox or the Pipeline) to see its panel.
 
 **Notes:** write anything your team should know, such as "Wants a stage with flowers, budget about ৳5 lakh". Type in **Add a note** and click **Save note**. Notes appear in the timeline with your name and the time.
 
+**Mention a teammate:** under the note box, click **@Name** to add a teammate to your note, then **Save note**. They see a card at the top right of Rally saying, for example, *"Rahim mentioned you on Farhana Akter"*, with **Open** (goes to the enquiry) and **Seen**. The card stays until they click one of them.
+
 **Reminders:** so you never forget to call someone back.
 
 1. In **Remind me to…** write what to do, for example "Call back about the venue".
