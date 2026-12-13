@@ -19,6 +19,7 @@ import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
+import { TeamPage } from "./team";
 import { CataloguePage } from "./catalogue";
 import { FinancePage } from "./finance";
 import { EventPage, EventsPage } from "./events";
@@ -28,6 +29,7 @@ import {
   CreateAgencyPage,
   ForgotPasswordPage,
   ResetPasswordPage,
+  JoinPage,
   SignInPage,
   SignUpPage,
   VerifyEmailPage,
@@ -77,6 +79,7 @@ const createAgency = createRoute({
   },
   component: CreateAgencyPage,
 });
+const join = createRoute({ getParentRoute: () => root, path: "/join", component: JoinPage });
 const resetPassword = createRoute({
   getParentRoute: () => root,
   path: "/reset-password",
@@ -115,7 +118,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
                     ? FinancePage
                     : item.path === "/events"
                       ? EventsPage
-                      : () => <Section item={item} />,
+                      : item.path === "/settings"
+                        ? TeamPage
+                        : () => <Section item={item} />,
   }),
 );
 
@@ -137,6 +142,7 @@ const routeTree = root.addChildren([
   forgot,
   verifyEmail,
   resetPassword,
+  join,
   createAgency,
   signedIn.addChildren([...sections, quoteEditor, eventPage]),
 ]);

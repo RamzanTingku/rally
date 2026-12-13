@@ -89,3 +89,20 @@ export const memberships = pgTable(
   },
   (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId), index("memberships_user").on(t.userId)],
 );
+
+/** Invitations to join an agency (FR-2.4): one-use email link, 7 days, hash only. */
+export const invites = pgTable(
+  "invites",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    role: varchar("role", { length: 30 }).notNull(),
+    tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+    invitedBy: char("invited_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    expiresAt: at("expires_at").notNull(),
+    acceptedAt: at("accepted_at"),
+  },
+  (t) => [index("invites_tenant").on(t.tenantId)],
+);

@@ -9,7 +9,7 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | Step | What the agency can do | State |
 |---|---|---|
 | 1. Sign up | Create an agency, sign in, reset a password | Built |
-| 2. Team | Invite planners and finance staff with a role; each role sees only what it should | To do |
+| 2. Team | Invite planners and finance staff with a role; each role sees only what it should | Partly built (invites done, role limits next) |
 | 3. Enquiries | Share an enquiry form link; enquiries land in the inbox and pipeline | Built |
 | 4. Lead to client | Turn an enquiry into a client with a draft quote in one click | Built |
 | 5. Quotes | Build a quote, send the link, client accepts or asks for changes, versions | Built |

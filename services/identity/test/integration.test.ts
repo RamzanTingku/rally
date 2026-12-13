@@ -346,3 +346,64 @@ describe.runIf(() => available)("agency ownership and switching (FR-1.1)", () =>
     await app.close();
   });
 });
+
+describe.runIf(() => available)("team and invitations (FR-2.4)", () => {
+  it("an owner invites by email; the link creates the account and the membership once; roles guard the team", async () => {
+    const { defineService } = await import("@rally/service-kit");
+    const { teamRoutes } = await import("../src/team.js");
+    const { noBreachCheck } = await import("../src/auth/passwords.js");
+    const mail = memoryMailer();
+    const team = defineService({
+      name: "identity",
+      port: 4101,
+      database: true,
+      routes: (v1, { pool: p }) =>
+        teamRoutes(v1, { pool: p!, mail, appUrl: "http://app.test", breached: noBreachCheck }),
+    });
+    const { app, contextHeaders } = await testService(team, { pool });
+    const tenantId = ulid();
+    const ownerId = await newUser();
+    await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')", [
+      ulid(),
+      tenantId,
+      ownerId,
+    ]);
+    const asOwner = contextHeaders({ userId: ownerId, tenantId });
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, headers = asOwner, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+
+    const sent = await call("POST", "/team/invites", asOwner, { email: "Rina@Example.test", role: "planner" });
+    expect(sent.statusCode).toBe(201);
+    const link = /join\?token=(\S+)/.exec(mail.sent.at(-1)!.text)![1]!;
+    expect(mail.sent.at(-1)!.to).toBe("rina@example.test");
+    expect((await call("GET", "/team")).json().invites).toHaveLength(1);
+
+    const view = await call("GET", `/public/invites/${link}`, contextHeaders());
+    expect(view.json()).toEqual({ email: "rina@example.test", role: "planner", hasAccount: false });
+    const joined = await call("POST", `/public/invites/${link}/accept`, contextHeaders(), {
+      name: "Rina",
+      password: "a-long-password-9",
+    });
+    expect(joined.statusCode).toBe(200);
+    expect((await call("POST", `/public/invites/${link}/accept`, contextHeaders(), { password: "x" })).statusCode).toBe(
+      404,
+    );
+
+    const list = (await call("GET", "/team")).json();
+    expect(list.invites).toHaveLength(0);
+    const rina = list.members.find((m: { email: string }) => m.email === "rina@example.test");
+    expect(rina).toMatchObject({ name: "Rina", role: "planner", you: false });
+
+    // A planner can see the team but not change it; the last owner can't be demoted.
+    const asRina = contextHeaders({ userId: rina.userId, tenantId });
+    expect((await call("GET", "/team", asRina)).json().myRole).toBe("planner");
+    expect((await call("POST", "/team/invites", asRina, { email: "x@example.test", role: "owner" })).statusCode).toBe(
+      403,
+    );
+    expect((await call("PUT", `/team/members/${ownerId}`, asOwner, { role: "finance" })).statusCode).toBe(409);
+    expect((await call("PUT", `/team/members/${rina.userId}`, asOwner, { role: "finance" })).statusCode).toBe(204);
+    expect((await call("DELETE", `/team/members/${rina.userId}`)).statusCode).toBe(204);
+    expect((await call("GET", "/team", asRina)).statusCode).toBe(403);
+    await app.close();
+  });
+});
