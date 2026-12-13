@@ -372,3 +372,51 @@ describe.runIf(() => available)("event expenses (FR-11.1)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("vendor bill payments (FR-7.5)", () => {
+  it("records each bill payment once as the event's expense, which can't be deleted here", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const eventId = ulid();
+    const paymentId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const handler = service.handlers!.find((h) => h.event.type === "bill.paid")!;
+    const paid = {
+      tenantId,
+      data: {
+        billId: ulid(),
+        paymentId,
+        eventId,
+        vendorName: "Dhaka Kitchen",
+        description: "Dinner for 80 (bill DK-17)",
+        amount: { amountMinor: 3_000_000, currency: "BDT" },
+        method: "bank",
+        paidOn: "2026-12-13",
+        paidBy: ulid(),
+      },
+    };
+    const c = await pool.connect();
+    try {
+      await handler.handle(paid as never, c);
+    } finally {
+      c.release();
+    }
+    const list = (await app.inject({ method: "GET", url: `/v1/expenses?eventId=${eventId}`, headers: as })).json();
+    expect(list.totalMinor).toBe(3_000_000);
+    expect(list.expenses[0]).toMatchObject({
+      description: "Dinner for 80 (bill DK-17)",
+      paidTo: "Dhaka Kitchen",
+      method: "bank",
+      fromBill: true,
+    });
+    // It still feeds the budget alerts.
+    const { rows } = await pool.query(
+      "SELECT 1 FROM outbox WHERE type = 'expense.recorded' AND envelope->>'tenantId' = $1",
+      [tenantId],
+    );
+    expect(rows).toHaveLength(1);
+    const del = await app.inject({ method: "DELETE", url: `/v1/expenses/${list.expenses[0].id}`, headers: as });
+    expect(del.statusCode).toBe(409);
+    await app.close();
+  });
+});

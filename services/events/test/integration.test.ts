@@ -106,6 +106,109 @@ describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
   });
 });
 
+describe.runIf(() => available)("vendor bills (FR-7.5)", () => {
+  it("takes part payments, shows what is owed by age and tells the money service", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST" | "PUT", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const ev = (
+      await call("POST", "/events", {
+        name: "Office dinner",
+        type: "corporate",
+        clientName: "Acme",
+        startDate: "2026-11-20",
+      })
+    ).json();
+    const vendor = (await call("POST", "/vendors", { name: "Dhaka Kitchen", category: "catering" })).json();
+    const booking = (
+      await call("POST", `/events/${ev.id}/bookings`, {
+        vendorId: vendor.id,
+        service: "Dinner for 80",
+        amountMinor: 5_000_000,
+      })
+    ).json();
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000 + 6 * 3_600_000).toISOString().slice(0, 10);
+
+    const late = (
+      await call("POST", "/bills", {
+        bookingId: booking.id,
+        reference: "DK-17",
+        amountMinor: 5_000_000,
+        dueDate: day(-40),
+      })
+    ).json();
+    await call("POST", "/bills", { bookingId: booking.id, amountMinor: 1_000_000, dueDate: day(10) });
+    expect((await call("POST", "/bills", { bookingId: ulid(), amountMinor: 1, dueDate: day(1) })).statusCode).toBe(404);
+
+    // A part payment lowers the balance; paying more than is owed is refused.
+    const pay = (amountMinor: number) =>
+      call("POST", `/bills/${late.id}/payments`, { amountMinor, method: "bkash", paidOn: day(0) });
+    const first = await pay(3_000_000);
+    expect(first.statusCode, first.body).toBe(201);
+    expect((await pay(2_500_000)).statusCode).toBe(409);
+
+    const all = (await call("GET", "/bills")).json();
+    expect(
+      all.bills.map((b: { status: string; balanceMinor: number; daysLate: number }) => [
+        b.status,
+        b.balanceMinor,
+        b.daysLate,
+      ]),
+    ).toEqual([
+      ["overdue", 2_000_000, 40],
+      ["due", 1_000_000, 0],
+    ]);
+    expect(all.bills[0]).toMatchObject({
+      vendorName: "Dhaka Kitchen",
+      eventName: "Office dinner",
+      what: "Dinner for 80",
+      reference: "DK-17",
+      currency: "BDT",
+    });
+    expect(all.bills[0].payments).toEqual([{ amountMinor: 3_000_000, method: "bkash", paidOn: day(0) }]);
+    expect(all.aging).toEqual([
+      {
+        currency: "BDT",
+        notYetDue: 1_000_000,
+        late1to30: 0,
+        late31to60: 2_000_000,
+        late61to90: 0,
+        lateOver90: 0,
+        totalMinor: 3_000_000,
+      },
+    ]);
+
+    // The money service hears about the payment, to record it as the event's expense.
+    const { rows } = await pool.query(
+      "SELECT envelope->'data' AS data FROM outbox WHERE type = 'bill.paid' AND envelope->>'tenantId' = $1",
+      [tenantId],
+    );
+    expect(rows.map((r) => r.data)).toMatchObject([
+      {
+        eventId: ev.id,
+        vendorName: "Dhaka Kitchen",
+        description: "Dinner for 80 (bill DK-17)",
+        amount: { amountMinor: 3_000_000, currency: "BDT" },
+      },
+    ]);
+
+    // Paid in full, it leaves the open list; another agency sees nothing and can't pay.
+    expect((await pay(2_000_000)).statusCode).toBe(201);
+    expect((await call("GET", "/bills?open=1")).json().bills).toHaveLength(1);
+    expect((await call("GET", `/bills?eventId=${ev.id}`)).json().bills[0].status).toBe("paid");
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("GET", "/bills", undefined, other)).json().bills).toEqual([]);
+    expect(
+      (await call("POST", `/bills/${late.id}/payments`, { amountMinor: 1, method: "cash", paidOn: day(0) }, other))
+        .statusCode,
+    ).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("budget alerts (FR-11.3)", () => {
   it("warns once at 80% and once at 100% of the budget", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

@@ -462,7 +462,7 @@ export const epics = [
       ]),
       story("Vendors confirm and bill by link", "As a vendor, I want to confirm bookings and send invoices from a link, so that I don't need an account.", [
         t("Vendor link: confirm, schedule, map, upload invoice", "M", ["portal"], "FR-7.4, TDD §10.11", "Upload creates a draft bill", { pts: 3 }),
-        t("Vendor bills, payables and aging", "H", ["api", "admin"], "FR-7.5", "Totals match the P&L", { pts: 3 }),
+        t("Vendor bills, payables and aging", "H", ["api", "admin"], "FR-7.5", "Totals match the P&L", { pts: 3, done: true }),
       ]),
     ]),
     feature("Expenses and budgets", "Receipts, approvals, splits, budgets and reimbursements.", [

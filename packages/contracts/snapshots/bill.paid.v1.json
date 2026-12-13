@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "billId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "paymentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vendorName": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        }
+      },
+      "required": ["amountMinor", "currency"],
+      "additionalProperties": false
+    },
+    "method": {
+      "type": "string"
+    },
+    "paidOn": {
+      "type": "string"
+    },
+    "paidBy": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["billId", "paymentId", "eventId", "vendorName", "description", "amount", "method", "paidOn", "paidBy"],
+  "additionalProperties": false
+}

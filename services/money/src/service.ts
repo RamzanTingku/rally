@@ -1,3 +1,4 @@
+import { expenseOnBillPaid } from "./bills.js";
 import { defineService, type QueueDefinition } from "@rally/service-kit";
 import { claimRoutes } from "./claims.js";
 import { expenseRoutes } from "./expenses.js";
@@ -26,7 +27,7 @@ export const moneyService = (opts: { mailer?: Mailer } = {}) =>
       expenseRoutes(v1, { pool });
     },
     // An accepted quote gets its deposit and instalment invoices (FR-4.7).
-    handlers: [scheduleOnAcceptance],
+    handlers: [scheduleOnAcceptance, expenseOnBillPaid],
   });
 
 export const service = moneyService();
