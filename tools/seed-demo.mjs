@@ -120,7 +120,47 @@ if (inbox.every((l) => l.stage === "new")) {
   }
 }
 
+// A catalogue to quote from (FR-4.2), once: only while it is empty. Amounts are in poisha.
+const catalog = must(await call("/catalog?archived=true", { token }), "Catalogue");
+const catalogItems = [
+  ["Kacchi biryani dinner", "Catering", "per_guest", 90_000, 125_000, "Star Kabab & Caterers"],
+  ["Welcome drinks", "Catering", "per_guest", 8_000, 15_000, "Star Kabab & Caterers"],
+  ["Stage and backdrop décor", "Décor", "each", 5_500_000, 7_500_000, "Bloom Décor"],
+  ["Flower entrance arch", "Décor", "each", 1_200_000, 1_800_000, "Bloom Décor"],
+  ["Photographer", "Photo and video", "per_hour", 200_000, 350_000, "Lens Story"],
+  ["Cinematic video", "Photo and video", "each", 4_000_000, 6_000_000, "Lens Story"],
+  ["Guest bus (40 seats)", "Transport", "per_day", 1_000_000, 1_400_000, "Green Line Rentals"],
+  ["Sound and lights", "Production", "per_day", 2_500_000, 3_500_000, null],
+];
+if (catalog.items.length === 0) {
+  const ids = {};
+  for (const [name, category, unit, costMinor, priceMinor, vendorName] of catalogItems) {
+    ids[name] = must(
+      await call("/catalog/items", { token, body: { name, category, unit, costMinor, priceMinor, vendorName, currency: agency.currency } }),
+      `Catalogue item ${name}`,
+    ).id;
+  }
+  must(
+    await call("/catalog/packages", {
+      token,
+      body: {
+        name: "Wedding essentials",
+        category: "Packages",
+        currency: agency.currency,
+        parts: [
+          { itemId: ids["Kacchi biryani dinner"], qtyMilli: 1000 },
+          { itemId: ids["Welcome drinks"], qtyMilli: 1000 },
+          { itemId: ids["Stage and backdrop décor"], qtyMilli: 1000 },
+          { itemId: ids["Photographer"], qtyMilli: 6000 },
+        ],
+      },
+    }),
+    "Catalogue package",
+  );
+}
+
 console.log(`Demo agency "${agency.name}" (${agency.slug}) on a ${agency.plan} trial until ${agency.trialEndsAt?.slice(0, 10)}`);
 console.log(`Inbox: ${existing === 0 ? people.length : existing} enquiries`);
+console.log(`Catalogue: ${catalog.items.length === 0 ? catalogItems.length : catalog.items.length} items`);
 console.log(`Sign in at http://localhost:5173 as ${EMAIL}; the password is SEED_DEMO_PASSWORD in .env`);
 console.log(`Public form: http://localhost:3001/${agency.slug}/f/enquiry`);

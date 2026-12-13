@@ -19,6 +19,7 @@ import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
+import { CataloguePage } from "./catalogue";
 import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
@@ -103,7 +104,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
             ? PipelinePage
             : item.path === "/clients"
               ? ClientsPage
-              : () => <Section item={item} />,
+              : item.path === "/catalogue"
+                ? CataloguePage
+                : () => <Section item={item} />,
   }),
 );
 
