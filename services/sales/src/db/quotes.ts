@@ -1,11 +1,14 @@
 import { ulid } from "ulid";
 import { quoteTotals, type LineUnit, type QuoteTotals } from "@rally/shared";
 import { randomBytes } from "node:crypto";
-import { quoteDrafted, quoteSent } from "@rally/contracts";
+import { quoteAcceptedV2, quoteChangesRequested, quoteDrafted, quoteSent } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
 
-export const QUOTE_STATUSES = ["draft", "sent", "accepted", "declined", "expired"] as const;
+export const QUOTE_STATUSES = ["draft", "sent", "accepted", "declined", "expired", "revised"] as const;
+
+/** Today's date in Dhaka (UTC+6, no daylight saving), where a quote's "valid until" day is counted. */
+export const dhakaToday = (now = new Date()) => new Date(now.getTime() + 6 * 3_600_000).toISOString().slice(0, 10);
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
 export interface QuoteLine {
@@ -43,7 +46,19 @@ export interface Tracking {
   openCount: number;
 }
 
-export interface Quote extends QuoteFields, Tracking {
+/** Versions (FR-4.6): each change the client asks for opens the next revision. */
+export interface Revisions {
+  revision: number;
+  previousId: string | null;
+  /** The revision made from this one, once the client asked for changes. */
+  nextId: string | null;
+  changeNote: string | null;
+  changesRequestedAt: string | null;
+  acceptedAt: string | null;
+  acceptedName: string | null;
+}
+
+export interface Quote extends QuoteFields, Tracking, Revisions {
   id: string;
   number: number;
   leadId: string | null;
@@ -59,6 +74,7 @@ export interface Quote extends QuoteFields, Tracking {
 export interface QuoteListItem {
   id: string;
   number: number;
+  revision: number;
   clientName: string;
   title: string;
   eventDate: string | null;
@@ -107,6 +123,13 @@ function toQuote(r: Row, lines: QuoteLine[]): Quote {
     firstOpenedAt: r.first_opened_at ? iso(r.first_opened_at) : null,
     lastOpenedAt: r.last_opened_at ? iso(r.last_opened_at) : null,
     openCount: (r.open_count as number) ?? 0,
+    revision: (r.revision as number) ?? 1,
+    previousId: (r.previous_id as string | null)?.trim() ?? null,
+    nextId: (r.next_id as string | null)?.trim() ?? null,
+    changeNote: (r.change_note as string | null) ?? null,
+    changesRequestedAt: r.changes_requested_at ? iso(r.changes_requested_at) : null,
+    acceptedAt: r.accepted_at ? iso(r.accepted_at) : null,
+    acceptedName: (r.accepted_name as string | null) ?? null,
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),
   };
@@ -138,8 +161,15 @@ export function quoteStore(pool: DbPool) {
       via: "email" | "whatsapp" | "link",
     ): Promise<Quote | "empty" | "locked" | undefined> {
       const status = await withTransaction(pool, async (db) => {
-        const { rows } = await db.query<{ status: string; number: number; lead_id: string | null; lines: string }>(
-          `SELECT status, number, lead_id, (SELECT count(*) FROM quote_lines l WHERE l.quote_id = q.id) AS lines
+        const { rows } = await db.query<{
+          status: string;
+          number: number;
+          lead_id: string | null;
+          lines: string;
+          previous_id: string | null;
+        }>(
+          `SELECT status, number, lead_id, previous_id,
+             (SELECT count(*) FROM quote_lines l WHERE l.quote_id = q.id) AS lines
            FROM quotes q WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
           [tenantId, id],
         );
@@ -147,11 +177,22 @@ export function quoteStore(pool: DbPool) {
         if (!cur) return undefined;
         if (cur.status !== "draft" && cur.status !== "sent") return "locked" as const;
         if (Number(cur.lines) === 0) return "empty" as const;
+        // A new revision takes over the client's link, so the link they have always shows the latest (FR-5.2).
+        let token = randomBytes(24).toString("base64url");
+        if (cur.previous_id) {
+          const prev = await db.query<{ share_token: string | null }>(
+            `UPDATE quotes p SET share_token = NULL FROM (SELECT share_token FROM quotes
+               WHERE tenant_id = $1 AND id = $2 FOR UPDATE) old
+             WHERE p.tenant_id = $1 AND p.id = $2 RETURNING old.share_token`,
+            [tenantId, cur.previous_id],
+          );
+          token = prev.rows[0]?.share_token ?? token;
+        }
         await db.query(
           `UPDATE quotes SET status = 'sent', sent_at = now(), sent_via = $3,
              share_token = coalesce(share_token, $4), updated_at = now()
            WHERE tenant_id = $1 AND id = $2`,
-          [tenantId, id, via, randomBytes(24).toString("base64url")],
+          [tenantId, id, via, token],
         );
         await publish(
           db,
@@ -166,7 +207,9 @@ export function quoteStore(pool: DbPool) {
     },
 
     /** The client's view by link: counts the open while the quote is out (not after it is decided). */
-    async openByToken(token: string): Promise<(Quote & { tenantId: string; expired: boolean }) | undefined> {
+    async openByToken(
+      token: string,
+    ): Promise<(Quote & { tenantId: string; expired: boolean; previousLines: QuoteLine[] | null }) | undefined> {
       const { rows } = await pool.query<Row>(
         `UPDATE quotes SET open_count = open_count + CASE WHEN status = 'sent' THEN 1 ELSE 0 END,
            first_opened_at = CASE WHEN status = 'sent' THEN coalesce(first_opened_at, now()) ELSE first_opened_at END,
@@ -178,8 +221,95 @@ export function quoteStore(pool: DbPool) {
       if (!r) return undefined;
       const q = await this.get(r.tenant_id as string, r.id as string);
       if (!q) return undefined;
-      const today = new Date().toISOString().slice(0, 10);
-      return { ...q, tenantId: r.tenant_id as string, expired: q.status === "sent" && q.validUntil < today };
+      const previous = q.previousId ? await this.get(r.tenant_id as string, q.previousId) : undefined;
+      return {
+        ...q,
+        tenantId: r.tenant_id as string,
+        expired: q.status === "sent" && q.validUntil < dhakaToday(),
+        previousLines: previous?.lines ?? null,
+      };
+    },
+
+    /**
+     * The client accepts by link (FR-4.6): typed name, time and IP are kept, and the quote locks.
+     * Only a sent quote within its date can be accepted.
+     */
+    async accept(token: string, name: string, ip: string | null): Promise<"ok" | "expired" | "locked" | undefined> {
+      return withTransaction(pool, async (db) => {
+        const { rows } = await db.query<Row>("SELECT * FROM quotes WHERE share_token = $1 FOR UPDATE", [token]);
+        const r = rows[0];
+        if (!r) return undefined;
+        if (r.status === "accepted") return "ok"; // a double click
+        if (r.status !== "sent") return "locked";
+        if ((r.valid_until as string) < dhakaToday()) return "expired";
+        await db.query(
+          `UPDATE quotes SET status = 'accepted', accepted_at = now(), accepted_name = $2, accepted_ip = $3,
+             updated_at = now() WHERE id = $1`,
+          [r.id, name, ip],
+        );
+        const leadId = (r.lead_id as string | null)?.trim();
+        await publish(
+          db,
+          quoteAcceptedV2,
+          {
+            quoteId: r.id as string,
+            number: r.number as number,
+            revision: r.revision as number,
+            acceptedName: name,
+            total: { amountMinor: Number(r.total_minor), currency: (r.currency as string).trim() },
+            ...(leadId ? { leadId } : {}),
+          },
+          { tenantId: (r.tenant_id as string).trim() },
+        );
+        return "ok";
+      });
+    },
+
+    /**
+     * The client asks for changes (FR-4.6): this version is marked revised and the next revision opens as a
+     * draft copy for the planner, with the client's note. The link moves to it once it is sent.
+     */
+    async requestChanges(token: string, comment: string): Promise<"ok" | "locked" | undefined> {
+      return withTransaction(pool, async (db) => {
+        const { rows } = await db.query<Row>("SELECT * FROM quotes WHERE share_token = $1 FOR UPDATE", [token]);
+        const r = rows[0];
+        if (!r) return undefined;
+        if (r.status !== "sent") return "locked";
+        const tenantId = (r.tenant_id as string).trim();
+        const id = ulid();
+        const revision = (r.revision as number) + 1;
+        await db.query(
+          "UPDATE quotes SET status = 'revised', changes_requested_at = now(), updated_at = now() WHERE id = $1",
+          [r.id],
+        );
+        await db.query(
+          `INSERT INTO quotes (id, tenant_id, number, revision, previous_id, change_note, lead_id, client_name,
+             client_phone, client_email, title, event_date, guests, currency, discount_bp, vat_bp, notes, terms,
+             valid_until, status, total_minor, margin_minor, created_by)
+           SELECT $2, tenant_id, number, $3, id, $4, lead_id, client_name, client_phone, client_email, title,
+             event_date, guests, currency, discount_bp, vat_bp, notes, terms, valid_until, 'draft', total_minor,
+             margin_minor, created_by
+           FROM quotes WHERE id = $1`,
+          [r.id, id, revision, comment],
+        );
+        const lines = await db.query<Row>("SELECT * FROM quote_lines WHERE quote_id = $1 ORDER BY position", [r.id]);
+        await writeLines(db, tenantId, id, lines.rows.map(toLine));
+        const leadId = (r.lead_id as string | null)?.trim();
+        await publish(
+          db,
+          quoteChangesRequested,
+          {
+            quoteId: id,
+            previousId: r.id as string,
+            number: r.number as number,
+            revision,
+            comment,
+            ...(leadId ? { leadId } : {}),
+          },
+          { tenantId },
+        );
+        return "ok";
+      });
     },
 
     async list(tenantId: string, opts: { status?: QuoteStatus | undefined; q?: string | undefined } = {}) {
@@ -194,7 +324,7 @@ export function quoteStore(pool: DbPool) {
         where += ` AND (client_name ILIKE $${params.length} OR title ILIKE $${params.length})`;
       }
       const { rows } = await pool.query<Row>(
-        `SELECT id, number, client_name, title, event_date, guests, currency, status, total_minor, margin_minor,
+        `SELECT id, number, revision, client_name, title, event_date, guests, currency, status, total_minor, margin_minor,
                 valid_until, updated_at
          FROM quotes WHERE ${where} ORDER BY updated_at DESC LIMIT 200`,
         params,
@@ -202,6 +332,7 @@ export function quoteStore(pool: DbPool) {
       return rows.map((r): QuoteListItem => ({
         id: r.id as string,
         number: r.number as number,
+        revision: r.revision as number,
         clientName: r.client_name as string,
         title: r.title as string,
         eventDate: (r.event_date as string | null) ?? null,
@@ -216,7 +347,11 @@ export function quoteStore(pool: DbPool) {
     },
 
     async get(tenantId: string, id: string): Promise<Quote | undefined> {
-      const { rows } = await pool.query<Row>("SELECT * FROM quotes WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
+      const { rows } = await pool.query<Row>(
+        `SELECT q.*, (SELECT n.id FROM quotes n WHERE n.tenant_id = q.tenant_id AND n.previous_id = q.id) AS next_id
+         FROM quotes q WHERE q.tenant_id = $1 AND q.id = $2`,
+        [tenantId, id],
+      );
       if (!rows[0]) return undefined;
       const lines = await pool.query<Row>(
         "SELECT * FROM quote_lines WHERE tenant_id = $1 AND quote_id = $2 ORDER BY position",

@@ -733,3 +733,95 @@ describe("sending a quote (FR-4.5)", () => {
     expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
   });
 });
+
+describe("quote versions and acceptance (FR-4.6)", () => {
+  const base = {
+    leadId: null,
+    clientName: "Nusrat Jahan",
+    clientPhone: null,
+    clientEmail: null,
+    title: "Holud night",
+    eventDate: null,
+    guests: 80,
+    currency: "BDT",
+    discountBp: 0,
+    vatBp: 1500,
+    notes: null,
+    terms: null,
+    validUntil: "2027-01-10",
+    version: 3,
+    lines: [
+      {
+        section: null,
+        catalogItemId: null,
+        name: "Stage",
+        description: null,
+        unit: "each",
+        qtyMilli: 1000,
+        unitPriceMinor: 45_000,
+        unitCostMinor: 100,
+        discountBp: 0,
+      },
+    ],
+    sentAt: null,
+    sentVia: null,
+    link: null,
+    firstOpenedAt: null,
+    lastOpenedAt: null,
+    openCount: 0,
+    previousId: null,
+    nextId: null,
+    changeNote: null,
+    changesRequestedAt: null,
+    acceptedAt: null,
+    acceptedName: null,
+  };
+
+  it("shows the client's note on the new version, with a link to the one they saw", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/quotes/q_v2": () => ({
+        status: 200,
+        body: {
+          ...base,
+          id: "q_v2",
+          number: 7,
+          revision: 2,
+          status: "draft",
+          previousId: "q_v1",
+          changeNote: "Add mehendi",
+        },
+      }),
+      "/catalog": () => ({ status: 200, body: { items: [], packages: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/quotes/q_v2")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("“Add mehendi”")).toBeTruthy();
+    expect(screen.getByText(/Q-0007 v2/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the version they saw" }).getAttribute("href")).toBe("/quotes/q_v1");
+  });
+
+  it("shows who accepted and locks the quote", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/quotes/q_ok": () => ({
+        status: 200,
+        body: {
+          ...base,
+          id: "q_ok",
+          number: 8,
+          revision: 1,
+          status: "accepted",
+          acceptedAt: "2026-12-13T10:00:00.000Z",
+          acceptedName: "Nusrat Jahan",
+        },
+      }),
+      "/catalog": () => ({ status: 200, body: { items: [], packages: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/quotes/q_ok")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect((await screen.findByTestId("quote-accepted")).textContent).toContain("Accepted by Nusrat Jahan");
+    expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+  });
+});

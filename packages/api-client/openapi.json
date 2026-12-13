@@ -1724,6 +1724,27 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "acceptedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "acceptedName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "canRespond": {
+                      "type": "boolean"
+                    },
                     "clientName": {
                       "type": "string"
                     },
@@ -1751,6 +1772,20 @@
                         "properties": {
                           "amountMinor": {
                             "type": "number"
+                          },
+                          "change": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "new",
+                                  "changed"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "description": {
                             "type": [
@@ -1790,7 +1825,8 @@
                           "unit",
                           "qtyMilli",
                           "unitPriceMinor",
-                          "amountMinor"
+                          "amountMinor",
+                          "change"
                         ],
                         "type": "object"
                       },
@@ -1805,13 +1841,17 @@
                     "number": {
                       "type": "number"
                     },
+                    "revision": {
+                      "type": "number"
+                    },
                     "status": {
                       "enum": [
                         "draft",
                         "sent",
                         "accepted",
                         "declined",
-                        "expired"
+                        "expired",
+                        "revised"
                       ],
                       "type": "string"
                     },
@@ -1850,6 +1890,10 @@
                     "validUntil",
                     "status",
                     "expired",
+                    "revision",
+                    "canRespond",
+                    "acceptedName",
+                    "acceptedAt",
                     "notes",
                     "terms",
                     "lines",
@@ -1872,6 +1916,145 @@
         ]
       }
     },
+    "/v1/public/quotes/{token}/accept": {
+      "post": {
+        "description": "Typed name and a tick (FR-4.6). The name, time and IP are kept, and the quote locks.",
+        "operationId": "sales_postPublicQuotesTokenAccept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agree": {
+                    "enum": [
+                      true
+                    ],
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 2,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "agree"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The client accepts the quote by its link",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/public/quotes/{token}/changes": {
+      "post": {
+        "description": "Opens the next revision as a draft for the planner, with the client's note (FR-4.6). The link shows it once sent.",
+        "operationId": "sales_postPublicQuotesTokenChanges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "comment": {
+                    "maxLength": 1000,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "comment"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The client asks for changes to the quote",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes": {
       "get": {
         "operationId": "sales_getQuotes",
@@ -1886,7 +2069,8 @@
                 "sent",
                 "accepted",
                 "declined",
-                "expired"
+                "expired",
+                "revised"
               ],
               "type": "string"
             }
@@ -1936,13 +2120,17 @@
                           "number": {
                             "type": "number"
                           },
+                          "revision": {
+                            "type": "number"
+                          },
                           "status": {
                             "enum": [
                               "draft",
                               "sent",
                               "accepted",
                               "declined",
-                              "expired"
+                              "expired",
+                              "revised"
                             ],
                             "type": "string"
                           },
@@ -1964,6 +2152,7 @@
                         "required": [
                           "id",
                           "number",
+                          "revision",
                           "clientName",
                           "title",
                           "eventDate",
@@ -2237,6 +2426,42 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "acceptedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "acceptedName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "changeNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "changesRequestedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "clientEmail": {
                       "type": [
                         "string",
@@ -2387,6 +2612,12 @@
                         "null"
                       ]
                     },
+                    "nextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "notes": {
                       "type": [
                         "string",
@@ -2397,6 +2628,15 @@
                       "type": "number"
                     },
                     "openCount": {
+                      "type": "number"
+                    },
+                    "previousId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "revision": {
                       "type": "number"
                     },
                     "sentAt": {
@@ -2423,7 +2663,8 @@
                         "sent",
                         "accepted",
                         "declined",
-                        "expired"
+                        "expired",
+                        "revised"
                       ],
                       "type": "string"
                     },
@@ -2555,6 +2796,13 @@
                     "firstOpenedAt",
                     "lastOpenedAt",
                     "openCount",
+                    "revision",
+                    "previousId",
+                    "nextId",
+                    "changeNote",
+                    "changesRequestedAt",
+                    "acceptedAt",
+                    "acceptedName",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -2892,6 +3140,42 @@
                     "quote": {
                       "additionalProperties": false,
                       "properties": {
+                        "acceptedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "acceptedName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changeNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changesRequestedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "clientEmail": {
                           "type": [
                             "string",
@@ -3042,6 +3326,12 @@
                             "null"
                           ]
                         },
+                        "nextId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "notes": {
                           "type": [
                             "string",
@@ -3052,6 +3342,15 @@
                           "type": "number"
                         },
                         "openCount": {
+                          "type": "number"
+                        },
+                        "previousId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "revision": {
                           "type": "number"
                         },
                         "sentAt": {
@@ -3078,7 +3377,8 @@
                             "sent",
                             "accepted",
                             "declined",
-                            "expired"
+                            "expired",
+                            "revised"
                           ],
                           "type": "string"
                         },
@@ -3210,6 +3510,13 @@
                         "firstOpenedAt",
                         "lastOpenedAt",
                         "openCount",
+                        "revision",
+                        "previousId",
+                        "nextId",
+                        "changeNote",
+                        "changesRequestedAt",
+                        "acceptedAt",
+                        "acceptedName",
                         "createdAt",
                         "updatedAt"
                       ],

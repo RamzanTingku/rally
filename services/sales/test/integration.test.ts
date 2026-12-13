@@ -440,3 +440,179 @@ describe.runIf(() => available)("quote expiry and reminder (FR-4.8)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("the client accepts or asks for changes (FR-4.6, FR-5.2)", () => {
+  it("asks for changes on version 1, accepts version 2 on the same link, and locks it", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const pub = contextHeaders();
+    const leadId = ulid();
+    const line = (name: string, unitPriceMinor: number) => ({
+      name,
+      unit: "each",
+      qtyMilli: 1000,
+      unitPriceMinor,
+      unitCostMinor: 100,
+    });
+    const v1 = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/quotes",
+        headers: as,
+        payload: { clientName: "Nusrat Jahan", title: "Holud night", leadId, lines: [line("Stage", 50_000)] },
+      })
+    ).json().id;
+    const { link } = (
+      await app.inject({ method: "POST", url: `/v1/quotes/${v1}/send`, headers: as, payload: { via: "link" } })
+    ).json();
+    const token = link.split("/q/")[1];
+    const view = async () =>
+      (await app.inject({ method: "GET", url: `/v1/public/quotes/${token}`, headers: pub })).json();
+    const post = (what: string, payload: object) =>
+      app.inject({ method: "POST", url: `/v1/public/quotes/${token}/${what}`, headers: pub, payload });
+
+    expect(await view()).toMatchObject({ revision: 1, canRespond: true, lines: [{ name: "Stage", change: null }] });
+    expect((await post("accept", { name: "Nusrat Jahan", agree: false })).statusCode).toBe(400);
+    expect((await post("changes", { comment: "Please add mehendi artists" })).statusCode).toBe(200);
+    expect(await view()).toMatchObject({ revision: 1, status: "revised", canRespond: false });
+    expect((await post("accept", { name: "Nusrat Jahan", agree: true })).statusCode).toBe(409);
+
+    // The planner gets version 2 as a draft with the note, edits it and sends it: the same link shows it.
+    const old = (await app.inject({ method: "GET", url: `/v1/quotes/${v1}`, headers: as })).json();
+    expect(old).toMatchObject({ status: "revised", link }); // until version 2 is sent
+    const v2 = old.nextId;
+    const draft = (await app.inject({ method: "GET", url: `/v1/quotes/${v2}`, headers: as })).json();
+    expect(draft).toMatchObject({
+      number: 1,
+      revision: 2,
+      status: "draft",
+      previousId: v1,
+      changeNote: "Please add mehendi artists",
+      lines: [{ name: "Stage" }],
+    });
+    const { id: _i, number: _n, leadId: _l, currency: _c, status: _s, totals: _t, ...rest } = draft;
+    await app.inject({
+      method: "PUT",
+      url: `/v1/quotes/${v2}`,
+      headers: as,
+      payload: {
+        clientName: rest.clientName,
+        clientPhone: rest.clientPhone,
+        clientEmail: rest.clientEmail,
+        title: rest.title,
+        eventDate: rest.eventDate,
+        guests: rest.guests,
+        discountBp: rest.discountBp,
+        vatBp: rest.vatBp,
+        notes: rest.notes,
+        terms: rest.terms,
+        validUntil: rest.validUntil,
+        version: rest.version,
+        lines: [line("Stage", 45_000), line("Mehendi artists", 20_000)],
+      },
+    });
+    const resent = (
+      await app.inject({ method: "POST", url: `/v1/quotes/${v2}/send`, headers: as, payload: { via: "link" } })
+    ).json();
+    expect(resent.link).toBe(link);
+    expect(await view()).toMatchObject({
+      revision: 2,
+      canRespond: true,
+      lines: [
+        { name: "Stage", change: "changed" },
+        { name: "Mehendi artists", change: "new" },
+      ],
+    });
+
+    // Accepting records who, when and from where, and locks the quote; a second click is fine.
+    expect((await post("accept", { name: "Nusrat Jahan", agree: true })).statusCode).toBe(200);
+    expect((await post("accept", { name: "Nusrat Jahan", agree: true })).statusCode).toBe(200);
+    expect(await view()).toMatchObject({ status: "accepted", canRespond: false, acceptedName: "Nusrat Jahan" });
+    expect((await post("changes", { comment: "One more thing" })).statusCode).toBe(409);
+    const { rows } = await pool.query("SELECT accepted_ip FROM quotes WHERE id = $1", [v2]);
+    expect(rows[0].accepted_ip).toBeTruthy();
+    const accepted = (await app.inject({ method: "GET", url: `/v1/quotes/${v2}`, headers: as })).json();
+    expect(accepted).toMatchObject({ status: "accepted", acceptedName: "Nusrat Jahan" });
+    expect(
+      (
+        await app.inject({
+          method: "PUT",
+          url: `/v1/quotes/${v2}`,
+          headers: as,
+          payload: { ...rest, version: accepted.version, lines: [] },
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await app.inject({ method: "GET", url: "/v1/quotes", headers: as }))
+        .json()
+        .quotes.map((q: { revision: number; status: string }) => [q.revision, q.status]),
+    ).toEqual(
+      expect.arrayContaining([
+        [1, "revised"],
+        [2, "accepted"],
+      ]),
+    );
+
+    const events = await pool.query(
+      "SELECT type, envelope FROM outbox WHERE envelope->>'tenantId' = $1 AND type IN ('quote.accepted', 'quote.changes-requested') ORDER BY created_at",
+      [tenantId],
+    );
+    expect(events.rows.map((r) => [r.type, r.envelope.data])).toEqual([
+      [
+        "quote.changes-requested",
+        { quoteId: v2, previousId: v1, number: 1, revision: 2, comment: "Please add mehendi artists", leadId },
+      ],
+      [
+        "quote.accepted",
+        {
+          quoteId: v2,
+          number: 1,
+          revision: 2,
+          acceptedName: "Nusrat Jahan",
+          total: { amountMinor: 74_750, currency: "BDT" },
+          leadId,
+        },
+      ],
+    ]);
+    await app.close();
+  });
+
+  it("can't accept a quote past its date", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const as = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    const id = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/quotes",
+        headers: as,
+        payload: {
+          clientName: "Arif",
+          title: "Picnic",
+          lines: [{ name: "Bus", unit: "each", qtyMilli: 1000, unitPriceMinor: 1000, unitCostMinor: 0 }],
+        },
+      })
+    ).json().id;
+    const { link } = (
+      await app.inject({ method: "POST", url: `/v1/quotes/${id}/send`, headers: as, payload: { via: "link" } })
+    ).json();
+    await pool.query("UPDATE quotes SET valid_until = '2020-01-01' WHERE id = $1", [id]);
+    const token = link.split("/q/")[1];
+    const pub = contextHeaders();
+    expect((await app.inject({ method: "GET", url: `/v1/public/quotes/${token}`, headers: pub })).json()).toMatchObject(
+      {
+        expired: true,
+        canRespond: false,
+      },
+    );
+    const r = await app.inject({
+      method: "POST",
+      url: `/v1/public/quotes/${token}/accept`,
+      headers: pub,
+      payload: { name: "Arif Hossain", agree: true },
+    });
+    expect(r.statusCode).toBe(409);
+    await app.close();
+  });
+});

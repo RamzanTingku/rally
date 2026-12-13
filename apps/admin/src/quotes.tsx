@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatMoney, fromMinor, LINE_UNITS, percentOf, quoteTotals, toMinor, type LineUnit } from "@rally/shared";
 import { api, ApiError } from "./api";
@@ -9,11 +9,12 @@ import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { backdrop, btn, field, input, panelBox, primaryBtn, StagePill } from "./ui";
 
-type Status = "draft" | "sent" | "accepted" | "declined" | "expired";
+type Status = "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
 
 export interface QuoteListItem {
   id: string;
   number: number;
+  revision: number;
   clientName: string;
   title: string;
   eventDate: string | null;
@@ -63,6 +64,13 @@ interface Quote {
   firstOpenedAt: string | null;
   lastOpenedAt: string | null;
   openCount: number;
+  revision: number;
+  previousId: string | null;
+  nextId: string | null;
+  changeNote: string | null;
+  changesRequestedAt: string | null;
+  acceptedAt: string | null;
+  acceptedName: string | null;
 }
 
 /** Statuses borrow the pipeline's colours: draft blue, sent amber, accepted green. */
@@ -72,9 +80,12 @@ const STATUS_STAGE: Record<Status, string> = {
   accepted: "won",
   declined: "lost",
   expired: "lost",
+  revised: "contacted",
 };
 
-export const quoteNumber = (n: number) => `Q-${String(n).padStart(4, "0")}`;
+/** Q-0007, and Q-0007 v2 for the version made when the client asked for changes (FR-4.6). */
+export const quoteNumber = (n: number, revision = 1) =>
+  `Q-${String(n).padStart(4, "0")}${revision > 1 ? ` v${revision}` : ""}`;
 
 /** FR-4.3: every quote, with its total and margin at a glance. */
 export function QuotesPage() {
@@ -140,7 +151,7 @@ export function QuotesPage() {
                       onClick={(e) => e.preventDefault()}
                       style={{ fontWeight: 650, color: "inherit" }}
                     >
-                      {quoteNumber(x.number)}
+                      {quoteNumber(x.number, x.revision)}
                     </a>
                   </td>
                   <td style={td}>
@@ -486,7 +497,7 @@ export function QuoteEditorPage() {
       <header>
         <div>
           <p className="r-sub" style={{ margin: 0 }}>
-            {quoteNumber(form.number)} ·{" "}
+            {quoteNumber(form.number, form.revision)} ·{" "}
             <StagePill stage={STATUS_STAGE[form.status]} label={t(`quote.st.${form.status}` as MessageKey)} />
           </p>
           <h1 style={{ fontFamily: "var(--font-heading)", margin: "6px 0 0" }}>{form.title || t("quote.untitled")}</h1>
@@ -525,6 +536,32 @@ export function QuoteEditorPage() {
         </p>
       )}
       {save.error && !conflict && <p style={err}>{save.error.message}</p>}
+      {form.changeNote && (
+        <div className="r-card" style={{ padding: 14, borderLeft: "4px solid #e0a800" }}>
+          <div style={{ fontWeight: 650 }}>
+            ✏️ {t("quote.clientAsked")}{" "}
+            {form.previousId && (
+              <Link to="/quotes/$quoteId" params={{ quoteId: form.previousId }}>
+                {t("quote.seePrevious")}
+              </Link>
+            )}
+          </div>
+          <p style={{ margin: "6px 0 0", whiteSpace: "pre-line" }}>“{form.changeNote}”</p>
+        </div>
+      )}
+      {form.status === "revised" && form.nextId && (
+        <p className="r-card" style={{ padding: 14 }}>
+          {t("quote.revisedNote")}{" "}
+          <Link to="/quotes/$quoteId" params={{ quoteId: form.nextId }}>
+            {quoteNumber(form.number, form.revision + 1)}
+          </Link>
+        </p>
+      )}
+      {form.status === "accepted" && form.acceptedAt && (
+        <p className="r-card" data-testid="quote-accepted" style={{ padding: 14, borderLeft: "4px solid #1e8e3e" }}>
+          ✅ {t("quote.acceptedBy").replace("{name}", form.acceptedName ?? "")} · {when(form.acceptedAt)}
+        </p>
+      )}
       {form.sentAt && (
         <p className="r-card" style={{ padding: 14, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <span>
@@ -532,13 +569,13 @@ export function QuoteEditorPage() {
           </span>
           <span data-testid="quote-opens" style={{ fontWeight: 600 }}>
             {form.openCount > 0 && form.lastOpenedAt
-              ? `👀 ${t("quote.opened").replace("{n}", String(form.openCount))} · ${when(form.lastOpenedAt)}`
+              ? `👀 ${form.openCount === 1 ? t("quote.openedOnce") : t("quote.opened").replace("{n}", String(form.openCount))} · ${when(form.lastOpenedAt)}`
               : t("quote.notOpened")}
           </span>
           {form.link && <CopyLink link={form.link} />}
         </p>
       )}
-      {!editable && form.status !== "sent" && (
+      {!editable && !["sent", "accepted", "revised"].includes(form.status) && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("quote.locked")}
         </p>
@@ -930,7 +967,7 @@ function SendDialog({ quote, onClose, onSent }: { quote: Quote; onClose: () => v
         }}
       >
         <h2 style={{ margin: 0, fontFamily: "var(--font-heading)" }}>
-          {t("quote.send")} {quoteNumber(quote.number)}
+          {t("quote.send")} {quoteNumber(quote.number, quote.revision)}
         </h2>
         {link ? (
           <>

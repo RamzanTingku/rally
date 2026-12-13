@@ -5,7 +5,7 @@ import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS } from "@rally/shared";
 import { member } from "./context.js";
-import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow } from "./db/quotes.js";
+import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow, type QuoteLine } from "./db/quotes.js";
 import type { Mailer } from "./mail.js";
 import { validityRuns } from "./validity.js";
 import { formatMoney, percentOf } from "@rally/shared";
@@ -106,6 +106,14 @@ const Quote = Fields.extend({
   firstOpenedAt: z.iso.datetime().nullable(),
   lastOpenedAt: z.iso.datetime().nullable(),
   openCount: z.number(),
+  revision: z.number(),
+  previousId: z.string().nullable(),
+  nextId: z.string().nullable(),
+  /** What the client asked to change, on the revision made for it. */
+  changeNote: z.string().nullable(),
+  changesRequestedAt: z.iso.datetime().nullable(),
+  acceptedAt: z.iso.datetime().nullable(),
+  acceptedName: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -113,6 +121,7 @@ const Quote = Fields.extend({
 const ListItem = z.object({
   id: z.string(),
   number: z.number(),
+  revision: z.number(),
   clientName: z.string(),
   title: z.string(),
   eventDate: z.string().nullable(),
@@ -138,6 +147,11 @@ const ClientQuote = z.object({
   validUntil: z.string(),
   status: z.enum(QUOTE_STATUSES),
   expired: z.boolean(),
+  revision: z.number(),
+  /** Whether the client can accept or ask for changes now. */
+  canRespond: z.boolean(),
+  acceptedName: z.string().nullable(),
+  acceptedAt: z.iso.datetime().nullable(),
   notes: z.string().nullable(),
   terms: z.string().nullable(),
   lines: z.array(
@@ -150,6 +164,8 @@ const ClientQuote = z.object({
       unitPriceMinor: z.number(),
       /** After the line's own discount; the quote discount is shown once, below. */
       amountMinor: z.number(),
+      /** Against the version before (FR-5.2): a new line, or a changed quantity or price. */
+      change: z.enum(["new", "changed"]).nullable(),
     }),
   ),
   subtotalMinor: z.number(),
@@ -371,6 +387,10 @@ export function quoteRoutes(
         validUntil: q.validUntil,
         status: q.status,
         expired: q.expired,
+        revision: q.revision,
+        canRespond: q.status === "sent" && !q.expired,
+        acceptedName: q.acceptedName,
+        acceptedAt: q.acceptedAt,
         notes: q.notes,
         terms: q.terms,
         lines: q.lines.map((l, i) => {
@@ -383,6 +403,7 @@ export function quoteRoutes(
             qtyMilli: q.totals.lines[i]!.qtyMilli,
             unitPriceMinor: l.unitPriceMinor,
             amountMinor: gross - percentOf(gross, l.discountBp),
+            change: changeOf(l, q.previousLines),
           };
         }),
         subtotalMinor: q.totals.lines.reduce(
@@ -398,6 +419,60 @@ export function quoteRoutes(
       };
     },
   );
+  const Token = z.object({ token: z.string().min(20).max(64) });
+
+  v1.post(
+    "/public/quotes/:token/accept",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "The client accepts the quote by its link",
+        description: "Typed name and a tick (FR-4.6). The name, time and IP are kept, and the quote locks.",
+        params: Token,
+        body: z.object({ name: z.string().trim().min(2).max(120), agree: z.literal(true) }),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      const r = await store().accept(req.params.token, req.body.name, req.ip ?? null);
+      if (r === undefined) throw new AppError("not-found", "This link doesn't work. Ask the agency for a new one.");
+      if (r === "expired")
+        throw new AppError("conflict", "This quote has passed its date. Ask the agency for an updated one.");
+      if (r === "locked") throw new AppError("conflict", "This quote can't be accepted any more.");
+      return { ok: true as const };
+    },
+  );
+
+  v1.post(
+    "/public/quotes/:token/changes",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "The client asks for changes to the quote",
+        description:
+          "Opens the next revision as a draft for the planner, with the client's note (FR-4.6). The link shows it once sent.",
+        params: Token,
+        body: z.object({ comment: z.string().trim().min(3).max(1000) }),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      const r = await store().requestChanges(req.params.token, req.body.comment);
+      if (r === undefined) throw new AppError("not-found", "This link doesn't work. Ask the agency for a new one.");
+      if (r === "locked") throw new AppError("conflict", "This quote can't be changed any more.");
+      return { ok: true as const };
+    },
+  );
 }
 
 const number = (n: number) => `Q-${String(n).padStart(4, "0")}`;
+
+/** How a line differs from the version before, matched by name. */
+function changeOf(l: QuoteLine, before: QuoteLine[] | null): "new" | "changed" | null {
+  if (!before) return null;
+  const old = before.find((b) => b.name === l.name);
+  if (!old) return "new";
+  return old.qtyMilli !== l.qtyMilli || old.unitPriceMinor !== l.unitPriceMinor || old.discountBp !== l.discountBp
+    ? "changed"
+    : null;
+}

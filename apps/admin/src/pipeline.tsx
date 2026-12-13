@@ -25,6 +25,9 @@ interface TimelineEntry {
     quoteId?: string;
     number?: number;
     via?: string;
+    revision?: number;
+    comment?: string;
+    name?: string;
   };
   createdAt: string;
 }
@@ -405,6 +408,26 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
                       <Link to="/quotes/$quoteId" params={{ quoteId: e.data.quoteId }}>
                         {quoteNumber(e.data.number ?? 0)}
                       </Link>
+                    </>
+                  ) : (e.kind === "quote-sent" || e.kind === "quote-accepted" || e.kind === "changes-requested") &&
+                    e.data.quoteId ? (
+                    <>
+                      {e.kind === "quote-sent" ? "📤" : e.kind === "quote-accepted" ? "✅" : "✏️"}{" "}
+                      {t(
+                        e.kind === "quote-sent"
+                          ? "lead.quoteSent"
+                          : e.kind === "quote-accepted"
+                            ? "lead.quoteAccepted"
+                            : "lead.changesRequested",
+                      )}{" "}
+                      <Link to="/quotes/$quoteId" params={{ quoteId: e.data.quoteId }}>
+                        {quoteNumber(e.data.number ?? 0, e.data.revision)}
+                      </Link>
+                      {e.kind === "quote-sent" && ` · ${t(`quote.via.${e.data.via ?? "link"}` as MessageKey)}`}
+                      {e.kind === "quote-accepted" && e.data.name && ` · ${e.data.name}`}
+                      {e.kind === "changes-requested" && e.data.comment && (
+                        <div style={{ color: "var(--color-muted)", whiteSpace: "pre-line" }}>“{e.data.comment}”</div>
+                      )}
                     </>
                   ) : e.kind === "reminder-set" ? (
                     `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`

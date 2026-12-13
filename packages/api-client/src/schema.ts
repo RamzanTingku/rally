@@ -304,6 +304,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotes/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The client accepts the quote by its link
+         * @description Typed name and a tick (FR-4.6). The name, time and IP are kept, and the quote locks.
+         */
+        post: operations["sales_postPublicQuotesTokenAccept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/quotes/{token}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The client asks for changes to the quote
+         * @description Opens the next revision as a draft for the planner, with the client's note (FR-4.6). The link shows it once sent.
+         */
+        post: operations["sales_postPublicQuotesTokenChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes": {
         parameters: {
             query?: never;
@@ -1071,6 +1111,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        acceptedAt: string | null;
+                        acceptedName: string | null;
+                        canRespond: boolean;
                         clientName: string;
                         currency: string;
                         discountMinor: number;
@@ -1079,6 +1122,7 @@ export interface operations {
                         guests: number;
                         lines: {
                             amountMinor: number;
+                            change: ("new" | "changed") | null;
                             description: string | null;
                             name: string;
                             qtyMilli: number;
@@ -1089,8 +1133,9 @@ export interface operations {
                         }[];
                         notes: string | null;
                         number: number;
+                        revision: number;
                         /** @enum {string} */
-                        status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                        status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                         subtotalMinor: number;
                         terms: string | null;
                         title: string;
@@ -1103,10 +1148,74 @@ export interface operations {
             };
         };
     };
+    sales_postPublicQuotesTokenAccept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    agree: true;
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+        };
+    };
+    sales_postPublicQuotesTokenChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comment: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+        };
+    };
     sales_getQuotes: {
         parameters: {
             query?: {
-                status?: "draft" | "sent" | "accepted" | "declined" | "expired";
+                status?: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                 q?: string;
             };
             header?: never;
@@ -1130,8 +1239,9 @@ export interface operations {
                             id: string;
                             marginMinor: number;
                             number: number;
+                            revision: number;
                             /** @enum {string} */
-                            status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                            status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                             title: string;
                             totalMinor: number;
                             /** Format: date-time */
@@ -1210,6 +1320,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        acceptedAt: string | null;
+                        acceptedName: string | null;
+                        changeNote: string | null;
+                        changesRequestedAt: string | null;
                         clientEmail: string | null;
                         clientName: string;
                         clientPhone: string | null;
@@ -1236,13 +1350,16 @@ export interface operations {
                             unitPriceMinor: number;
                         }[];
                         link: string | null;
+                        nextId: string | null;
                         notes: string | null;
                         number: number;
                         openCount: number;
+                        previousId: string | null;
+                        revision: number;
                         sentAt: string | null;
                         sentVia: string | null;
                         /** @enum {string} */
-                        status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                        status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                         terms: string | null;
                         title: string;
                         totals: {
@@ -1357,6 +1474,10 @@ export interface operations {
                     "application/json": {
                         link: string;
                         quote: {
+                            acceptedAt: string | null;
+                            acceptedName: string | null;
+                            changeNote: string | null;
+                            changesRequestedAt: string | null;
                             clientEmail: string | null;
                             clientName: string;
                             clientPhone: string | null;
@@ -1383,13 +1504,16 @@ export interface operations {
                                 unitPriceMinor: number;
                             }[];
                             link: string | null;
+                            nextId: string | null;
                             notes: string | null;
                             number: number;
                             openCount: number;
+                            previousId: string | null;
+                            revision: number;
                             sentAt: string | null;
                             sentVia: string | null;
                             /** @enum {string} */
-                            status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                            status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                             terms: string | null;
                             title: string;
                             totals: {

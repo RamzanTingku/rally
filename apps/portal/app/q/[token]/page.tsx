@@ -4,13 +4,21 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@rally/shared";
 import { loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
+import { acceptQuote, askForChanges } from "./actions";
 
 // A private link: never in search results, never cached.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** The client's quote by its private link (FR-4.5, FR-4.6). Rendered on the server; works in in-app browsers. */
-export default async function QuotePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function QuotePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ done?: string; error?: string }>;
+}) {
   const { token } = await params;
+  const { done, error } = await searchParams;
   const q = await loadQuote(token);
   if (!q) notFound();
   const t = await getTranslations("quote");
@@ -28,6 +36,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px 18px 48px" }}>
       <p style={{ margin: 0, color: "var(--color-muted)", fontWeight: 600 }}>
         {t("number", { n: String(q.number).padStart(4, "0") })}
+        {q.revision > 1 ? ` · ${t("revision", { n: q.revision })}` : ""}
       </p>
       <h1 style={{ fontFamily: "var(--font-heading)", margin: "4px 0 6px", fontSize: 30 }}>{q.title}</h1>
       <p style={{ marginTop: 0 }}>
@@ -41,7 +50,17 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       )}
       {q.status === "accepted" && (
         <p role="status" style={notice}>
-          {t("accepted")}
+          {t("acceptedBy", { name: q.acceptedName ?? q.clientName })}
+        </p>
+      )}
+      {q.status === "revised" && (
+        <p role="status" style={notice}>
+          {t("revising")}
+        </p>
+      )}
+      {q.revision > 1 && q.lines.some((l) => l.change) && (
+        <p style={{ fontSize: 14 }}>
+          <span style={mark}>{t("changedMark")}</span> {t("changedNote")}
         </p>
       )}
 
@@ -54,7 +73,10 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
               .map((l, i) => (
                 <li key={i} style={row}>
                   <div>
-                    <div style={{ fontWeight: 600 }}>{l.name}</div>
+                    <div style={{ fontWeight: 600 }}>
+                      {l.name}{" "}
+                      {l.change && <span style={mark}>{l.change === "new" ? t("newMark") : t("changedMark")}</span>}
+                    </div>
                     <div style={{ fontSize: 14, color: "var(--color-muted)" }}>
                       {l.unit === "per_guest" ? `${money(l.unitPriceMinor)} ${t("perGuest")} · ${qty(l)}` : qty(l)}
                     </div>
@@ -94,6 +116,48 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
           <p style={{ whiteSpace: "pre-line" }}>{q.terms}</p>
         </section>
       )}
+      <section id="respond" style={{ marginTop: 28 }}>
+        {done && (
+          <p role="status" style={{ ...notice, background: "#eaf6ee", borderColor: "#a9d8b8" }}>
+            {done === "accepted" ? t("thanksAccepted") : t("thanksChanges")}
+          </p>
+        )}
+        {error && (
+          <p role="alert" style={{ ...notice, background: "#fdeceb", borderColor: "#f0b7b2" }}>
+            {t(`error.${["expired", "locked", "invalid"].includes(error) ? error : "failed"}`)}
+          </p>
+        )}
+        {q.canRespond && (
+          <>
+            <form action={acceptQuote.bind(null, token)} style={card}>
+              <h2 style={{ fontSize: 18, margin: 0 }}>{t("acceptTitle")}</h2>
+              <label style={{ display: "grid", gap: 6 }}>
+                {t("yourName")}
+                <input name="name" required minLength={2} maxLength={120} autoComplete="name" style={inputStyle} />
+              </label>
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <input type="checkbox" name="agree" required style={{ width: 22, height: 22, flex: "none" }} />
+                <span>{t("agree", { total: money(q.totalMinor) })}</span>
+              </label>
+              <button type="submit" style={primary}>
+                {t("accept")}
+              </button>
+            </form>
+            <details style={{ ...card, marginTop: 12 }}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>{t("askChanges")}</summary>
+              <form action={askForChanges.bind(null, token)} style={{ display: "grid", gap: 10, marginTop: 10 }}>
+                <label style={{ display: "grid", gap: 6 }}>
+                  {t("changesLabel")}
+                  <textarea name="comment" required minLength={3} maxLength={1000} rows={4} style={inputStyle} />
+                </label>
+                <button type="submit" style={secondary}>
+                  {t("sendChanges")}
+                </button>
+              </form>
+            </details>
+          </>
+        )}
+      </section>
       <p style={{ fontSize: 14, color: "var(--color-muted)" }}>{t("next")}</p>
       <LanguageLink back={`/q/${token}`} />
     </main>
@@ -110,3 +174,37 @@ const row = {
 const amount = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", fontWeight: 600 } as const;
 const dd = { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums" } as const;
 const notice = { padding: 12, borderRadius: 10, background: "#fbf7ea", border: "1px solid #e8d9a8" } as const;
+const mark = {
+  fontSize: 12,
+  fontWeight: 700,
+  padding: "1px 6px",
+  borderRadius: 6,
+  background: "#fff1c2",
+  color: "#6b4e00",
+} as const;
+const card = {
+  display: "grid",
+  gap: 12,
+  padding: 16,
+  borderRadius: 12,
+  border: "1px solid #e6e2d8",
+  background: "#fff",
+} as const;
+const inputStyle = {
+  font: "inherit",
+  padding: "10px 12px",
+  minHeight: 44,
+  borderRadius: 8,
+  border: "1px solid #cfc9bb",
+} as const;
+const primary = {
+  font: "inherit",
+  fontWeight: 700,
+  minHeight: 48,
+  borderRadius: 10,
+  border: 0,
+  background: "#1f6f43",
+  color: "#fff",
+  cursor: "pointer",
+} as const;
+const secondary = { ...primary, background: "#fff", color: "#1f1d1a", border: "1px solid #cfc9bb" } as const;

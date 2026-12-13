@@ -89,12 +89,23 @@ export const quotes = pgTable(
     notes: text("notes"),
     terms: text("terms"),
     validUntil: varchar("valid_until", { length: 10 }).notNull(),
-    /** draft, sent, accepted, declined, expired */
+    /** draft, sent, accepted, declined, expired, revised (the client asked for changes; see the next revision) */
     status: varchar("status", { length: 12 }).notNull(),
     /** Kept in step on every save, for lists and reports. */
     totalMinor: minor("total_minor").notNull(),
     marginMinor: minor("margin_minor").notNull(),
     version: integer("version").notNull().default(1),
+    /** 1 for the first quote; each change the client asks for makes the next one (FR-4.6). */
+    revision: integer("revision").notNull().default(1),
+    /** The version this one replaces. */
+    previousId: char("previous_id", { length: 26 }),
+    /** What the client asked to change, on the version made for it. */
+    changeNote: text("change_note"),
+    changesRequestedAt: at("changes_requested_at"),
+    /** Acceptance record (FR-4.6): typed name, time and IP. */
+    acceptedAt: at("accepted_at"),
+    acceptedName: varchar("accepted_name", { length: 120 }),
+    acceptedIp: varchar("accepted_ip", { length: 45 }),
     /** The secret part of the client's link (FR-4.5); set when first sent, works like a password. */
     shareToken: varchar("share_token", { length: 64 }),
     sentAt: at("sent_at"),
@@ -111,7 +122,7 @@ export const quotes = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("quotes_tenant_number").on(t.tenantId, t.number),
+    uniqueIndex("quotes_tenant_number_revision").on(t.tenantId, t.number, t.revision),
     index("quotes_tenant_updated").on(t.tenantId, t.updatedAt),
     uniqueIndex("quotes_share_token").on(t.shareToken),
   ],

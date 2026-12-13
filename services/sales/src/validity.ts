@@ -1,6 +1,7 @@
 import type { QueueDefinition } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { formatMoney } from "@rally/shared";
+import { dhakaToday } from "./db/quotes.js";
 import type { Mailer } from "./mail.js";
 
 /**
@@ -29,7 +30,7 @@ export async function runValidity(
   job: ValidityJob,
   now = new Date(),
 ): Promise<"reminded" | "expired" | "skipped"> {
-  const today = new Date(now.getTime() + DHAKA_OFFSET_H * 3_600_000).toISOString().slice(0, 10);
+  const today = dhakaToday(now);
   if (job.kind === "expire") {
     const { rowCount } = await deps.pool.query(
       `UPDATE quotes SET status = 'expired', updated_at = now()
