@@ -1,0 +1,59 @@
+# Render Blueprint for Rally's API (TDD §22). In Render: New → Blueprint → pick this repo.
+# Secrets are marked `sync: false`: Render asks for them once and never reads them from this file.
+services:
+  - type: web
+    name: rally-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ops/docker/services.Dockerfile
+    dockerContext: .
+    # Every service in one process (bundle mode), with background jobs inside it.
+    dockerCommand: sh -c "cd services/bundle && exec node --import @rally/service-kit/instrument dist/main.js"
+    healthCheckPath: /ready
+    # Deploys go through GitHub Actions after CI passes (OPERATIONS.md §6.3), not on every push.
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: TELEMETRY_BACKEND
+        value: none
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: rally-redis
+          property: connectionString
+      # One connection string per service, each with its own role (Aiven, OPERATIONS.md §6.2).
+      - { key: DATABASE_URL_IDENTITY, sync: false }
+      - { key: DATABASE_URL_TENANCY, sync: false }
+      - { key: DATABASE_URL_LEADS, sync: false }
+      - { key: DATABASE_URL_SALES, sync: false }
+      - { key: DATABASE_URL_EVENTS, sync: false }
+      - { key: DATABASE_URL_LOGISTICS, sync: false }
+      - { key: DATABASE_URL_MONEY, sync: false }
+      - { key: DATABASE_URL_COMMS, sync: false }
+      - { key: DATABASE_URL_MARKETING, sync: false }
+      - { key: DATABASE_URL_REPORTS, sync: false }
+      # Signing keys: a fresh set just for production. In a spare copy of the repo run
+      # `cp .env.example .env && pnpm keys:dev`, copy these four values from that .env, then delete that .env.
+      - { key: ACCESS_TOKEN_SIGNING_KEY, sync: false }
+      - { key: ACCESS_TOKEN_PUBLIC_KEY, sync: false }
+      - { key: CONTEXT_SIGNING_KEY, sync: false }
+      - { key: CONTEXT_PUBLIC_KEY, sync: false }
+      # Addresses of the Vercel sites, for links in emails and for CORS.
+      - { key: WEB_ADMIN_URL, sync: false }
+      - { key: PORTAL_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      # Brevo SMTP, e.g. smtps://login:key@smtp-relay.brevo.com:465
+      - { key: SMTP_URL, sync: false }
+      - { key: MAIL_FROM, sync: false }
+
+  - type: keyvalue
+    name: rally-redis
+    plan: free
+    region: singapore
+    # Queued jobs must never be dropped.
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
