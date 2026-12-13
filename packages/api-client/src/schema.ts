@@ -125,6 +125,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's invoices, newest first */
+        get: operations["money_getInvoices"];
+        put?: never;
+        /** Make a draft invoice */
+        post: operations["money_postInvoices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice with its lines and payments */
+        get: operations["money_getInvoicesId"];
+        /** Save a draft invoice */
+        put: operations["money_putInvoicesId"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record money received: cash, bank transfer, bKash or Nagad */
+        post: operations["money_postInvoicesIdPayments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue the invoice to the client */
+        post: operations["money_postInvoicesIdSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void an invoice; it keeps its number and can't be paid */
+        post: operations["money_postInvoicesIdVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads": {
         parameters: {
             query?: never;
@@ -754,6 +841,492 @@ export interface operations {
                             submissions: number;
                             title: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    money_getInvoices: {
+        parameters: {
+            query?: {
+                status?: "draft" | "sent" | "partially_paid" | "paid" | "void" | "overdue";
+                quoteId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invoices: {
+                            balanceMinor: number;
+                            clientEmail: string | null;
+                            clientName: string;
+                            clientPhone: string | null;
+                            createdAt: string;
+                            currency: string;
+                            dueDate: string;
+                            eventId: string | null;
+                            id: string;
+                            issueDate: string;
+                            notes: string | null;
+                            number: string;
+                            overdue: boolean;
+                            paidMinor: number;
+                            quoteId: string | null;
+                            sentAt: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                            subtotalMinor: number;
+                            title: string;
+                            totalMinor: number;
+                            vatMinor: number;
+                            version: number;
+                            voidReason: string | null;
+                            voidedAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: string | null;
+                    clientName: string;
+                    clientPhone?: string | null;
+                    /**
+                     * @default BDT
+                     * @enum {string}
+                     */
+                    currency?: "BDT" | "USD";
+                    /** Format: date */
+                    dueDate: string;
+                    lines: {
+                        description: string;
+                        qtyMilli: number;
+                        unitPriceMinor: number;
+                        vatBp: number;
+                    }[];
+                    notes?: string | null;
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_getInvoicesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_putInvoicesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clientEmail?: string | null;
+                    clientName: string;
+                    clientPhone?: string | null;
+                    /** Format: date */
+                    dueDate: string;
+                    lines: {
+                        description: string;
+                        qtyMilli: number;
+                        unitPriceMinor: number;
+                        vatBp: number;
+                    }[];
+                    notes?: string | null;
+                    title: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoicesIdPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    /** @enum {string} */
+                    method: "cash" | "bank" | "bkash" | "nagad";
+                    /** Format: date */
+                    paidOn: string;
+                    reference?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoicesIdSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoicesIdVoid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                        }[];
+                        quoteId: string | null;
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
                     };
                 };
             };

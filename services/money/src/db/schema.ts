@@ -1,3 +1,95 @@
 // Drizzle tables for the rally_money schema (TDD §6). After a change: pnpm --filter @rally/money db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-export {};
+import {
+  bigint,
+  char,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+const minor = (name: string) => bigint(name, { mode: "number" });
+
+/** Client invoices (FR-10.2). Numbered INV-2027-0042 per agency per year, never reused; voided, never deleted. */
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    year: integer("year").notNull(),
+    seq: integer("seq").notNull(),
+    /** Where it came from, when it came from a quote's payment schedule (FR-4.7). */
+    quoteId: char("quote_id", { length: 26 }),
+    eventId: char("event_id", { length: 26 }),
+    clientName: varchar("client_name", { length: 120 }).notNull(),
+    clientEmail: varchar("client_email", { length: 254 }),
+    clientPhone: varchar("client_phone", { length: 20 }),
+    title: varchar("title", { length: 160 }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    issueDate: date("issue_date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    /** draft, sent, partially_paid, paid, void. Overdue is worked out from the due date. */
+    status: varchar("status", { length: 16 }).notNull(),
+    subtotalMinor: minor("subtotal_minor").notNull(),
+    vatMinor: minor("vat_minor").notNull(),
+    totalMinor: minor("total_minor").notNull(),
+    paidMinor: minor("paid_minor").notNull().default(0),
+    notes: text("notes"),
+    sentAt: at("sent_at"),
+    voidedAt: at("voided_at"),
+    voidReason: varchar("void_reason", { length: 200 }),
+    version: integer("version").notNull().default(1),
+    createdBy: char("created_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("invoices_tenant_year_seq").on(t.tenantId, t.year, t.seq),
+    index("invoices_tenant_due").on(t.tenantId, t.status, t.dueDate),
+    index("invoices_quote").on(t.tenantId, t.quoteId),
+  ],
+);
+
+/** An invoice's lines, each with its own VAT rate (BRL-10). */
+export const invoiceLines = pgTable(
+  "invoice_lines",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    invoiceId: char("invoice_id", { length: 26 })
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    description: varchar("description", { length: 300 }).notNull(),
+    qtyMilli: integer("qty_milli").notNull(),
+    unitPriceMinor: minor("unit_price_minor").notNull(),
+    vatBp: integer("vat_bp").notNull(),
+  },
+  (t) => [index("invoice_lines_invoice").on(t.tenantId, t.invoiceId)],
+);
+
+/** Money received against an invoice. Offline methods now; online checkout comes with FR-10.3. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    invoiceId: char("invoice_id", { length: 26 })
+      .notNull()
+      .references(() => invoices.id),
+    amountMinor: minor("amount_minor").notNull(),
+    /** cash, bank, bkash, nagad */
+    method: varchar("method", { length: 12 }).notNull(),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    reference: varchar("reference", { length: 120 }),
+    recordedBy: char("recorded_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("payments_invoice").on(t.tenantId, t.invoiceId)],
+);

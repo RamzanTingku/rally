@@ -413,7 +413,7 @@ export const epics = [
         t("SSLCommerz adapter: session, IPN with validation API, refunds", "H", ["api", "payments"], "FR-10.1, TDD §12.2", "IPN with a wrong amount is rejected", { pts: 5 }),
       ]),
       story("Invoice and collect", "As a finance user, I want invoices paid online or recorded offline, with reminders, so that I get paid on time.", [
-        t("Invoices: numbering, VAT, partial payments, statuses", "H", ["api", "admin"], "FR-10.2, BRL-09", "Voided invoice keeps its number", { pts: 3 }),
+        t("Invoices: numbering, VAT, partial payments, statuses", "H", ["api", "admin"], "FR-10.2, BRL-09", "Voided invoice keeps its number", { pts: 3, done: true }),
         t("Pay invoices online from the portal", "H", ["portal", "payments"], "FR-10.3, FR-5.3", "Invoice paid within 1 min of the webhook; receipt emailed", { pts: 3 }),
         t("Offline payments and verification", "H", ["api", "admin"], "FR-10.4", "Unverified reports don't count as paid", { pts: 2 }),
         t("Overdue invoice reminders", "M", ["api", "jobs"], "FR-10.10", "Reminders stop once paid", { pts: 1 }),

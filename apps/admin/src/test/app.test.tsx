@@ -825,3 +825,55 @@ describe("quote versions and acceptance (FR-4.6)", () => {
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
   });
 });
+
+describe("invoices (FR-10.2)", () => {
+  it("lists what's owed and records a bKash payment", async () => {
+    let paid = 0;
+    const inv = () => ({
+      id: "i_1",
+      number: "INV-2026-0001",
+      quoteId: null,
+      clientName: "Farhana Akter",
+      title: "Wedding deposit",
+      currency: "BDT",
+      issueDate: "2026-12-13",
+      dueDate: "2026-12-20",
+      status: paid ? "partially_paid" : "sent",
+      overdue: false,
+      subtotalMinor: 10_000_000,
+      vatMinor: 1_500_000,
+      totalMinor: 11_500_000,
+      paidMinor: paid,
+      balanceMinor: 11_500_000 - paid,
+      voidReason: null,
+      lines: [
+        { description: "Deposit", qtyMilli: 1000, unitPriceMinor: 10_000_000, vatBp: 1500, amountMinor: 10_000_000 },
+      ],
+      payments: paid ? [{ id: "p_1", amountMinor: paid, method: "bkash", paidOn: "2026-12-13", reference: "TX9" }] : [],
+    });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/invoices": () => ({ status: 200, body: { invoices: [inv()] } }),
+      "/invoices/i_1": () => ({ status: 200, body: inv() }),
+      "/invoices/i_1/payments": () => {
+        paid = 5_000_000;
+        return { status: 200, body: inv() };
+      },
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/finance")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.click(await screen.findByText("INV-2026-0001"));
+    expect(screen.getByTestId("inv-owed").textContent).toContain("115,000.00");
+    const dialog = await screen.findByRole("dialog", { name: "INV-2026-0001" });
+    fireEvent.change(within(dialog).getByLabelText("Amount (৳)"), { target: { value: "50000" } });
+    fireEvent.change(within(dialog).getByLabelText("Method"), { target: { value: "bkash" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/invoices/i_1/payments")?.body).toMatchObject({
+        amountMinor: 5_000_000,
+        method: "bkash",
+      }),
+    );
+    expect((await within(dialog).findByTestId("inv-balance")).textContent).toContain("65,000.00");
+  });
+});
