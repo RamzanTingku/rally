@@ -208,6 +208,64 @@ describe.runIf(() => available)("pipeline and timeline (FR-3.12, FR-3.13)", () =
   });
 });
 
+describe.runIf(() => available)("form settings (FR-3.2)", () => {
+  it("closes, schedules, caps and limits a form to one entry per phone, with a friendly reason", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const asOwner = contextHeaders({ userId: ulid(), tenantId });
+    const pub = contextHeaders();
+    const send = (phone: string) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: pub,
+        payload: { answers: { name: "Guest", phone, eventType: "wedding" }, consent: true },
+      });
+    const page = async () =>
+      (await app.inject({ method: "GET", url: `/v1/public/forms/${tenantId}/enquiry`, headers: pub })).json();
+    const [form] = (await app.inject({ method: "GET", url: "/v1/forms", headers: asOwner })).json().forms;
+    expect(form).toMatchObject({ state: "open", capacity: null, onePerPhone: false, language: "en", submissions: 0 });
+    const set = (body: object) =>
+      app.inject({ method: "PATCH", url: `/v1/forms/${form.id}`, headers: asOwner, payload: body });
+
+    // One per phone: the same number twice is refused; another number is fine.
+    expect((await set({ onePerPhone: true, language: "bn" })).json()).toMatchObject({
+      onePerPhone: true,
+      language: "bn",
+    });
+    expect((await send("01711000001")).statusCode).toBe(202);
+    const again = await send("+8801711000001");
+    expect(again.statusCode).toBe(409);
+    expect(again.json().detail).toMatch(/already sent this form/);
+    expect((await send("01711000002")).statusCode).toBe(202);
+
+    // Capacity: full at 2 entries.
+    expect((await set({ capacity: 2 })).json()).toMatchObject({ state: "full", submissions: 2 });
+    expect(await page()).toMatchObject({ state: "full", language: "bn" });
+    expect((await send("01711000003")).json().detail).toMatch(/full/);
+
+    // Not open yet, then closed by date, then closed by hand.
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    expect((await set({ capacity: null, opensAt: tomorrow })).json().state).toBe("not-yet");
+    expect((await send("01711000004")).json().detail).toMatch(/opens on/);
+    expect((await set({ opensAt: null, closesAt: yesterday })).json().state).toBe("closed");
+    expect((await set({ closesAt: null })).json().state).toBe("open");
+    expect((await set({ status: "closed" })).json().state).toBe("closed");
+    expect((await page()).state).toBe("closed");
+    expect((await send("01711000005")).json().detail).toMatch(/closed/);
+
+    // Closing before opening is refused; another agency can't touch the form.
+    expect((await set({ opensAt: tomorrow, closesAt: yesterday })).statusCode).toBe(400);
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    expect(
+      (await app.inject({ method: "PATCH", url: `/v1/forms/${form.id}`, headers: other, payload: { status: "open" } }))
+        .statusCode,
+    ).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("reply time (FR-3.18)", () => {
   it("records the first reply on each enquiry and gives the median time to it", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

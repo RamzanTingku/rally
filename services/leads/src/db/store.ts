@@ -12,7 +12,71 @@ export interface FormRow {
   fields: FormField[];
   version: number;
   status: string;
+  opensAt: string | null;
+  closesAt: string | null;
+  capacity: number | null;
+  onePerPhone: boolean;
+  language: string;
+  submissions: number;
+  /** Whether it takes entries now (FR-3.2): open, not-yet (before opensAt), closed, or full. */
+  state: FormState;
 }
+export type FormState = "open" | "not-yet" | "closed" | "full";
+
+/** Every form column plus its entry count and whether it takes entries now, by the database clock. */
+const FORM_SELECT = `
+  SELECT f.id, f.tenant_id, f.slug, f.title, f.fields, f.version, f.status, f.opens_at, f.closes_at, f.capacity,
+         f.one_per_phone, f.language, n.submissions,
+         CASE WHEN f.status <> 'open' OR (f.closes_at IS NOT NULL AND f.closes_at <= now()) THEN 'closed'
+              WHEN f.opens_at IS NOT NULL AND f.opens_at > now() THEN 'not-yet'
+              WHEN f.capacity IS NOT NULL AND n.submissions >= f.capacity THEN 'full'
+              ELSE 'open' END AS state
+  FROM forms f
+  CROSS JOIN LATERAL (SELECT count(*)::int AS submissions FROM leads l WHERE l.form_id = f.id AND l.tenant_id = f.tenant_id) n`;
+
+interface FormDbRow {
+  id: string;
+  tenant_id: string;
+  slug: string;
+  title: string;
+  fields: FormField[];
+  version: number;
+  status: string;
+  opens_at: Date | null;
+  closes_at: Date | null;
+  capacity: number | null;
+  one_per_phone: boolean;
+  language: string;
+  submissions: number;
+  state: FormState;
+}
+const toForm = (r: FormDbRow): FormRow => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  slug: r.slug,
+  title: r.title,
+  fields: r.fields,
+  version: r.version,
+  status: r.status,
+  opensAt: r.opens_at?.toISOString() ?? null,
+  closesAt: r.closes_at?.toISOString() ?? null,
+  capacity: r.capacity,
+  onePerPhone: r.one_per_phone,
+  language: r.language,
+  submissions: r.submissions,
+  state: r.state,
+});
+
+/** Columns updateForm may set, by their API name. */
+const FORM_COLUMNS: Record<string, string> = {
+  title: "title",
+  status: "status",
+  opensAt: "opens_at",
+  closesAt: "closes_at",
+  capacity: "capacity",
+  onePerPhone: "one_per_phone",
+  language: "language",
+};
 
 export const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -109,38 +173,41 @@ export async function recordQuoteEvent(
 export function leadStore(pool: DbPool) {
   return {
     async findForm(tenantId: string, slug: string): Promise<FormRow | undefined> {
-      const { rows } = await pool.query<FormRow & { tenant_id: string }>(
-        "SELECT id, tenant_id, slug, title, fields, version, status FROM forms WHERE tenant_id = $1 AND slug = $2",
-        [tenantId, slug],
-      );
-      const r = rows[0];
-      return (
-        r && {
-          id: r.id,
-          tenantId: r.tenant_id,
-          slug: r.slug,
-          title: r.title,
-          fields: r.fields,
-          version: r.version,
-          status: r.status,
-        }
-      );
+      const { rows } = await pool.query<FormDbRow>(`${FORM_SELECT} WHERE f.tenant_id = $1 AND f.slug = $2`, [
+        tenantId,
+        slug,
+      ]);
+      return rows[0] && toForm(rows[0]);
     },
 
-    async listForms(tenantId: string) {
-      const { rows } = await pool.query<{
-        id: string;
-        slug: string;
-        title: string;
-        status: string;
-        submissions: string;
-      }>(
-        `SELECT f.id, f.slug, f.title, f.status, count(l.id) AS submissions
-         FROM forms f LEFT JOIN leads l ON l.form_id = f.id AND l.tenant_id = f.tenant_id
-         WHERE f.tenant_id = $1 GROUP BY f.id ORDER BY f.created_at`,
-        [tenantId],
+    async listForms(tenantId: string): Promise<FormRow[]> {
+      const { rows } = await pool.query<FormDbRow>(`${FORM_SELECT} WHERE f.tenant_id = $1 ORDER BY f.created_at`, [
+        tenantId,
+      ]);
+      return rows.map(toForm);
+    },
+
+    /** Changes a form's title and settings (FR-3.2). Returns the form, or undefined if the agency has none such. */
+    async updateForm(tenantId: string, id: string, changes: Record<string, unknown>): Promise<FormRow | undefined> {
+      const set = Object.entries(changes).filter(([k, v]) => v !== undefined && FORM_COLUMNS[k]);
+      const assignments = set.map(([k], i) => FORM_COLUMNS[k] + " = $" + String(i + 3));
+      const { rows } = await pool.query<{ slug: string }>(
+        "UPDATE forms SET " +
+          (assignments.join(", ") || "id = id") +
+          " WHERE tenant_id = $1 AND id = $2 RETURNING slug",
+        [tenantId, id, ...set.map(([, v]) => v)],
       );
-      return rows.map((r) => ({ ...r, submissions: Number(r.submissions) }));
+      return rows[0] ? this.findForm(tenantId, rows[0].slug) : undefined;
+    },
+
+    /** True when this phone number already sent this form (for "one per phone"). */
+    async alreadySent(tenantId: string, formId: string, phone: string): Promise<boolean> {
+      const { rows } = await pool.query(
+        `SELECT 1 FROM leads l JOIN contacts c ON c.id = l.contact_id
+         WHERE l.tenant_id = $1 AND l.form_id = $2 AND c.phone = $3 LIMIT 1`,
+        [tenantId, formId, phone],
+      );
+      return rows.length > 0;
     },
 
     /**

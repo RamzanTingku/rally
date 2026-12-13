@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { agencyOr404 } from "../../../../lib/agency";
@@ -15,10 +16,20 @@ export default async function FormPage({
 }) {
   const { agency: slug, form: formSlug } = await params;
   const agency = await agencyOr404(slug);
-  const t = await getTranslations("form");
-  const lang = (await getLocale()) === "bn" ? "bn" : "en";
   const form = await loadForm(agency.tenantId, formSlug);
   if (form === null) notFound();
+  // A visitor who picked a language keeps it; anyone else sees the form in the agency's chosen language.
+  const picked = (await cookies()).get("NEXT_LOCALE")?.value;
+  const lang: "en" | "bn" =
+    picked === "bn" || picked === "en"
+      ? picked
+      : form !== "offline" && form.language
+        ? form.language
+        : (await getLocale()) === "bn"
+          ? "bn"
+          : "en";
+  const t = await getTranslations({ locale: lang, namespace: "form" });
+  const shut = form !== "offline" && form.state && form.state !== "open" ? form.state : null;
   // Prefill and campaign tags from the link (?name=…&utm_source=facebook).
   const prefill = Object.fromEntries(
     Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v.slice(0, 200)]] : [])),
@@ -29,9 +40,33 @@ export default async function FormPage({
       <h1 style={{ fontFamily: "var(--font-heading)", margin: "4px 0 8px", fontSize: 30 }}>
         {form === "offline" ? formSlug : form.title}
       </h1>
-      <p style={{ marginTop: 0, color: "var(--color-muted)" }}>{t("intro", { agency: agency.name })}</p>
+      {!shut && <p style={{ marginTop: 0, color: "var(--color-muted)" }}>{t("intro", { agency: agency.name })}</p>}
       {form === "offline" ? (
         <p role="status">{t("offline")}</p>
+      ) : shut ? (
+        <div
+          role="status"
+          style={{
+            marginTop: 16,
+            padding: "18px 20px",
+            borderRadius: 14,
+            background: "#fff",
+            border: "1px solid #e5e2da",
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 650 }}>
+            {shut === "not-yet" && form.opensAt
+              ? t("notYet", {
+                  date: new Date(form.opensAt).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                    timeZone: "Asia/Dhaka",
+                  }),
+                })
+              : t(shut === "full" ? "full" : "closed")}
+          </p>
+          <p style={{ margin: "6px 0 0", color: "var(--color-muted)" }}>{t("shutBody", { agency: agency.name })}</p>
+        </div>
       ) : (
         <EnquiryForm
           tenantId={agency.tenantId}

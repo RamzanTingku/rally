@@ -10,7 +10,11 @@
     "send": "Send enquiry",
     "sending": "Sending…",
     "sent": "Thank you! Your enquiry is in.",
-    "sentBody": "{agency} will contact you soon."
+    "sentBody": "{agency} will contact you soon.",
+    "closed": "This form is closed and no longer takes entries.",
+    "full": "This form is full: it has all the entries it can take.",
+    "notYet": "This form opens on {date}.",
+    "shutBody": "You can still contact {agency} directly."
   },
   "lang": {
     "switch": "বাংলা"

@@ -294,7 +294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The agency's forms */
+        /** The agency's forms with their settings and entry counts */
         get: operations["leads_getForms"];
         put?: never;
         post?: never;
@@ -302,6 +302,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a form's title and settings: open or closed, dates, capacity, one per phone, language */
+        patch: operations["leads_patchFormsId"];
         trace?: never;
     };
     "/v1/invoices": {
@@ -591,7 +608,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A public form's questions */
+        /**
+         * A public form's questions
+         * @description Answers for closed, full and not-yet-open forms too, with `state`, so the page can say why it takes no entries.
+         */
         get: operations["leads_getPublicFormsTenantIdForm"];
         put?: never;
         post?: never;
@@ -1780,12 +1800,68 @@ export interface operations {
                 content: {
                     "application/json": {
                         forms: {
+                            capacity: number | null;
+                            closesAt: string | null;
                             id: string;
+                            language: string;
+                            onePerPhone: boolean;
+                            opensAt: string | null;
                             slug: string;
+                            /** @enum {string} */
+                            state: "open" | "not-yet" | "closed" | "full";
                             status: string;
                             submissions: number;
                             title: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_patchFormsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    capacity?: number | null;
+                    closesAt?: string | null;
+                    /** @enum {string} */
+                    language?: "en" | "bn";
+                    onePerPhone?: boolean;
+                    opensAt?: string | null;
+                    /** @enum {string} */
+                    status?: "open" | "closed";
+                    title?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        capacity: number | null;
+                        closesAt: string | null;
+                        id: string;
+                        language: string;
+                        onePerPhone: boolean;
+                        opensAt: string | null;
+                        slug: string;
+                        /** @enum {string} */
+                        state: "open" | "not-yet" | "closed" | "full";
+                        status: string;
+                        submissions: number;
+                        title: string;
                     };
                 };
             };
@@ -2653,6 +2729,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        closesAt: string | null;
                         consentText: {
                             bn: string;
                             en: string;
@@ -2674,6 +2751,10 @@ export interface operations {
                             type: string;
                         }[];
                         id: string;
+                        language: string;
+                        opensAt: string | null;
+                        /** @enum {string} */
+                        state: "open" | "not-yet" | "closed" | "full";
                         title: string;
                     };
                 };
