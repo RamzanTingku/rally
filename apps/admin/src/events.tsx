@@ -438,6 +438,10 @@ type Expense = {
   currency: string;
   method: string;
   paidOn: string;
+  status?: "submitted" | "approved" | "rejected";
+  reviewComment?: string | null;
+  mine?: boolean;
+  canReview?: boolean;
 };
 
 /** Money paid out for the event (FR-11.1). Its total feeds the event's profit. */
@@ -449,12 +453,17 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
   const key = ["expenses", eventId];
   const list = useQuery({
     queryKey: key,
-    queryFn: () => api<{ expenses: Expense[]; totalMinor: number }>(`/expenses?eventId=${eventId}`, { token }),
+    queryFn: () =>
+      api<{ expenses: Expense[]; totalMinor: number; waitingMinor?: number }>(`/expenses?eventId=${eventId}`, {
+        token,
+      }),
     enabled: Boolean(token),
   });
   const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
   const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today };
   const [f, setF] = useState(blank);
+  // FR-11.2: the recorder fixes a rejected or waiting expense and sends it again.
+  const [fixing, setFixing] = useState<string | null>(null);
   const done = () => {
     void qc.invalidateQueries({ queryKey: key });
     // A budget warning is written once the events service hears of the expense: look again shortly after.
@@ -462,8 +471,9 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
   };
   const add = useMutation({
     mutationFn: () =>
-      api("/expenses", {
+      api(fixing ? `/expenses/${fixing}` : "/expenses", {
         token,
+        ...(fixing ? { method: "PUT" } : {}),
         body: {
           eventId,
           description: f.description,
@@ -476,8 +486,17 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
       }),
     onSuccess: () => {
       setF(blank);
+      setFixing(null);
       done();
     },
+  });
+  const review = useMutation({
+    mutationFn: ({ id, comment }: { id: string; comment?: string }) =>
+      api(`/expenses/${id}/${comment === undefined ? "approve" : "reject"}`, {
+        token,
+        ...(comment === undefined ? { method: "POST" } : { body: { comment } }),
+      }),
+    onSuccess: done,
   });
   const remove = useMutation({
     mutationFn: (id: string) => api(`/expenses/${id}`, { token, method: "DELETE" }),
@@ -488,14 +507,63 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
     <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-expenses">
       <h2 id="ev-expenses" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("exp.title")} · {money(list.data?.totalMinor ?? 0)}
+        {(list.data?.waitingMinor ?? 0) > 0 && (
+          <small style={{ fontWeight: 400, color: "#a05a00" }}>
+            {" "}
+            · {t("exp.waitingTotal").replace("{amount}", money(list.data!.waitingMinor!))}
+          </small>
+        )}
       </h2>
       {list.data?.expenses.map((x) => (
         <div key={x.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "5px 0" }}>
           <span style={{ flex: 1 }}>
             {x.description}
             {x.paidTo ? ` · ${x.paidTo}` : ""} <small>· {x.paidOn}</small>
+            {x.status === "submitted" && (
+              <b style={{ marginLeft: 8, fontSize: 12, color: "#a05a00" }}>{t("exp.waiting")}</b>
+            )}
+            {x.status === "rejected" && (
+              <b style={{ marginLeft: 8, fontSize: 12, color: "#b3261e" }}>
+                {t("exp.rejected")}: {x.reviewComment}
+              </b>
+            )}
           </span>
           <span style={{ fontVariantNumeric: "tabular-nums" }}>{money(x.amountMinor)}</span>
+          {x.canReview && (
+            <>
+              <button type="button" style={btn} onClick={() => review.mutate({ id: x.id })}>
+                {t("exp.approve")}
+              </button>
+              <button
+                type="button"
+                style={btn}
+                onClick={() => {
+                  const comment = window.prompt(t("exp.rejectWhy"))?.trim();
+                  if (comment) review.mutate({ id: x.id, comment });
+                }}
+              >
+                {t("exp.reject")}
+              </button>
+            </>
+          )}
+          {x.mine && (x.status === "rejected" || x.status === "submitted") && (
+            <button
+              type="button"
+              style={btn}
+              onClick={() => {
+                setFixing(x.id);
+                setF({
+                  description: x.description,
+                  paidTo: x.paidTo ?? "",
+                  amount: String(x.amountMinor / 100),
+                  method: x.method,
+                  paidOn: x.paidOn,
+                });
+              }}
+            >
+              {t("exp.fix")}
+            </button>
+          )}
           <button
             type="button"
             style={btn}
@@ -556,10 +624,12 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           style={input}
         />
         <button type="submit" style={btn} disabled={add.isPending}>
-          {t("exp.add")}
+          {fixing ? t("exp.resend") : t("exp.add")}
         </button>
       </form>
-      {(add.error ?? remove.error) && <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error)!.message}</p>}
+      {(add.error ?? remove.error ?? review.error) && (
+        <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error ?? review.error)!.message}</p>
+      )}
     </section>
   );
 }

@@ -90,6 +90,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
             ...(principal?.userId ? { userId: principal.userId } : {}),
             ...(principal?.tenantId ? { tenantId: principal.tenantId } : {}),
             ...(principal?.sessionId ? { sessionId: principal.sessionId } : {}),
+            ...(principal?.role ? { role: principal.role } : {}),
             permissions: principal?.permissions ?? [],
             ...(typeof traceparent === "string" ? { traceparent } : {}),
           },

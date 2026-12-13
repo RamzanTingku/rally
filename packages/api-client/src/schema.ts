@@ -393,6 +393,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expense-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to how much each role's expenses are approved at once (BDT; null: no limit) */
+        get: operations["money_getExpenseLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expense-limits/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a role's approval limit (owner only) */
+        put: operations["money_putExpenseLimitsRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/expenses": {
         parameters: {
             query?: never;
@@ -400,10 +434,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An event's expenses, newest first, with their total */
+        /** An event's expenses, newest first, with the total approved and the total waiting for approval */
         get: operations["money_getExpenses"];
         put?: never;
-        /** Record money paid out for an event */
+        /** Record money paid out for an event; over the recorder's role limit it waits for approval */
         post: operations["money_postExpenses"];
         delete?: never;
         options?: never;
@@ -419,10 +453,45 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Fix your own rejected or waiting expense and send it again */
+        put: operations["money_putExpensesId"];
         post?: never;
         /** Delete an expense recorded by mistake */
         delete: operations["money_deleteExpensesId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an expense that is over its recorder's limit (finance or owner) */
+        post: operations["money_postExpensesIdApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an expense with a comment; the recorder can fix it and send it again */
+        post: operations["money_postExpensesIdReject"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2460,6 +2529,56 @@ export interface operations {
             };
         };
     };
+    money_getExpenseLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        limits: {
+                            [key: string]: number | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    money_putExpenseLimitsRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: "planner" | "finance";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limitMinor: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     money_getExpenses: {
         parameters: {
             query: {
@@ -2480,16 +2599,22 @@ export interface operations {
                     "application/json": {
                         expenses: {
                             amountMinor: number;
+                            canReview: boolean;
                             currency: string;
                             description: string;
                             eventId: string;
                             fromBill: boolean;
                             id: string;
                             method: string;
+                            mine: boolean;
                             paidOn: string;
                             paidTo: string | null;
+                            reviewComment: string | null;
+                            /** @enum {string} */
+                            status: "submitted" | "approved" | "rejected";
                         }[];
                         totalMinor: number;
+                        waitingMinor: number;
                     };
                 };
             };
@@ -2527,14 +2652,56 @@ export interface operations {
                 content: {
                     "application/json": {
                         amountMinor: number;
+                        canReview: boolean;
                         currency: string;
                         description: string;
                         eventId: string;
                         fromBill: boolean;
                         id: string;
                         method: string;
+                        mine: boolean;
                         paidOn: string;
                         paidTo: string | null;
+                        reviewComment: string | null;
+                        /** @enum {string} */
+                        status: "submitted" | "approved" | "rejected";
+                    };
+                };
+            };
+        };
+    };
+    money_putExpensesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    description: string;
+                    /** @enum {string} */
+                    method: "cash" | "bank" | "bkash" | "nagad";
+                    /** Format: date */
+                    paidOn: string;
+                    paidTo?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "submitted" | "approved";
                     };
                 };
             };
@@ -2550,6 +2717,52 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    money_postExpensesIdApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    money_postExpensesIdReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comment: string;
+                };
+            };
+        };
         responses: {
             /** @description Default Response */
             204: {

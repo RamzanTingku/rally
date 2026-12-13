@@ -337,7 +337,7 @@ describe.runIf(() => available)("event expenses (FR-11.1)", () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = ulid();
     const eventId = ulid();
-    const as = contextHeaders({ userId: ulid(), tenantId });
+    const as = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
     const add = (body: object) =>
       app.inject({
         method: "POST",
@@ -373,12 +373,101 @@ describe.runIf(() => available)("event expenses (FR-11.1)", () => {
   });
 });
 
+describe.runIf(() => available)("expense approval by role limits (FR-11.2, BRL-07)", () => {
+  it("approves within the limit, waits above it, and nobody approves their own above their limit", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const [planner, finance, owner] = [ulid(), ulid(), ulid()];
+    const as = (userId: string, role: string) => contextHeaders({ userId, tenantId, role });
+    const call = (h: Record<string, string>, method: "GET" | "POST" | "PUT", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const eventId = ulid();
+    const spend = (h: Record<string, string>, amountMinor: number, description = "Taxi") =>
+      call(h, "POST", "/expenses", { eventId, description, amountMinor, method: "cash", paidOn: "2026-12-13" });
+    const list = async (h = as(finance, "finance")) => (await call(h, "GET", `/expenses?eventId=${eventId}`)).json();
+    const events = async () =>
+      (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM outbox WHERE type = 'expense.recorded' AND envelope->>'tenantId' = $1",
+          [tenantId],
+        )
+      ).rows[0].n;
+
+    // A planner's ৳15,000 is within ৳20,000: approved at once. ৳25,000 waits.
+    expect((await spend(as(planner, "planner"), 1_500_000)).json().status).toBe("approved");
+    const big = (await spend(as(planner, "planner"), 2_500_000, "Generator")).json();
+    expect(big.status).toBe("submitted");
+    expect(await events()).toBe(1);
+    let l = await list();
+    expect([l.totalMinor, l.waitingMinor]).toEqual([1_500_000, 2_500_000]);
+    expect(l.expenses.find((e: { id: string }) => e.id === big.id).canReview).toBe(true);
+    expect((await list(as(planner, "planner"))).expenses.find((e: { id: string }) => e.id === big.id)).toMatchObject({
+      mine: true,
+      canReview: false,
+    });
+
+    // Planners can't approve; finance rejects with a comment; the planner fixes it and it waits again.
+    expect((await call(as(planner, "planner"), "POST", `/expenses/${big.id}/approve`)).statusCode).toBe(403);
+    expect((await call(as(finance, "finance"), "POST", `/expenses/${big.id}/reject`, { comment: "" })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await call(as(finance, "finance"), "POST", `/expenses/${big.id}/reject`, { comment: "Need the receipt" }))
+        .statusCode,
+    ).toBe(204);
+    expect((await list()).expenses.find((e: { id: string }) => e.id === big.id)).toMatchObject({
+      status: "rejected",
+      reviewComment: "Need the receipt",
+    });
+    const fix = {
+      description: "Generator (receipt attached)",
+      amountMinor: 2_400_000,
+      method: "cash",
+      paidOn: "2026-12-13",
+    };
+    expect((await call(as(finance, "finance"), "PUT", `/expenses/${big.id}`, fix)).statusCode).toBe(409); // not theirs
+    expect((await call(as(planner, "planner"), "PUT", `/expenses/${big.id}`, fix)).json()).toEqual({
+      status: "submitted",
+    });
+    expect((await call(as(finance, "finance"), "POST", `/expenses/${big.id}/approve`)).statusCode).toBe(204);
+    expect((await call(as(finance, "finance"), "POST", `/expenses/${big.id}/approve`)).statusCode).toBe(409);
+    l = await list();
+    expect([l.totalMinor, l.waitingMinor]).toEqual([3_900_000, 0]);
+    expect(await events()).toBe(2);
+
+    // The owner gives finance a ৳50,000 limit: finance's own ৳60,000 needs someone else.
+    expect(
+      (await call(as(finance, "finance"), "PUT", "/expense-limits/finance", { limitMinor: 5_000_000 })).statusCode,
+    ).toBe(403);
+    expect(
+      (await call(as(owner, "owner"), "PUT", "/expense-limits/finance", { limitMinor: 5_000_000 })).statusCode,
+    ).toBe(204);
+    expect((await call(as(owner, "owner"), "GET", "/expense-limits")).json().limits).toMatchObject({
+      planner: 2_000_000,
+      finance: 5_000_000,
+      owner: null,
+    });
+    const own = (await spend(as(finance, "finance"), 6_000_000, "Sound system")).json();
+    expect(own.status).toBe("submitted");
+    expect((await list()).expenses.find((e: { id: string }) => e.id === own.id).canReview).toBe(false);
+    const self = await call(as(finance, "finance"), "POST", `/expenses/${own.id}/approve`);
+    expect([self.statusCode, self.json().detail]).toEqual([
+      403,
+      "You can't approve your own expense above your limit: ask someone else",
+    ]);
+    expect((await call(as(owner, "owner"), "POST", `/expenses/${own.id}/approve`)).statusCode).toBe(204);
+    // Someone with no role in the agency gets nothing approved by themselves.
+    expect((await spend(contextHeaders({ userId: ulid(), tenantId }), 100)).json().status).toBe("submitted");
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("payments ledger (FR-10.8)", () => {
   it("lists money in and out with filters, and money in equals the invoice payments", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = ulid();
     const eventId = ulid();
-    const as = contextHeaders({ userId: ulid(), tenantId });
+    const as = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
     const call = (method: "GET" | "POST", url: string, payload?: object) =>
       app.inject({ method, url: `/v1${url}`, headers: as, ...(payload ? { payload } : {}) });
     const invoice = async (clientName: string) => {
@@ -455,7 +544,7 @@ describe.runIf(() => available)("vendor bill payments (FR-7.5)", () => {
     const tenantId = ulid();
     const eventId = ulid();
     const paymentId = ulid();
-    const as = contextHeaders({ userId: ulid(), tenantId });
+    const as = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
     const handler = service.handlers!.find((h) => h.event.type === "bill.paid")!;
     const paid = {
       tenantId,

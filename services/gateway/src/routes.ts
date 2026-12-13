@@ -99,6 +99,7 @@ export const ROUTES: Route[] = [
   { path: "/promo-codes", service: "money", access: "user" },
   { path: "/reconciliation", service: "money", access: "user" },
   { path: "/expenses", service: "money", access: "user" },
+  { path: "/expense-limits", service: "money", access: "user" },
   { path: "/ledger", service: "money", access: "user" },
   { path: "/budgets", service: "money", access: "user" },
   { path: "/reimbursements", service: "money", access: "user" },

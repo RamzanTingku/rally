@@ -70,7 +70,7 @@ export function ledgerRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
            SELECT e.id, 'out', to_char(e.paid_on, 'YYYY-MM-DD'), e.amount_minor, e.currency, e.method, e.event_id,
              e.paid_to, NULL, NULL, e.description, NULL, e.created_at
            FROM expenses e
-           WHERE e.tenant_id = $1 AND $6::text IS NULL
+           WHERE e.tenant_id = $1 AND $6::text IS NULL AND e.status = 'approved'
          ) m
          WHERE ($2::date IS NULL OR m.date::date >= $2) AND ($3::date IS NULL OR m.date::date <= $3)
            AND ($4::char(26) IS NULL OR m.event_id = $4) AND ($5::text IS NULL OR m.method = $5)`;
