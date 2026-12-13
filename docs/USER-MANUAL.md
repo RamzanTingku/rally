@@ -111,6 +111,20 @@ At the bottom the client ticks a box to agree to be contacted. Rally saves the e
 
 Your link looks like this: `https://<rally portal address>/<your agency address>/f/enquiry`
 
+**The Forms page** (left menu, **Forms**) lists your forms. Each one shows:
+- whether it's **Taking entries**, **Full**, **Closed**, or when it **Opens**
+- how many entries it has, out of its limit if it has one
+- its link, with **Copy link**, **Share on WhatsApp** and **Open the form**
+
+Click **Settings** on a form to choose:
+- **Taking entries:** untick to close the form now; tick to open it again.
+- **Opens at** and **Closes at:** the form takes entries only between these times. Leave them empty for no dates.
+- **Most entries:** the form is full when it reaches this number. Leave it empty for no limit.
+- **One entry per phone number:** a second entry from the same number is refused, with a polite message.
+- **Language:** the language the form opens in for visitors who haven't picked one themselves.
+
+Then click **Save**. A closed, full or not-yet-open form still opens from its link. It tells the visitor why it isn't taking entries and suggests they contact you directly.
+
 > **Phone numbers:** Clients can type numbers in any common way (`01712-345678`, `+8801712345678`). Rally stores them in one standard format, so the same person is always recognised.
 >
 > **Spam:** The form has a hidden trap field that robots fill in and people don't. Robot submissions are quietly thrown away.

@@ -21,6 +21,7 @@ import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
 import { TeamPage } from "./team";
 import { AccountPage } from "./account";
+import { FormsPage } from "./forms";
 import { VendorsPage } from "./vendors";
 import { CataloguePage } from "./catalogue";
 import { FinancePage } from "./finance";
@@ -126,7 +127,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
                           ? VendorsPage
                           : item.path === "/account"
                             ? AccountPage
-                            : () => <Section item={item} />,
+                            : item.path === "/forms"
+                              ? FormsPage
+                              : () => <Section item={item} />,
   }),
 );
 

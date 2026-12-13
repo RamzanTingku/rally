@@ -282,7 +282,7 @@ export const epics = [
       story("Build forms without code", "As a planner, I want to build enquiry, registration and RSVP forms myself, so that I can launch a campaign the same day.", [
         t("Form schema in packages/shared with a runtime zod builder", "H", ["api", "shared"], "TDD §14.1", "Same schema validates web, Flow and import submissions", { pts: 3 }),
         t("Form builder UI: field types, sections, conditional logic, templates", "H", ["admin"], "FR-3.1", "A 10-field form with one condition built in under 5 min", { pts: 8 }),
-        t("Form settings: open and close dates, capacity, one per phone, language", "H", ["api", "admin"], "FR-3.2", "Closed or full forms show a friendly message", { pts: 2 }),
+        t("Form settings: open and close dates, capacity, one per phone, language", "H", ["api", "admin"], "FR-3.2", "Closed or full forms show a friendly message", { pts: 2, done: true }),
         t("Form versioning", "H", ["api"], "FR-3.3", "Old submissions keep their original questions", { pts: 2 }),
       ]),
     ]),

@@ -10,6 +10,12 @@ export interface PublicForm {
     required: boolean;
     options?: { value: string; label: { en: string; bn: string } }[];
   }[];
+  /** The language the form opens in for visitors who haven't picked one (FR-3.2). */
+  language?: "en" | "bn";
+  /** Whether it takes entries now; a closed, full or not-yet-open form explains why instead. */
+  state?: "open" | "not-yet" | "closed" | "full";
+  opensAt?: string | null;
+  closesAt?: string | null;
 }
 
 export type SubmitResult =

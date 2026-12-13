@@ -1,6 +1,17 @@
 // Drizzle tables for the rally_leads schema (TDD §6). After a change: pnpm --filter @rally/leads db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-import { char, index, integer, jsonb, pgTable, timestamp, uniqueIndex, varchar, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  char,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  varchar,
+  text,
+} from "drizzle-orm/pg-core";
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -16,6 +27,15 @@ export const forms = pgTable(
     version: integer("version").notNull().default(1),
     /** open or closed */
     status: varchar("status", { length: 20 }).notNull(),
+    /** Form settings (FR-3.2): takes entries only between these times, when set. */
+    opensAt: at("opens_at"),
+    closesAt: at("closes_at"),
+    /** Most entries the form takes; null for no limit. */
+    capacity: integer("capacity"),
+    /** One entry per phone number. */
+    onePerPhone: boolean("one_per_phone").notNull().default(false),
+    /** The language the form opens in for visitors who haven't picked one: en or bn. */
+    language: varchar("language", { length: 5 }).notNull().default("en"),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("forms_tenant_slug").on(t.tenantId, t.slug)],

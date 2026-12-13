@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
-import { leadStore, STAGES } from "./db/store.js";
+import { leadStore, STAGES, type FormRow } from "./db/store.js";
 import { CONSENT_TEXT } from "./forms.js";
 import { normalisePhone, validateAnswers } from "./submissions.js";
 
@@ -46,10 +46,17 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     if (!deps.pool) throw new AppError("internal", "leads has no database connection");
     return leadStore(deps.pool);
   };
-  const openForm = async (tenantId: string, slug: string) => {
+  const findForm = async (tenantId: string, slug: string) => {
     const form = await store().findForm(tenantId, slug);
     if (!form) throw new AppError("not-found", "This form doesn't exist");
-    if (form.status !== "open") throw new AppError("conflict", "This form is closed");
+    return form;
+  };
+  /** A form that takes entries now (FR-3.2); otherwise a friendly reason the visitor can act on. */
+  const openForm = async (tenantId: string, slug: string) => {
+    const form = await findForm(tenantId, slug);
+    if (form.state === "closed") throw new AppError("conflict", "This form is closed and no longer takes entries");
+    if (form.state === "full") throw new AppError("conflict", "This form is full: it has all the entries it can take");
+    if (form.state === "not-yet") throw new AppError("conflict", `This form opens on ${form.opensAt?.slice(0, 10)}`);
     return form;
   };
   const Params = z.object({ tenantId: z.string().length(26), form: z.string().max(60) });
@@ -61,14 +68,34 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         tags: ["leads"],
         summary: "A public form's questions",
         params: Params,
+        description:
+          "Answers for closed, full and not-yet-open forms too, with `state`, so the page can say why it takes no entries.",
         response: {
-          200: z.object({ id: z.string(), title: z.string(), fields: z.array(Field), consentText: Label }),
+          200: z.object({
+            id: z.string(),
+            title: z.string(),
+            fields: z.array(Field),
+            consentText: Label,
+            language: z.string(),
+            state: FormStateSchema,
+            opensAt: z.iso.datetime().nullable(),
+            closesAt: z.iso.datetime().nullable(),
+          }),
         },
       },
     },
     async (req) => {
-      const f = await openForm(req.params.tenantId, req.params.form);
-      return { id: f.id, title: f.title, fields: f.fields, consentText: CONSENT_TEXT };
+      const f = await findForm(req.params.tenantId, req.params.form);
+      return {
+        id: f.id,
+        title: f.title,
+        fields: f.fields,
+        consentText: CONSENT_TEXT,
+        language: f.language,
+        state: f.state,
+        opensAt: f.opensAt,
+        closesAt: f.closesAt,
+      };
     },
   );
 
@@ -106,6 +133,11 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
           errors: [{ path: "consent", message: "Tick the box so the agency can reply" }],
         });
       }
+      if (form.onePerPhone && (await store().alreadySent(req.params.tenantId, form.id, phone)))
+        throw new AppError(
+          "conflict",
+          "You've already sent this form from this phone number; the agency will be in touch",
+        );
       await store().submit({
         tenantId: req.params.tenantId,
         form,
@@ -348,22 +380,70 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     {
       schema: {
         tags: ["leads"],
-        summary: "The agency's forms",
-        response: {
-          200: z.object({
-            forms: z.array(
-              z.object({
-                id: z.string(),
-                slug: z.string(),
-                title: z.string(),
-                status: z.string(),
-                submissions: z.number(),
-              }),
-            ),
-          }),
-        },
+        summary: "The agency's forms with their settings and entry counts",
+        response: { 200: z.object({ forms: z.array(FormSettings) }) },
       },
     },
-    async (req) => ({ forms: await store().listForms(inAgency(req)) }),
+    async (req) => ({ forms: (await store().listForms(inAgency(req))).map(settingsOf) }),
+  );
+
+  v1.patch(
+    "/forms/:id",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Change a form's title and settings: open or closed, dates, capacity, one per phone, language",
+        params: z.object({ id: z.string().length(26) }),
+        body: z
+          .object({
+            title: z.string().trim().min(1).max(120).optional(),
+            status: z.enum(["open", "closed"]).optional(),
+            opensAt: z.iso.datetime({ offset: true }).nullable().optional(),
+            closesAt: z.iso.datetime({ offset: true }).nullable().optional(),
+            capacity: z.number().int().min(1).max(1_000_000).nullable().optional(),
+            onePerPhone: z.boolean().optional(),
+            language: z.enum(["en", "bn"]).optional(),
+          })
+          .refine((b) => !b.opensAt || !b.closesAt || b.opensAt < b.closesAt, {
+            message: "The closing time must be after the opening time",
+            path: ["closesAt"],
+          }),
+        response: { 200: FormSettings },
+      },
+    },
+    async (req) => {
+      const form = await store().updateForm(inAgency(req), req.params.id, req.body);
+      if (!form) throw new AppError("not-found", "No such form");
+      return settingsOf(form);
+    },
   );
 }
+
+const FormStateSchema = z.enum(["open", "not-yet", "closed", "full"]);
+const FormSettings = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  status: z.string(),
+  submissions: z.number().int(),
+  opensAt: z.iso.datetime().nullable(),
+  closesAt: z.iso.datetime().nullable(),
+  capacity: z.number().int().nullable(),
+  onePerPhone: z.boolean(),
+  language: z.string(),
+  /** Whether it takes entries now: open, not-yet, closed or full. */
+  state: FormStateSchema,
+});
+const settingsOf = (f: FormRow) => ({
+  id: f.id,
+  slug: f.slug,
+  title: f.title,
+  status: f.status,
+  submissions: f.submissions,
+  opensAt: f.opensAt,
+  closesAt: f.closesAt,
+  capacity: f.capacity,
+  onePerPhone: f.onePerPhone,
+  language: f.language,
+  state: f.state,
+});
