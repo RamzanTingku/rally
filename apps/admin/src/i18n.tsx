@@ -111,6 +111,16 @@ const en = {
   "nav.groupSell": "Sell",
   "nav.groupPlan": "Plan",
   "nav.groupRun": "Run the business",
+  "dash.hello": "Good to see you, {name}",
+  "dash.newThisWeek": "New enquiries this week",
+  "dash.open": "Open in the pipeline",
+  "dash.won": "Won",
+  "dash.winRate": "Win rate",
+  "dash.needsReply": "Waiting for a reply",
+  "dash.allCaughtUp": "All caught up. Nothing is waiting.",
+  "dash.waiting": "Waiting {n} h",
+  "dash.openInbox": "Open the inbox",
+  "dash.pipeline": "Pipeline",
 } as const;
 
 type Key = keyof typeof en;
@@ -225,6 +235,16 @@ const bn: Record<Key, string> = {
   "nav.groupSell": "বিক্রি",
   "nav.groupPlan": "পরিকল্পনা",
   "nav.groupRun": "ব্যবসা চালানো",
+  "dash.hello": "স্বাগতম, {name}",
+  "dash.newThisWeek": "এই সপ্তাহের নতুন জিজ্ঞাসা",
+  "dash.open": "পাইপলাইনে চলমান",
+  "dash.won": "পাওয়া গেছে",
+  "dash.winRate": "জয়ের হার",
+  "dash.needsReply": "উত্তরের অপেক্ষায়",
+  "dash.allCaughtUp": "সব শেষ। কেউ অপেক্ষায় নেই।",
+  "dash.waiting": "{n} ঘণ্টা ধরে অপেক্ষায়",
+  "dash.openInbox": "ইনবক্স খুলুন",
+  "dash.pipeline": "পাইপলাইন",
 };
 
 export type Lang = "en" | "bn";

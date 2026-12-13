@@ -17,6 +17,7 @@ import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
 import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
+import { DashboardPage } from "./dashboard";
 import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
@@ -93,7 +94,13 @@ const sections = [...NAV, ACCOUNT].map((item) =>
     getParentRoute: () => signedIn,
     path: item.path,
     component:
-      item.path === "/inbox" ? InboxPage : item.path === "/pipeline" ? PipelinePage : () => <Section item={item} />,
+      item.path === "/"
+        ? DashboardPage
+        : item.path === "/inbox"
+          ? InboxPage
+          : item.path === "/pipeline"
+            ? PipelinePage
+            : () => <Section item={item} />,
   }),
 );
 
