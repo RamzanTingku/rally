@@ -725,6 +725,23 @@ export interface paths {
         patch: operations["leads_patchLeadsIdStage"];
         trace?: never;
     };
+    "/v1/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Money in and out, newest first, with totals per currency */
+        get: operations["money_getLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mentions": {
         parameters: {
             query?: never;
@@ -3365,6 +3382,52 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         stage: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                    };
+                };
+            };
+        };
+    };
+    money_getLedger: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                eventId?: string;
+                client?: string;
+                method?: "cash" | "bank" | "bkash" | "nagad";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: {
+                            amountMinor: number;
+                            currency: string;
+                            date: string;
+                            detail: string;
+                            /** @enum {string} */
+                            direction: "in" | "out";
+                            eventId: string | null;
+                            id: string;
+                            method: string;
+                            party: string | null;
+                            reference: string | null;
+                        }[];
+                        totals: {
+                            currency: string;
+                            inMinor: number;
+                            netMinor: number;
+                            outMinor: number;
+                        }[];
                     };
                 };
             };

@@ -963,6 +963,39 @@ describe("vendor bills (FR-7.5)", () => {
         },
       }),
       "/bills/b_1/payments": () => ({ status: 201, body: { id: "p_1" } }),
+      "/events": () => ({ status: 200, body: { events: [{ id: "e_1", name: "Office dinner" }] } }),
+      "/ledger": () => ({
+        status: 200,
+        body: {
+          entries: [
+            {
+              id: "x_1",
+              direction: "in",
+              date: "2026-12-10",
+              amountMinor: 2_000_000,
+              currency: "BDT",
+              method: "bank",
+              eventId: "e_1",
+              party: "Acme Ltd",
+              detail: "INV-2026-0001 · Deposit",
+              reference: "TX1",
+            },
+            {
+              id: "x_2",
+              direction: "out",
+              date: "2026-12-06",
+              amountMinor: 1_500_000,
+              currency: "BDT",
+              method: "cash",
+              eventId: "e_1",
+              party: "Light House",
+              detail: "Stage lights",
+              reference: null,
+            },
+          ],
+          totals: [{ currency: "BDT", inMinor: 2_000_000, outMinor: 1_500_000, netMinor: 500_000 }],
+        },
+      }),
     });
     render(<App history={at("/finance")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     const aging = await screen.findByTestId("aging-BDT");
@@ -972,6 +1005,13 @@ describe("vendor bills (FR-7.5)", () => {
     expect(row.textContent).toContain("40 days late");
     expect(row.textContent).toContain("Office dinner");
     expect(calls.find((c) => c.path === "/bills")?.query).toBe("open=1");
+    // FR-10.8: the ledger shows money in and out with totals, and filters by method.
+    const totals = await screen.findByTestId("ledger-BDT");
+    expect(totals.textContent).toContain("Money in");
+    expect(totals.textContent).toContain("5,000.00");
+    expect(screen.getByText("−৳15,000.00", { exact: false })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Method"), { target: { value: "cash" } });
+    await waitFor(() => expect(calls.some((c) => c.path === "/ledger" && c.query === "method=cash")).toBe(true));
     fireEvent.click(within(row).getByRole("button", { name: "Pay" }));
     fireEvent.change(within(row).getByLabelText("Amount to pay: Dhaka Kitchen"), { target: { value: "15000" } });
     fireEvent.change(within(row).getByLabelText("Paid by"), { target: { value: "bank" } });
