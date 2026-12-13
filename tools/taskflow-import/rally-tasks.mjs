@@ -367,7 +367,7 @@ export const epics = [
       story("Client records and catalogue", "As a planner, I want clients and a priced catalogue in one place, so that quotes take minutes, not hours.", [
         t("Clients module", "H", ["api", "admin"], "FR-4.1", "Client page shows lifetime revenue and history", { pts: 3, done: true }),
         t("Catalogue items and packages", "H", ["api", "admin"], "FR-4.2", "Price changes don't alter sent quotes", { pts: 3, done: true }),
-        t("Convert lead to client with draft quote, or to guest", "H", ["api", "admin"], "FR-3.16", "Converted records carry the form answers", { pts: 2 }),
+        t("Convert lead to client with draft quote, or to guest", "H", ["api", "admin"], "FR-3.16", "Converted records carry the form answers", { pts: 2, done: true }),
       ]),
       story("Build and send quotes", "As a planner, I want to build a priced quote and send it as a PDF or WhatsApp link, so that the client can say yes the same day.", [
         t("Quote builder: per-head pricing, discounts, VAT, internal margin", "H", ["admin", "api"], "FR-4.3", "Guest count updates per-head lines; margin never reaches the portal", { pts: 5, done: true }),
@@ -691,7 +691,7 @@ export const epics = [
     feature("Local MVP by 20 Dec", "The smallest Rally an agency can use from enquiry to a paid, confirmed event, running locally (docs/MVP.md).", [
       story("MVP scope and documents", "As the owner, I want the MVP scope fixed and documented in easy language, so that we finish the must-haves by Sunday.", [
         t("MVP scope: must-have features for a local MVP by 20 Dec", "U", ["docs"], "docs/MVP.md", "docs/MVP.md lists what is in and out; MVP tickets carry the mvp label", { pts: 1, done: true }),
-        t("Printable quote and invoice pages (browser Save as PDF)", "H", ["admin", "portal"], "FR-4.3, FR-10.1", "Print shows a clean A4 page with agency name, lines, totals and terms", { pts: 2 }),
+        t("Printable quote and invoice pages (browser Save as PDF)", "H", ["admin", "portal"], "FR-4.3, FR-10.1", "Print shows a clean A4 page with agency name, lines, totals and terms", { pts: 2, done: true }),
         t("User manual in easy language for every MVP screen", "H", ["docs"], "docs/USER-MANUAL.md", "Each MVP step in docs/MVP.md has a short how-to with screenshots", { pts: 3 }),
         t("Technical guide: architecture, run locally, database per schema, tests", "H", ["docs"], "docs/OPERATIONS.md, docs/TDD.md", "A new developer can run, test and inspect the database from the guide alone", { pts: 2 }),
         t("Tutorials: enquiry to paid booking, invoices and payments, team", "H", ["docs"], "docs/USER-MANUAL.md §12", "Written on 20 Dec against the finished MVP", { pts: 2 }),

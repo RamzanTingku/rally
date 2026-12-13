@@ -865,6 +865,11 @@ describe("invoices (FR-10.2)", () => {
     fireEvent.click(await screen.findByText("INV-2026-0001"));
     expect(screen.getByTestId("inv-owed").textContent).toContain("115,000.00");
     const dialog = await screen.findByRole("dialog", { name: "INV-2026-0001" });
+    // FR-10.1: the invoice prints on its own, or saves as PDF from the print dialog.
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Print or save as PDF/ }));
+    expect(print).toHaveBeenCalled();
     fireEvent.change(within(dialog).getByLabelText("Amount (৳)"), { target: { value: "50000" } });
     fireEvent.change(within(dialog).getByLabelText("Method"), { target: { value: "bkash" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Record payment" }));
