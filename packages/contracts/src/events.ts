@@ -86,6 +86,14 @@ export const leadConverted = defineEvent({
   data: z.object({ leadId: id, clientId: id.optional(), guestId: id.optional() }),
 });
 
+export const quoteDrafted = defineEvent({
+  type: "quote.drafted",
+  version: 1,
+  source: "sales",
+  description: "A draft quote was started; from an enquiry, leads links it on the enquiry's timeline (FR-3.16).",
+  data: z.object({ quoteId: id, number: z.number().int(), leadId: id.optional() }),
+});
+
 export const quoteAccepted = defineEvent({
   type: "quote.accepted",
   version: 1,
@@ -226,6 +234,7 @@ export const EVENTS = [
   sessionRevoked,
   leadCreated,
   leadConverted,
+  quoteDrafted,
   quoteAccepted,
   bookingCreated,
   bookingLinkReset,

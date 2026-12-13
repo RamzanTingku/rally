@@ -215,6 +215,7 @@ const en = {
   "quote.cost": "Your cost",
   "quote.lowMargin": "Margin is under 15%. An owner or admin will need to approve this quote before it's sent.",
   "lead.makeQuote": "Make a quote",
+  "lead.quoteDrafted": "Quote drafted:",
 } as const;
 
 type Key = keyof typeof en;
@@ -433,6 +434,7 @@ const bn: Record<Key, string> = {
   "quote.cost": "আপনার খরচ",
   "quote.lowMargin": "লাভ ১৫%-এর কম। পাঠানোর আগে মালিক বা অ্যাডমিনের অনুমোদন লাগবে।",
   "lead.makeQuote": "কোটেশন বানান",
+  "lead.quoteDrafted": "কোটেশনের খসড়া:",
 };
 
 export type Lang = "en" | "bn";

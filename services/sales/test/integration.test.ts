@@ -181,7 +181,17 @@ describe.runIf(() => available)("quotes (FR-4.3)", () => {
       lines: [dinner],
     });
     expect(first.statusCode).toBe(201);
-    const second = await create({ clientName: "Tanvir Hasan", title: "Sales conference", eventDate: "" });
+    const leadId = ulid();
+    const second = await create({ clientName: "Tanvir Hasan", title: "Sales conference", eventDate: "", leadId });
+    // From an enquiry: the leads service hears about it and links it on the timeline (FR-3.16).
+    const { rows: drafted } = await pool.query(
+      "SELECT envelope FROM outbox WHERE type = 'quote.drafted' AND envelope->>'tenantId' = $1 ORDER BY created_at",
+      [tenantId],
+    );
+    expect(drafted.map((r) => r.envelope.data)).toEqual([
+      { quoteId: first.json().id, number: 1 },
+      { quoteId: second.json().id, number: 2, leadId },
+    ]);
     const otherAgency = contextHeaders({ userId: ulid(), tenantId: ulid() });
     await app.inject({
       method: "POST",
