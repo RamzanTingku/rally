@@ -63,8 +63,13 @@ const COMMIT_TICKETS = {
   "03715af": ["Break the build into tickets and load them into TaskFlow"],
 };
 
-/** Ticket titles in older commit messages, for tickets renamed since (besides each ticket's own `formerly`). */
+/**
+ * Older titles of tickets renamed since, besides each ticket's own `formerly`: used to find the ticket on the
+ * board (so it is renamed, not copied) and to read older commit messages.
+ */
 const RENAMED = {
+  "Hosting: Render (Docker), Render Key Value (noeviction), Aiven MySQL, Vercel projects, R2 bucket": "Hosting: Render (Docker), Render Key Value (noeviction), Aiven PostgreSQL, Vercel projects, R2 bucket",
+  "Move to paid hosting: separate worker, persistent Redis, managed MySQL backups": "Move to paid hosting: separate worker, persistent Redis, managed PostgreSQL backups",
   "docker-compose: MySQL 8, Redis 7, MinIO, Mailpit, stripe-mock, WireMock": "docker-compose: PostgreSQL 17, Redis 7, MinIO, Mailpit, stripe-mock, WireMock",
   "Drizzle + MySQL: schema folder, migrations at boot with GET_LOCK, drizzle-kit check": "Drizzle + PostgreSQL: schema folder, migrations at boot with an advisory lock, drizzle-kit check",
 };
@@ -72,6 +77,8 @@ const RENAMED = {
 const list = tickets();
 for (const t of list) if (t.formerly) RENAMED[t.formerly] ??= t.title;
 const currentTitle = (title) => RENAMED[title] ?? title;
+/** Every older title of a ticket, newest first. */
+const olderTitles = (item) => [...new Set([item.formerly, ...Object.keys(RENAMED).filter((old) => RENAMED[old] === item.title)].filter(Boolean))];
 check();
 if (args["dry-run"]) {
   printSummary();
@@ -119,7 +126,7 @@ async function main() {
   const byTitle = new Map(tasks.map((t) => [t.title, t]));
   const plan = []; // { op: "create" | "update", item, existing?, patch? }
   for (const item of list) {
-    const existing = byTitle.get(item.title) ?? (item.formerly ? byTitle.get(item.formerly) : undefined);
+    const existing = byTitle.get(item.title) ?? olderTitles(item).map((old) => byTitle.get(old)).find(Boolean);
     if (!existing) {
       plan.push({ op: "create", item });
       continue;
