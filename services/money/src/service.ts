@@ -1,5 +1,6 @@
 import { defineService } from "@rally/service-kit";
 import { invoiceRoutes } from "./invoice-routes.js";
+import { scheduleOnAcceptance } from "./schedule.js";
 
 /**
  * Payment providers, invoices, orders, payments, refunds, ledger, expenses and profit (FR-10, FR-11).
@@ -14,4 +15,6 @@ export const service = defineService({
   routes: (v1, { pool }) => {
     invoiceRoutes(v1, { pool });
   },
+  // An accepted quote gets its deposit and instalment invoices (FR-4.7).
+  handlers: [scheduleOnAcceptance],
 });

@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { divRound, percentOf } from "@rally/shared";
-import { invoiceIssued, paymentSucceeded } from "@rally/contracts";
+import { invoiceIssued, invoicePaid, paymentSucceeded } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
 
@@ -157,6 +157,7 @@ export function invoiceStore(pool: DbPool) {
         lines: InvoiceLine[];
         quoteId?: string | null;
         eventId?: string | null;
+        kind?: "deposit" | "instalment" | "manual";
       },
       db?: Pick<DbPool, "query">,
     ): Promise<string> {
@@ -175,8 +176,8 @@ export function invoiceStore(pool: DbPool) {
         );
         await q.query(
           `INSERT INTO invoices (id, tenant_id, year, seq, quote_id, event_id, client_name, client_email, client_phone,
-             title, currency, issue_date, due_date, status, subtotal_minor, vat_minor, total_minor, notes, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'draft', $14, $15, $16, $17, $18)`,
+             title, currency, issue_date, due_date, status, subtotal_minor, vat_minor, total_minor, notes, created_by, kind)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'draft', $14, $15, $16, $17, $18, $19)`,
           [
             id,
             tenantId,
@@ -196,6 +197,7 @@ export function invoiceStore(pool: DbPool) {
             t.totalMinor,
             input.notes,
             userId,
+            input.kind ?? "manual",
           ],
         );
         await writeLines(q, tenantId, id, input.lines);
@@ -305,6 +307,19 @@ export function invoiceStore(pool: DbPool) {
           },
           { tenantId },
         );
+        if (p.amountMinor === balance) {
+          await publish(
+            db,
+            invoicePaid,
+            {
+              invoiceId: id,
+              ...(r.quote_id ? { quoteId: (r.quote_id as string).trim() } : {}),
+              deposit: r.kind === "deposit",
+              total: { amountMinor: Number(r.total_minor), currency: (r.currency as string).trim() },
+            },
+            { tenantId },
+          );
+        }
         return "ok" as const;
       });
     },

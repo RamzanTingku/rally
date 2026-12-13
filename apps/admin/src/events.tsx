@@ -1,0 +1,188 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { formatMoney } from "@rally/shared";
+import { api } from "./api";
+import type { Invoice } from "./finance";
+import { useI18n, type MessageKey } from "./i18n";
+import { useSession } from "./session";
+import { btn, primaryBtn, StagePill } from "./ui";
+
+type Status = "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+interface RallyEvent {
+  id: string;
+  quoteId: string | null;
+  leadId: string | null;
+  name: string;
+  type: string;
+  startDate: string | null;
+  venue: string | null;
+  clientName: string;
+  clientPhone: string | null;
+  guests: number;
+  status: Status;
+  nextStatuses: Status[];
+  currency: string;
+  revenueMinor: number;
+  budgetMinor: number;
+}
+const COLOR: Record<Status, string> = {
+  planning: "new",
+  confirmed: "won",
+  live: "quoted",
+  completed: "contacted",
+  closed: "qualified",
+  cancelled: "lost",
+};
+
+/** FR-6.1: every event, soonest first. */
+export function EventsPage() {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const navigate = useNavigate();
+  const list = useQuery({
+    queryKey: ["events", session?.tenantId],
+    queryFn: () => api<{ events: RallyEvent[] }>("/events", { token: session?.accessToken ?? "" }),
+    enabled: Boolean(session?.accessToken),
+  });
+  const rows = list.data?.events ?? [];
+  return (
+    <main className="r-page">
+      <header>
+        <h1 style={{ fontFamily: "var(--font-heading)", margin: 0 }}>{t("nav.events")}</h1>
+      </header>
+      {rows.length === 0 ? (
+        <p className="r-card" style={{ padding: 20 }}>
+          {list.isLoading ? "…" : t("ev.empty")}
+        </p>
+      ) : (
+        <table className="r-card" style={{ width: "100%", borderCollapse: "collapse" }}>
+          <tbody>
+            {rows.map((e) => (
+              <tr
+                key={e.id}
+                style={{ cursor: "pointer", borderBottom: "1px solid #eee" }}
+                onClick={() => void navigate({ to: "/events/$eventId", params: { eventId: e.id } })}
+              >
+                <td style={td}>{e.startDate ?? "—"}</td>
+                <td style={td}>
+                  <div style={{ fontWeight: 650 }}>{e.name}</div>
+                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                    {e.clientName} · {e.guests} {t("inbox.guests")}
+                  </div>
+                </td>
+                <td style={td}>
+                  <StagePill stage={COLOR[e.status]} label={t(`ev.st.${e.status}` as MessageKey)} />
+                </td>
+                <td style={{ ...td, textAlign: "right" }}>{formatMoney(e.revenueMinor, e.currency, lang)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  );
+}
+const td = { padding: "12px 14px", verticalAlign: "top" } as const;
+
+/** One event: status, money at a glance, and its invoices. */
+export function EventPage() {
+  const { eventId } = useParams({ strict: false }) as { eventId: string };
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const token = session?.accessToken ?? "";
+  const qc = useQueryClient();
+  const ev = useQuery({
+    queryKey: ["event", eventId],
+    queryFn: () => api<RallyEvent>(`/events/${eventId}`, { token }),
+  });
+  const quoteId = ev.data?.quoteId;
+  const invoices = useQuery({
+    queryKey: ["invoices", "quote", quoteId],
+    queryFn: () => api<{ invoices: Invoice[] }>(`/invoices?quoteId=${quoteId}`, { token }),
+    enabled: Boolean(quoteId),
+  });
+  const move = useMutation({
+    mutationFn: (status: Status) => api<RallyEvent>(`/events/${eventId}/status`, { token, body: { status } }),
+    onSuccess: (r) => {
+      qc.setQueryData(["event", eventId], r);
+      void qc.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+  const e = ev.data;
+  if (!e) return <main className="r-page">…</main>;
+  const money = (m: number) => formatMoney(m, e.currency, lang);
+  const paid = (invoices.data?.invoices ?? []).reduce((a, i) => a + i.paidMinor, 0);
+  return (
+    <main className="r-page">
+      <header>
+        <div>
+          <p className="r-sub" style={{ margin: 0 }}>
+            {t(`ev.type.${e.type}` as MessageKey)} ·{" "}
+            <StagePill stage={COLOR[e.status]} label={t(`ev.st.${e.status}` as MessageKey)} />
+          </p>
+          <h1 style={{ fontFamily: "var(--font-heading)", margin: "6px 0 0" }}>{e.name}</h1>
+          <p style={{ margin: "4px 0 0" }}>
+            {e.startDate ?? t("ev.noDate")} · {e.clientName}
+            {e.clientPhone ? ` · ${e.clientPhone}` : ""} · {e.guests} {t("inbox.guests")}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {e.nextStatuses.map((s) => (
+            <button
+              key={s}
+              type="button"
+              style={s === "cancelled" ? btn : primaryBtn}
+              disabled={move.isPending}
+              onClick={() => (s !== "cancelled" || window.confirm(t("ev.cancelSure"))) && move.mutate(s)}
+            >
+              {t(`ev.to.${s}` as MessageKey)}
+            </button>
+          ))}
+        </div>
+      </header>
+      {e.status === "planning" && (
+        <p className="r-card" style={{ padding: 14 }}>
+          {t("ev.waitingDeposit")}
+        </p>
+      )}
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+        {[
+          ["ev.revenue", e.revenueMinor],
+          ["ev.collected", paid],
+          ["ev.budget", e.budgetMinor],
+          ["ev.margin", e.revenueMinor - e.budgetMinor],
+        ].map(([k, v]) => (
+          <div key={k as string} className="r-card" style={{ padding: 14 }}>
+            <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{t(k as MessageKey)}</div>
+            <div style={{ fontSize: 20, fontWeight: 700 }} data-testid={k as string}>
+              {money(v as number)}
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="r-card" style={{ padding: 14 }}>
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>{t("inv.title")}</h2>
+        {(invoices.data?.invoices ?? []).map((i) => (
+          <div key={i.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
+            <span>
+              <b>{i.number}</b> · {i.title} · {t("inv.due")} {i.dueDate} ·{" "}
+              {t(`inv.st.${i.overdue ? "overdue" : i.status}` as MessageKey)}
+            </span>
+            <span>{money(i.totalMinor)}</span>
+          </div>
+        ))}
+        <p style={{ marginBottom: 0 }}>
+          <Link to={"/finance" as "/"}>{t("ev.toFinance")}</Link>
+          {e.quoteId && (
+            <>
+              {" · "}
+              <Link to="/quotes/$quoteId" params={{ quoteId: e.quoteId }}>
+                {t("ev.toQuote")}
+              </Link>
+            </>
+          )}
+        </p>
+      </section>
+    </main>
+  );
+}

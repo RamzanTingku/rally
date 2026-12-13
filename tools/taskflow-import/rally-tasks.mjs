@@ -374,7 +374,7 @@ export const epics = [
         t("Quote expiry and reminder", "M", ["api", "jobs"], "FR-4.8, BRL-03", "Expired quote can't be accepted", { pts: 1, done: true }),
       ]),
       story("Accepted quote becomes an event", "As a planner, I want an accepted quote to create the event, invoices and budget, so that nothing is set up twice.", [
-        t("On acceptance: create event, invoices from schedule, budget from costs", "H", ["api"], "FR-4.7, TDD §10.1", "All created within 5 s; deposit link sent", { pts: 3 }),
+        t("On acceptance: create event, invoices from schedule, budget from costs", "H", ["api"], "FR-4.7, TDD §10.1", "All created within 5 s; deposit link sent", { pts: 3, done: true }),
       ]),
     ]),
     feature("Client booking page", "One page per booking from a shared link: progress, quote, payments, approvals, plan and WhatsApp.", [
@@ -435,7 +435,7 @@ export const epics = [
   epic(6, "p6-operations", "Events, vendors, expenses and profit", "2027-04-11", "Plan events, book vendors, track expenses against budgets and see the profit of every event.", [
     feature("Event planning", "Workspace, templates, agenda, tasks, documents and guests.", [
       story("Plan an event in one workspace", "As a planner, I want each event's agenda, templates and run sheet in one workspace, so that the whole team plans from the same page.", [
-        t("Event workspace and statuses", "H", ["api", "admin"], "FR-6.1, BRL-04", "Deposit paid → Confirmed; Closed only from Completed", { pts: 3 }),
+        t("Event workspace and statuses", "H", ["api", "admin"], "FR-6.1, BRL-04", "Deposit paid → Confirmed; Closed only from Completed", { pts: 3, done: true }),
         t("Event templates: wedding, corporate, conference, tour", "M", ["api"], "FR-6.2", "Wedding template adds 3 days with sessions and tasks", { pts: 2 }),
         t("Agenda builder timeline with conflict flags", "H", ["admin"], "FR-6.3", "Overlaps and double-booked staff show in red", { pts: 5 }),
         t("Run sheet PDF", "L", ["api"], "FR-6.8", "Sessions, vendors, staff and contacts in time order", { pts: 2 }),

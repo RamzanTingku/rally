@@ -1,0 +1,1 @@
+ALTER TABLE "invoices" ADD COLUMN "kind" varchar(12) DEFAULT 'manual' NOT NULL;

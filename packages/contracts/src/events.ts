@@ -131,6 +131,15 @@ export const quoteAcceptedV2 = defineEvent({
     acceptedName: z.string(),
     total: money,
     leadId: id.optional(),
+    /** What events and money need to set up the booking (FR-4.7). */
+    title: z.string().optional(),
+    eventDate: z.iso.date().optional(),
+    guests: z.number().int().optional(),
+    clientName: z.string().optional(),
+    clientPhone: z.string().optional(),
+    clientEmail: z.string().optional(),
+    /** The quote's internal cost: the event's starting budget. */
+    costMinor: z.number().int().optional(),
   }),
 });
 
@@ -243,6 +252,14 @@ export const invoiceIssued = defineEvent({
   }),
 });
 
+export const invoicePaid = defineEvent({
+  type: "invoice.paid",
+  version: 1,
+  source: "money",
+  description: "An invoice is paid in full; the deposit of an accepted quote confirms its event (BRL-04).",
+  data: z.object({ invoiceId: id, quoteId: id.optional(), deposit: z.boolean(), total: money }),
+});
+
 export const paymentSucceeded = defineEvent({
   type: "payment.succeeded",
   version: 1,
@@ -298,6 +315,7 @@ export const EVENTS = [
   incidentCreated,
   invoiceIssued,
   paymentSucceeded,
+  invoicePaid,
   paymentSubscriptionPaid,
   messageDelivered,
 ] as const;
