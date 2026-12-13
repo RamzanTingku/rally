@@ -10,6 +10,25 @@ Agencies use Rally to:
 
 > **Status:** design phase. The documents below are complete and the build starts next.
 
+## Try it locally
+
+Needs Node 24, pnpm and Docker.
+
+```bash
+pnpm install
+docker compose up -d --wait          # PostgreSQL, Redis, Mailpit (emails at http://localhost:8025) and friends
+cp .env.example .env && pnpm keys:dev   # local settings and signing keys
+pnpm turbo build --filter=@rally/bundle... && PORT=4500 node --env-file=.env services/bundle/dist/main.js   # every service in one process on :4500
+pnpm --filter @rally/admin dev       # admin on http://localhost:5173
+RALLY_API_URL=http://localhost:4500 pnpm --filter @rally/portal dev   # public pages on http://localhost:3001
+pnpm seed:demo                       # demo agency "Alpha Events" with a week of enquiries
+```
+
+Sign in to the admin as `owner@alpha-events.test` with `SEED_DEMO_PASSWORD` from `.env`, or create your own agency
+with "Start a 14-day trial" (the confirmation email lands in Mailpit). Share the enquiry form from the Inbox; a
+submission appears there within seconds.
+
+
 ## Documents
 | Document | What it covers |
 |---|---|
