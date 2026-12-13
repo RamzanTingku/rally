@@ -158,5 +158,9 @@
         }
       ]
     }
+  },
+  "wake": {
+    "title": "Just a moment…",
+    "body": "The page is waking up. This can take up to a minute the first time."
   }
 }
