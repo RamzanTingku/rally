@@ -65,11 +65,40 @@ describe.runIf(() => available)("tokens and sessions (FR-2.7, TDD §17.1)", () =
     expect(await sessionStore(pool).listSessions(userId)).toEqual([]);
   });
 
-  it("lets only one of two simultaneous refreshes with the same token win", async () => {
+  it("recovers when a refresh reply was lost: the old token works once more, briefly", async () => {
     const tokens = tokenService(sessionStore(pool), keys.privateKey);
     const s = await tokens.startSession(await newUser());
-    const results = await Promise.allSettled([tokens.refresh(s.refreshToken), tokens.refresh(s.refreshToken)]);
-    expect(results.filter((r) => r.status === "fulfilled").length).toBeLessThanOrEqual(1);
+    await tokens.refresh(s.refreshToken); // the reply never reaches the browser
+    const again = await tokens.refresh(s.refreshToken); // the browser retries with the cookie it still has
+    expect(again.sessionId).toBe(s.sessionId);
+    // The retry's token works; the old one is now spent for good, and replaying it signs the session out.
+    const next = await tokens.refresh(again.refreshToken);
+    await expect(tokens.refresh(s.refreshToken)).rejects.toThrow(/already used/);
+    await expect(tokens.refresh(next.refreshToken)).rejects.toThrow(/not valid/);
+  });
+
+  it("gives no grace once the window has passed", async () => {
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const s = await tokens.startSession(await newUser());
+    await tokens.refresh(s.refreshToken);
+    await pool.query(
+      "UPDATE refresh_tokens SET used_at = used_at - interval '31 seconds' WHERE session_id = $1 AND used_at IS NOT NULL",
+      [s.sessionId],
+    );
+    await expect(tokens.refresh(s.refreshToken)).rejects.toThrow(/already used/);
+  });
+
+  it("leaves one live token when two refreshes race with the same token", async () => {
+    // Inside the lost-reply window a race looks like a retry, so both may answer; the family still ends
+    // with a single token that works. (The admin app never races: refreshes are serialised.)
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const s = await tokens.startSession(await newUser());
+    await Promise.allSettled([tokens.refresh(s.refreshToken), tokens.refresh(s.refreshToken)]);
+    const { rows } = await pool.query(
+      "SELECT count(*)::int AS live FROM refresh_tokens WHERE session_id = $1 AND used_at IS NULL",
+      [s.sessionId],
+    );
+    expect(rows[0].live).toBeLessThanOrEqual(1);
   });
 
   it("refuses unknown and expired refresh tokens", async () => {

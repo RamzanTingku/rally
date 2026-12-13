@@ -211,3 +211,41 @@ describe("sign-in and sign-up", () => {
     });
   });
 });
+
+describe("inbox", () => {
+  it("lists enquiries newest first with the form link to share", async () => {
+    fakeApi({
+      "/leads": () => ({
+        status: 200,
+        body: {
+          leads: [
+            {
+              id: "l_2",
+              name: "Farhana Akter",
+              phone: "+8801712345678",
+              email: null,
+              stage: "new",
+              channel: "form",
+              formTitle: "Event enquiry",
+              answers: { eventType: "wedding", eventDate: "2027-02-14", guests: 350 },
+              createdAt: "2026-12-13T09:00:00.000Z",
+            },
+          ],
+        },
+      }),
+    });
+    render(
+      <App
+        history={at("/inbox")}
+        session={{ ...DEMO_SESSION, tenantId: "t_1", agencySlug: "alpha-events", accessToken: "at" }}
+      />,
+    );
+    expect(await screen.findByText("Farhana Akter")).toBeTruthy();
+    expect(screen.getByText("Wedding")).toBeTruthy();
+    expect(screen.getByText(/350 guests/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "+8801712345678" }).getAttribute("href")).toBe(
+      "https://wa.me/8801712345678",
+    );
+    expect(screen.getByRole("link", { name: "http://localhost:3001/alpha-events/f/enquiry" })).toBeTruthy();
+  });
+});

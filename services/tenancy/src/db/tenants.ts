@@ -26,6 +26,13 @@ export function tenantStore(pool: DbPool) {
       return ((await pool.query("SELECT 1 FROM tenants WHERE slug = $1", [slug])).rowCount ?? 0) > 0;
     },
 
+    async findBySlug(slug: string): Promise<TenantRow | undefined> {
+      const { rows } = await pool.query<Raw>(`SELECT ${COLS} FROM tenants WHERE slug = $1 AND status <> 'closed'`, [
+        slug,
+      ]);
+      return rows[0] && toRow(rows[0]);
+    },
+
     async find(id: string): Promise<TenantRow | undefined> {
       const { rows } = await pool.query<Raw>(`SELECT ${COLS} FROM tenants WHERE id = $1`, [id]);
       return rows[0] && toRow(rows[0]);

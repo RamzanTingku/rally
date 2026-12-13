@@ -56,6 +56,26 @@ export function tenantRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
   };
   const now = deps.now ?? (() => new Date());
 
+  // The portal's agency lookup (TDD §5.2): only what a public page may show.
+  v1.get(
+    "/public/agencies/:slug",
+    {
+      schema: {
+        tags: ["tenancy"],
+        summary: "An agency's public identity, for its public pages",
+        params: z.object({ slug: z.string().max(60) }),
+        response: {
+          200: z.object({ tenantId: z.string(), slug: z.string(), name: z.string(), hosts: z.array(z.string()) }),
+        },
+      },
+    },
+    async (req) => {
+      const t = await store().findBySlug(req.params.slug.toLowerCase());
+      if (!t || t.status === "suspended") throw new AppError("not-found", "No such agency");
+      return { tenantId: t.id, slug: t.slug, name: t.name, hosts: [] };
+    },
+  );
+
   v1.get(
     "/tenant/slug-available",
     {

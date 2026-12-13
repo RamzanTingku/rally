@@ -1,18 +1,55 @@
-import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { agencyOr404 } from "../../../../lib/agency";
+import { loadForm } from "../../../../lib/forms";
 import { LanguageLink } from "../../../language-link";
+import { EnquiryForm } from "./enquiry-form";
 
-/** An agency's enquiry form (TDD §19.2). The form itself arrives with the forms tickets. */
-export default async function FormPage({ params }: { params: Promise<{ agency: string; form: string }> }) {
-  const { agency: slug, form } = await params;
+/** An agency's public form (TDD §19.2, FR-3.4): rendered on the server, small enough for in-app browsers. */
+export default async function FormPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ agency: string; form: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { agency: slug, form: formSlug } = await params;
   const agency = await agencyOr404(slug);
   const t = await getTranslations("form");
+  const lang = (await getLocale()) === "bn" ? "bn" : "en";
+  const form = await loadForm(agency.tenantId, formSlug);
+  if (form === null) notFound();
+  // Prefill and campaign tags from the link (?name=…&utm_source=facebook).
+  const prefill = Object.fromEntries(
+    Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v.slice(0, 200)]] : [])),
+  );
   return (
-    <main style={{ maxWidth: 560, margin: "0 auto", padding: "var(--space-6)" }} data-tenant={agency.tenantId}>
-      <p style={{ color: "var(--color-muted)", margin: 0 }}>{agency.name}</p>
-      <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("title", { form })}</h1>
-      <p>{t("intro", { agency: agency.name })}</p>
-      <LanguageLink back={`/${agency.slug}/f/${form}`} />
+    <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 20px 48px" }} data-tenant={agency.tenantId}>
+      <p style={{ color: "var(--color-muted)", margin: 0, fontWeight: 600 }}>{agency.name}</p>
+      <h1 style={{ fontFamily: "var(--font-heading)", margin: "4px 0 8px", fontSize: 30 }}>
+        {form === "offline" ? formSlug : form.title}
+      </h1>
+      <p style={{ marginTop: 0, color: "var(--color-muted)" }}>{t("intro", { agency: agency.name })}</p>
+      {form === "offline" ? (
+        <p role="status">{t("offline")}</p>
+      ) : (
+        <EnquiryForm
+          tenantId={agency.tenantId}
+          formSlug={formSlug}
+          form={form}
+          lang={lang}
+          prefill={prefill}
+          text={{
+            send: t("send"),
+            sending: t("sending"),
+            sent: t("sent"),
+            sentBody: t("sentBody", { agency: agency.name }),
+          }}
+        />
+      )}
+      <div style={{ marginTop: 24 }}>
+        <LanguageLink back={`/${agency.slug}/f/${formSlug}`} />
+      </div>
     </main>
   );
 }

@@ -23,6 +23,12 @@ const newRefresh = () => {
 
 const refused = () => new AppError("unauthenticated", "Refresh token is not valid; sign in again");
 
+/**
+ * How long after a refresh its token may be presented again, when the reply never arrived and the
+ * newer token was never used. Longer than any request takes; far shorter than a stolen copy is useful.
+ */
+export const LOST_REPLY_GRACE_MS = 30_000;
+
 export function tokenService(store: SessionStore, signingKey: KeyObject, now: () => number = Date.now) {
   const access = (userId: string, sessionId: string, tenantId: string | null | undefined) =>
     signAccessToken({ userId, sessionId, ...(tenantId ? { tenantId } : {}) }, signingKey, now());
@@ -67,12 +73,27 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
       const row = await store.findRefresh(hash(token));
       if (!row) throw refused();
       if (row.revokedAt) throw refused();
-      if (row.usedAt) {
-        await store.revokeSession(row.sessionId, "refresh-reuse");
-        throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
-      }
       if (row.expiresAt.getTime() <= now()) throw refused();
       const next = newRefresh();
+      if (row.usedAt) {
+        const recovered = await store.rotateAfterLostReply({
+          usedId: row.id,
+          sessionId: row.sessionId,
+          graceMs: LOST_REPLY_GRACE_MS,
+          next: { id: next.id, tokenHash: next.tokenHash },
+          expiresAt: new Date(now() + REFRESH_TTL_MS),
+        });
+        if (!recovered) {
+          await store.revokeSession(row.sessionId, "refresh-reuse");
+          throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
+        }
+        return {
+          accessToken: access(row.userId, row.sessionId, row.tenantId),
+          refreshToken: next.token,
+          expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+          sessionId: row.sessionId,
+        };
+      }
       const won = await store.rotate({
         usedId: row.id,
         sessionId: row.sessionId,

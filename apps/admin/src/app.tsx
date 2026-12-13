@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
+import { InboxPage } from "./inbox";
 import {
   CreateAgencyPage,
   ForgotPasswordPage,
@@ -85,7 +86,11 @@ const signedIn = createRoute({
 });
 
 const sections = [...NAV, ACCOUNT].map((item) =>
-  createRoute({ getParentRoute: () => signedIn, path: item.path, component: () => <Section item={item} /> }),
+  createRoute({
+    getParentRoute: () => signedIn,
+    path: item.path,
+    component: item.path === "/inbox" ? InboxPage : () => <Section item={item} />,
+  }),
 );
 
 const routeTree = root.addChildren([

@@ -164,6 +164,50 @@ export function sessionStore(pool: DbPool) {
       });
     },
 
+    /**
+     * The reply to a refresh can be lost (the page was closed or navigated mid-request), leaving the
+     * browser with the token it just used. Within `graceMs` of that use, and only while the successor
+     * has never been used, the old token may rotate once more: the undelivered successor is retired
+     * and a new one stored. Returns false when that doesn't hold (then it is real reuse).
+     */
+    async rotateAfterLostReply(r: {
+      usedId: string;
+      sessionId: string;
+      graceMs: number;
+      next: { id: string; tokenHash: string };
+      expiresAt: Date;
+    }) {
+      return withTransaction(pool, async (tx) => {
+        const recent = await tx.query(
+          `SELECT 1 FROM refresh_tokens
+           WHERE id = $1 AND used_at > now() - make_interval(secs => $2::double precision / 1000)
+           FOR UPDATE`,
+          [r.usedId, r.graceMs],
+        );
+        if (!recent.rowCount) return false;
+        // The successor: issued by that very use (rotation stamps both with the same transaction time).
+        const retired = await tx.query(
+          `UPDATE refresh_tokens SET used_at = now()
+           WHERE session_id = $1 AND used_at IS NULL
+             AND created_at = (SELECT used_at FROM refresh_tokens WHERE id = $2)
+           RETURNING id`,
+          [r.sessionId, r.usedId],
+        );
+        if (retired.rowCount !== 1) return false;
+        await tx.query("INSERT INTO refresh_tokens (id, session_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)", [
+          r.next.id,
+          r.sessionId,
+          r.next.tokenHash,
+          r.expiresAt,
+        ]);
+        await tx.query("UPDATE sessions SET last_used_at = now(), expires_at = $2 WHERE id = $1", [
+          r.sessionId,
+          r.expiresAt,
+        ]);
+        return true;
+      });
+    },
+
     /** Revokes a session (the whole refresh-token family). Returns false if it was not the user's or already gone. */
     async revokeSession(sessionId: string, reason: string, userId?: string): Promise<boolean> {
       const rows = await db
