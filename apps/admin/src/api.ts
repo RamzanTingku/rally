@@ -14,7 +14,30 @@ export class ApiError extends Error {
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
+/** How many calls have waited longer than SLOW_MS; the shell shows a wake-up note while any do (BRD R6). */
+export const SLOW_MS = 4_000;
+let slow = 0;
+const slowChanged = () => window.dispatchEvent(new CustomEvent("rally:slow", { detail: slow }));
+
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    slow += 1;
+    slowChanged();
+  }, SLOW_MS);
+  try {
+    return await request<T>(path, opts);
+  } finally {
+    clearTimeout(timer);
+    if (late) {
+      slow -= 1;
+      slowChanged();
+    }
+  }
+}
+
+async function request<T>(path: string, opts: { method?: string; body?: unknown; token?: string }): Promise<T> {
   const res = await fetch(`${BASE}/v1${path}`, {
     method: opts.method ?? (opts.body === undefined ? "GET" : "POST"),
     credentials: "include",

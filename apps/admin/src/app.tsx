@@ -10,7 +10,7 @@ import {
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
@@ -257,6 +257,7 @@ function Shell() {
         </div>
       </nav>
       <div style={{ background: "var(--color-paper)" }}>
+        <WakeNote />
         <Outlet />
       </div>
       <LiveUpdates />
@@ -362,3 +363,30 @@ const GROUP_BEFORE: Record<string, MessageKey> = {
   "/catalogue": "nav.groupPlan",
   "/finance": "nav.groupRun",
 };
+
+/** On the free plan the API sleeps when idle; a call that waits over 4 s says so instead of looking stuck (BRD R6). */
+function WakeNote() {
+  const { t } = useI18n();
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setWaiting((e as CustomEvent<number>).detail);
+    window.addEventListener("rally:slow", on);
+    return () => window.removeEventListener("rally:slow", on);
+  }, []);
+  if (waiting <= 0) return null;
+  return (
+    <p
+      role="status"
+      style={{
+        margin: 0,
+        padding: "10px 24px",
+        background: "#fff4e0",
+        color: "#7a4b00",
+        fontSize: 14,
+        fontWeight: 600,
+      }}
+    >
+      {t("wake.note")}
+    </p>
+  );
+}
