@@ -898,6 +898,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+                phone?: string;
             };
             header?: never;
             path?: never;
@@ -1194,6 +1195,7 @@ export interface operations {
             query?: {
                 status?: "draft" | "sent" | "partially_paid" | "paid" | "void" | "overdue";
                 quoteId?: string;
+                phone?: string;
             };
             header?: never;
             path?: never;
@@ -2169,6 +2171,7 @@ export interface operations {
             query?: {
                 status?: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                 q?: string;
+                phone?: string;
             };
             header?: never;
             path?: never;

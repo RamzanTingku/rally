@@ -785,6 +785,15 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1936,6 +1945,15 @@
             "schema": {
               "maxLength": 26,
               "minLength": 26,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
               "type": "string"
             }
           }
@@ -5191,6 +5209,15 @@
             "required": false,
             "schema": {
               "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
               "type": "string"
             }
           }

@@ -12,6 +12,7 @@ export interface Invoice {
   number: string;
   quoteId: string | null;
   clientName: string;
+  clientPhone?: string | null;
   title: string;
   currency: string;
   issueDate: string;

@@ -301,6 +301,7 @@ const en = {
   "ev.margin": "Expected profit",
   "ev.toFinance": "Record a payment in Finance",
   "ev.toQuote": "See the accepted quote",
+  "clients.lifetime": "Paid to you so far:",
 } as const;
 
 type Key = keyof typeof en;
@@ -604,6 +605,7 @@ const bn: Record<Key, string> = {
   "ev.margin": "প্রত্যাশিত লাভ",
   "ev.toFinance": "ফাইন্যান্সে পরিশোধ লিখুন",
   "ev.toQuote": "গৃহীত কোটেশন দেখুন",
+  "clients.lifetime": "এ পর্যন্ত পরিশোধ করেছেন:",
 };
 
 export type Lang = "en" | "bn";

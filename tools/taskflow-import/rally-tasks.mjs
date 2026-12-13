@@ -362,7 +362,7 @@ export const epics = [
   epic(5, "p5-sales", "Clients, quotes, storefront and invoices", "2027-03-21", "Customers browse and book from the agency's storefront, clients follow everything on one booking page, and money goes straight into the agency's account.", [
     feature("Clients and quotes", "Clients, catalogue, quote builder, PDFs and conversion to events.", [
       story("Client records and catalogue", "As a planner, I want clients and a priced catalogue in one place, so that quotes take minutes, not hours.", [
-        t("Clients module", "H", ["api", "admin"], "FR-4.1", "Client page shows lifetime revenue and history", { pts: 3 }),
+        t("Clients module", "H", ["api", "admin"], "FR-4.1", "Client page shows lifetime revenue and history", { pts: 3, done: true }),
         t("Catalogue items and packages", "H", ["api", "admin"], "FR-4.2", "Price changes don't alter sent quotes", { pts: 3, done: true }),
         t("Convert lead to client with draft quote, or to guest", "H", ["api", "admin"], "FR-3.16", "Converted records carry the form answers", { pts: 2 }),
       ]),

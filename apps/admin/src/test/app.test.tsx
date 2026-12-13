@@ -935,3 +935,77 @@ describe("events (FR-6.1)", () => {
     expect(await screen.findByRole("button", { name: "Mark completed" })).toBeTruthy();
   });
 });
+
+describe("clients (FR-4.1)", () => {
+  it("shows lifetime revenue and the client's quotes, events and invoices", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads/contacts": () => ({
+        status: 200,
+        body: {
+          clients: [
+            {
+              id: "c_1",
+              name: "Farhana Akter",
+              phone: "01711223344",
+              email: null,
+              enquiries: 2,
+              won: 1,
+              lastEnquiryAt: "2026-12-10T10:00:00.000Z",
+            },
+          ],
+        },
+      }),
+      "/invoices": () => ({
+        status: 200,
+        body: {
+          invoices: [
+            {
+              id: "i_1",
+              number: "INV-2026-0001",
+              clientPhone: "+8801711223344",
+              title: "Deposit (30%)",
+              status: "paid",
+              overdue: false,
+              totalMinor: 6_000_000,
+              paidMinor: 6_000_000,
+              balanceMinor: 0,
+              currency: "BDT",
+            },
+            {
+              id: "i_2",
+              number: "INV-2026-0002",
+              clientPhone: "+8801711223344",
+              title: "Second payment (50%)",
+              status: "sent",
+              overdue: false,
+              totalMinor: 10_000_000,
+              paidMinor: 0,
+              balanceMinor: 10_000_000,
+              currency: "BDT",
+            },
+          ],
+        },
+      }),
+      "/quotes": () => ({
+        status: 200,
+        body: {
+          quotes: [{ id: "q_1", number: 4, revision: 2, title: "Wedding", status: "accepted", totalMinor: 20_000_000 }],
+        },
+      }),
+      "/events": () => ({
+        status: 200,
+        body: { events: [{ id: "e_1", name: "Wedding reception", startDate: "2027-02-14", status: "confirmed" }] },
+      }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/clients")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    await waitFor(() => expect(screen.getByTestId("client-revenue").textContent).toContain("60,000.00"));
+    fireEvent.click(screen.getByText("Farhana Akter"));
+    const dialog = await screen.findByRole("dialog", { name: "Farhana Akter" });
+    await waitFor(() => expect(within(dialog).getByTestId("client-lifetime").textContent).toContain("60,000.00"));
+    expect(await within(dialog).findByText("Q-0004 v2")).toBeTruthy();
+    expect(await within(dialog).findByText("Wedding reception")).toBeTruthy();
+    expect(within(dialog).getByText(/INV-2026-0002/)).toBeTruthy();
+  });
+});

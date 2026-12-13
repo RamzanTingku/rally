@@ -42,6 +42,7 @@ describe.runIf(() => available)("invoices (FR-10.2, BRL-09, BRL-10)", () => {
       app.inject({ method, url: `/v1${url}`, headers: as, ...(payload ? { payload } : {}) });
     const draft = {
       clientName: "Farhana Akter",
+      clientPhone: "01711223344",
       title: "Wedding deposit",
       dueDate: "2020-01-31",
       lines: [
@@ -107,6 +108,9 @@ describe.runIf(() => available)("invoices (FR-10.2, BRL-09, BRL-10)", () => {
     expect(v).toMatchObject({ status: "void", number: b.number, balanceMinor: 0 });
     expect((await call("POST", `/invoices/${b.id}/send`)).statusCode).toBe(409);
     expect((await call("POST", "/invoices", draft)).json().number).toBe(`INV-${year}-0003`);
+    // A client's invoices by phone, written either way (FR-4.1).
+    expect((await call("GET", "/invoices?phone=%2B8801711223344")).json().invoices).toHaveLength(3);
+    expect((await call("GET", "/invoices?phone=01811223344")).json().invoices).toHaveLength(0);
 
     const { rows } = await pool.query("SELECT type FROM outbox WHERE envelope->>'tenantId' = $1 ORDER BY created_at", [
       tenantId,
