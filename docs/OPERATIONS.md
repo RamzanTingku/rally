@@ -16,6 +16,7 @@ The design behind it is in [TDD §2, §17 and §22](TDD.md). Monitoring has its 
 8. [Changing the database](#8-changing-the-database)
 9. [Everyday commands](#9-everyday-commands)
 10. [Troubleshooting](#10-troubleshooting)
+11. [Where each MVP feature lives](#11-where-each-mvp-feature-lives)
 
 ---
 
@@ -168,13 +169,13 @@ All data lives in one database, `rally`. Each service owns one schema:
 
 | Schema | Owned by | Tables today |
 |---|---|---|
-| `rally_identity` | identity | `users`, `sessions`, `refresh_tokens`, `email_tokens`, `memberships` |
+| `rally_identity` | identity | `users`, `sessions`, `refresh_tokens`, `email_tokens`, `memberships` (with each member's role), `invites` |
 | `rally_tenancy` | tenancy | `tenants` (agencies, plan, trial) |
 | `rally_leads` | leads | `forms`, `contacts`, `leads`, `lead_events` (timeline), `reminders` |
-| `rally_sales` | sales | (clients, catalogue and quotes arrive with Phase 5) |
-| `rally_events` | events | (Phase 6) |
+| `rally_sales` | sales | `catalog_items`, `catalog_package_items`, `quotes` (every version), `quote_lines` |
+| `rally_events` | events | `events`, `event_tasks` (checklists), `vendors`, `vendor_bookings` |
 | `rally_logistics` | logistics | (Phase 7) |
-| `rally_money` | money | (Phase 5) |
+| `rally_money` | money | `invoices`, `invoice_lines`, `payments`, `payment_claims` (payments clients reported), `expenses` |
 | `rally_comms` | comms | (later) |
 | `rally_marketing` | marketing | (later) |
 | `rally_reports` | reports | (later) |
@@ -246,6 +247,23 @@ SELECT created_at, kind, data FROM rally_leads.lead_events WHERE lead_id = '<lea
 
 -- Which migrations ran in a schema
 SELECT id, hash, to_timestamp(created_at / 1000) FROM rally_leads.__drizzle_migrations ORDER BY id;
+
+-- The MVP flow for one agency: quotes, the events they made, money in and out
+SELECT q.title, q.status, q.total_minor / 100.0 AS quote_total,
+  e.status AS event_status,
+  (SELECT sum(i.paid_minor) FROM rally_money.invoices i WHERE i.quote_id = q.id) / 100.0 AS collected,
+  (SELECT sum(x.amount_minor) FROM rally_money.expenses x WHERE x.event_id = e.id) / 100.0 AS spent
+FROM rally_sales.quotes q LEFT JOIN rally_events.events e ON e.quote_id = q.id
+WHERE q.tenant_id = '<agency id>' ORDER BY q.created_at DESC;
+
+-- Payments clients reported that wait for the agency to check
+SELECT c.created_at, c.method, c.reference, c.amount_minor / 100.0 AS amount, c.status
+FROM rally_money.payment_claims c WHERE c.status = 'pending' ORDER BY c.created_at;
+
+-- Who is in which agency, with their role
+SELECT t.name AS agency, u.email, m.role
+FROM rally_identity.memberships m JOIN rally_identity.users u ON u.id = m.user_id
+JOIN rally_tenancy.tenants t ON t.id = m.tenant_id ORDER BY t.name, m.role;
 
 -- Events not yet published to the bus (should be 0 or close to it)
 SELECT 'leads' AS schema, count(*) FROM rally_leads.outbox WHERE published_at IS NULL
@@ -355,7 +373,7 @@ Raw SQL is only allowed inside a service's `src/db/` folder; `pnpm lint:deps` en
 |---|---|
 | `docker compose up -d --wait` | Start PostgreSQL, Redis, MinIO, Mailpit, stripe-mock, WireMock |
 | `pnpm services:up` | Gateway and every service, each in its own container |
-| `pnpm seed:demo` | Add the demo agency "Alpha Events" with enquiries |
+| `pnpm seed:demo` | Add the demo agency "Alpha Events": enquiries, catalogue, vendors, a booked wedding (deposit paid, a payment to check, vendors, expenses) and a quote waiting for the client. Safe to run again |
 | `pnpm db:ui` | Database viewer (Adminer) at :8081 |
 | `pnpm db:psql` | psql in the local database as the superuser |
 | `pnpm db:services` | Re-create the service schemas and roles |
@@ -377,3 +395,28 @@ Raw SQL is only allowed inside a service's `src/db/` folder; `pnpm lint:deps` en
 | No confirmation email | Look in Mailpit at http://localhost:8025. |
 | Tests say "skipped" | The containers aren't up: `docker compose up -d --wait postgres redis minio`. |
 | Live site takes a minute to answer | Render's free service was asleep; it wakes on the first request. |
+
+## 11. Where each MVP feature lives
+
+A map for developers: for each step in [MVP.md](MVP.md), the service that owns it, its tables, its main routes and the admin or portal file.
+
+| MVP step | Service | Tables | Main routes | Screen |
+|---|---|---|---|---|
+| Sign up, sign in | identity, tenancy | `users`, `sessions`, `tenants` | `/auth/*`, `/tenant` | `apps/admin/src/auth-pages.tsx` |
+| Team and roles | identity, gateway | `memberships`, `invites` | `/team`, `/team/invites`, `/public/invites/:token` | `apps/admin/src/team.tsx` (Settings), `JoinPage` |
+| Enquiries | leads | `forms`, `contacts`, `leads`, `lead_events`, `reminders` | `/public/forms/*`, `/leads` | `inbox.tsx`, `pipeline.tsx` |
+| Quotes | sales | `quotes`, `quote_lines`, `catalog_*` | `/quotes`, `/quotes/:id/send`, `/public/quotes/:token` | `quotes.tsx`, portal `app/q/[token]` |
+| Booking on acceptance | events, money (bus handlers) | `events`, `invoices` | event `quote.accepted` → event + 30/50/20 invoices; `invoice.paid` → Confirmed | `events.tsx` |
+| Invoices and payments | money | `invoices`, `invoice_lines`, `payments` | `/invoices`, `/invoices/:id/send`, `/invoices/:id/payments` | `finance.tsx` |
+| Payments clients report | money | `payment_claims` | `POST /public/invoices/claims`, `/invoices/claims/:id/verify` and `/reject` | portal Payments, `finance.tsx` (`PaymentChecks`) |
+| Checklist | events | `event_tasks` | `/events/:id/tasks`, `/events/tasks/due` | `events.tsx` (`Checklist`) |
+| Vendors | events | `vendors`, `vendor_bookings` | `/vendors`, `/events/:id/bookings`, `/bookings/:id` | `vendors.tsx` |
+| Expenses and profit | money | `expenses` | `/expenses?eventId=` | `events.tsx` (`Expenses`, money tiles) |
+| Clients | leads, sales, events, money | (read from the others by phone) | `/leads/contacts`, `?phone=` on `/quotes`, `/events`, `/invoices` | `clients.tsx` |
+| Dashboard | (reads) | | `/leads`, `/events`, `/invoices`, `/events/tasks/due` | `dashboard.tsx` |
+
+**Role limits.** The access token carries the member's role in the agency. The gateway checks every change against `services/gateway/src/roles.ts` before the request reaches a service: owners change everything; planners change enquiries, quotes, catalogue, events, vendors and expenses; finance changes invoices and expenses. Reads are open to every member. Team changes are checked again inside identity.
+
+**Background work.** Jobs run inside the API process (bundle mode): quote expiry reminders (sales), overdue invoice reminders at 1, 3 and 7 days (money). They use Redis and survive a restart.
+
+**Tests.** Each service has `test/integration.test.ts`, which makes its own throwaway database on the local PostgreSQL (port 5432) and runs every migration first. Run one service with `pnpm --filter @rally/<service> test`; the admin's screen tests are in `apps/admin/src/test/app.test.tsx` and need no database.
