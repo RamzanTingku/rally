@@ -16,6 +16,107 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/agenda/{id}": {
+      "delete": {
+        "operationId": "events_deleteAgendaId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Remove a session",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "operationId": "events_putAgendaId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "end": {
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                    "type": "string"
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "staff": {
+                    "default": [],
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 30,
+                    "type": "array"
+                  },
+                  "start": {
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Move, resize or change a session",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/v1/bills": {
       "get": {
         "operationId": "events_getBills",
@@ -2368,6 +2469,233 @@
           }
         },
         "summary": "Save an event's details",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/events/{id}/agenda": {
+      "get": {
+        "operationId": "events_getEventsIdAgenda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "conflicts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "enum": [
+                                    "overlap",
+                                    "staff"
+                                  ],
+                                  "type": "string"
+                                },
+                                "userId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "withEvent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "withId": {
+                                  "type": "string"
+                                },
+                                "withTime": {
+                                  "type": "string"
+                                },
+                                "withTitle": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "withId",
+                                "withTitle",
+                                "withEvent",
+                                "withTime",
+                                "userId"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "day": {
+                            "type": "string"
+                          },
+                          "end": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "staff": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "start": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "day",
+                          "start",
+                          "end",
+                          "place",
+                          "staff",
+                          "conflicts"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "An event's agenda: sessions by day and time, each with its conflicts",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "operationId": "events_postEventsIdAgenda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "end": {
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                    "type": "string"
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "staff": {
+                    "default": [],
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 30,
+                    "type": "array"
+                  },
+                  "start": {
+                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$|^24:00$",
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "day",
+                  "start",
+                  "end"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add a session to an event's agenda",
         "tags": [
           "events"
         ]

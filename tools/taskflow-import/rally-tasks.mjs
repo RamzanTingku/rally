@@ -441,7 +441,7 @@ export const epics = [
       story("Plan an event in one workspace", "As a planner, I want each event's agenda, templates and run sheet in one workspace, so that the whole team plans from the same page.", [
         t("Event workspace and statuses", "H", ["api", "admin"], "FR-6.1, BRL-04", "Deposit paid → Confirmed; Closed only from Completed", { pts: 3, done: true }),
         t("Event templates: wedding, corporate, conference, tour", "M", ["api"], "FR-6.2", "Wedding template adds 3 days with sessions and tasks", { pts: 2 }),
-        t("Agenda builder timeline with conflict flags", "H", ["admin"], "FR-6.3", "Overlaps and double-booked staff show in red", { pts: 5 }),
+        t("Agenda builder timeline with conflict flags", "H", ["admin"], "FR-6.3", "Overlaps and double-booked staff show in red", { pts: 5, done: true }),
         t("Run sheet PDF", "L", ["api"], "FR-6.8", "Sessions, vendors, staff and contacts in time order", { pts: 2 }),
       ]),
       story("Event tasks and documents", "As a planner, I want tasks with due dates and shared documents, so that nothing is forgotten before the day.", [

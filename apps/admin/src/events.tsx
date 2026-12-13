@@ -6,6 +6,7 @@ import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
 import { EventVendors } from "./vendors";
 import { EventBills } from "./bills";
+import { EventAgenda } from "./agenda";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
@@ -275,6 +276,7 @@ export function EventPage() {
         )}
         {save.error && <p style={{ color: "#b3261e", margin: "8px 0 0" }}>{save.error.message}</p>}
       </section>
+      <EventAgenda eventId={eventId} startDate={e.startDate} />
       <Checklist eventId={eventId} />
       <EventGuests eventId={eventId} eventName={e.name} />
       <EventVendors eventId={eventId} currency={e.currency} />
