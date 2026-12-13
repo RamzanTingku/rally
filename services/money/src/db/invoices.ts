@@ -3,6 +3,7 @@ import { divRound, percentOf } from "@rally/shared";
 import { invoiceIssued, invoicePaid, paymentSucceeded } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
+import { planOverdue } from "../overdue.js";
 
 export const INVOICE_STATUSES = ["draft", "sent", "partially_paid", "paid", "void"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
@@ -266,6 +267,7 @@ export function invoiceStore(pool: DbPool) {
         if (r.status !== "draft") return r.status === "void" ? ("locked" as const) : ("ok" as const);
         if (Number(r.total_minor) <= 0) return "empty" as const;
         await db.query("UPDATE invoices SET status = 'sent', sent_at = now(), updated_at = now() WHERE id = $1", [id]);
+        await planOverdue(db, tenantId, id, day(r.due_date));
         await publish(
           db,
           invoiceIssued,

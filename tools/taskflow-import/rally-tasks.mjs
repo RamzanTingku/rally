@@ -416,7 +416,7 @@ export const epics = [
         t("Invoices: numbering, VAT, partial payments, statuses", "H", ["api", "admin"], "FR-10.2, BRL-09", "Voided invoice keeps its number", { pts: 3, done: true }),
         t("Pay invoices online from the portal", "H", ["portal", "payments"], "FR-10.3, FR-5.3", "Invoice paid within 1 min of the webhook; receipt emailed", { pts: 3 }),
         t("Offline payments and verification", "H", ["api", "admin"], "FR-10.4", "Unverified reports don't count as paid", { pts: 2 }),
-        t("Overdue invoice reminders", "M", ["api", "jobs"], "FR-10.10", "Reminders stop once paid", { pts: 1 }),
+        t("Overdue invoice reminders", "M", ["api", "jobs"], "FR-10.10", "Reminders stop once paid", { pts: 1, done: true }),
       ]),
       story("Refunds, ledger and reconciliation", "As a finance user, I want refunds, a ledger and a daily check against the gateway, so that every payment is accounted for.", [
         t("Refunds within refund terms", "H", ["api", "payments"], "FR-10.7, TDD §10.4", "Can't refund more than was paid", { pts: 3 }),
