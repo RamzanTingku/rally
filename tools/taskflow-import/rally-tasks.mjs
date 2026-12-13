@@ -283,7 +283,7 @@ export const epics = [
         t("Response-time indicator and 'Needs reply' list", "M", ["admin"], "FR-3.18", "Median first reply time on the dashboard"),
       ]),
       story("Move leads through the pipeline", "As a sales planner, I want a pipeline with notes and follow-ups, so that I always know the next step for each lead.", [
-        t("Pipeline board with stages and lost reasons", "H", ["admin"], "FR-3.12", "Stage changes recorded in the timeline"),
+        t("Pipeline board with stages and lost reasons", "H", ["admin"], "FR-3.12", "Stage changes recorded in the timeline", { done: true }),
         t("Lead detail: timeline, notes with @mentions, follow-up reminders", "H", ["admin", "api"], "FR-3.13", "Reminder fires at its time"),
       ]),
       story("Keep the lead list clean", "As an agency owner, I want duplicates merged, leads assigned fairly and bulk tools, so that the list stays useful as it grows.", [

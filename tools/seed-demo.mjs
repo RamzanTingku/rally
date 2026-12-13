@@ -102,6 +102,24 @@ if (existing === 0) {
   }
 }
 
+// Spread the week across the pipeline, once: only while every enquiry is still New.
+const inbox = must(await call("/leads", { token }), "Inbox").leads;
+const moves = {
+  "Tanvir Hasan": ["contacted"],
+  "Nusrat Jahan": ["contacted", "qualified"],
+  "Sadia Islam": ["contacted", "qualified", "quoted"],
+  "Rafiq Chowdhury": ["contacted", "quoted", "won"],
+  "Imran Kabir": ["contacted", ["lost", "Chose a cheaper agency"]],
+};
+if (inbox.every((l) => l.stage === "new")) {
+  for (const lead of inbox) {
+    for (const step of moves[lead.name] ?? []) {
+      const [stage, lostReason] = Array.isArray(step) ? step : [step];
+      must(await call(`/leads/${lead.id}/stage`, { method: "PATCH", token, body: { stage, ...(lostReason ? { lostReason } : {}) } }), `Moving ${lead.name}`);
+    }
+  }
+}
+
 console.log(`Demo agency "${agency.name}" (${agency.slug}) on a ${agency.plan} trial until ${agency.trialEndsAt?.slice(0, 10)}`);
 console.log(`Inbox: ${existing === 0 ? people.length : existing} enquiries`);
 console.log(`Sign in at http://localhost:5173 as ${EMAIL}; the password is SEED_DEMO_PASSWORD in .env`);

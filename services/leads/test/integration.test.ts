@@ -140,3 +140,54 @@ describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", ()
     await app.close();
   });
 });
+
+describe.runIf(() => available)("pipeline and timeline (FR-3.12, FR-3.13)", () => {
+  it("moves a lead through stages, needs a reason for Lost, and records every move", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    await app.inject({
+      method: "POST",
+      url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+      headers: contextHeaders(),
+      payload: { answers: { name: "Tanvir Hasan", phone: "01819112233", eventType: "corporate" }, consent: true },
+    });
+    const userId = ulid();
+    const asOwner = contextHeaders({ userId, tenantId });
+    const [lead] = (await app.inject({ method: "GET", url: "/v1/leads", headers: asOwner })).json().leads;
+    const move = (stage: string, lostReason?: string, headers = asOwner) =>
+      app.inject({
+        method: "PATCH",
+        url: `/v1/leads/${lead.id}/stage`,
+        headers,
+        payload: { stage, ...(lostReason ? { lostReason } : {}) },
+      });
+
+    expect((await move("contacted")).json()).toEqual({ id: lead.id, stage: "contacted", from: "new" });
+    expect((await move("quoted")).statusCode).toBe(200);
+    const noReason = await move("lost");
+    expect(noReason.statusCode).toBe(400);
+    expect(noReason.json().errors).toEqual([{ path: "lostReason", message: "Say why it was lost" }]);
+    expect((await move("lost", "Chose a cheaper agency")).statusCode).toBe(200);
+    expect((await move("picnic")).statusCode).toBe(400);
+
+    const detail = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: asOwner })).json();
+    expect(detail).toMatchObject({ name: "Tanvir Hasan", stage: "lost", lostReason: "Chose a cheaper agency" });
+    expect(detail.timeline.map((e: { kind: string; data: object }) => [e.kind, e.data])).toEqual([
+      ["submitted", { form: "Event enquiry", channel: "form" }],
+      ["stage-changed", { from: "new", to: "contacted" }],
+      ["stage-changed", { from: "contacted", to: "quoted" }],
+      ["stage-changed", { from: "quoted", to: "lost", reason: "Chose a cheaper agency" }],
+    ]);
+    expect(detail.timeline[1].actorUserId).toBe(userId);
+
+    // Won again clears the reason; another agency can neither see nor move it.
+    await move("won");
+    expect(
+      (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: asOwner })).json().lostReason,
+    ).toBeNull();
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    expect((await move("new", undefined, other)).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: other })).statusCode).toBe(404);
+    await app.close();
+  });
+});

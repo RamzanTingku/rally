@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, createMemoryHistory } from "../app";
@@ -247,5 +247,81 @@ describe("inbox", () => {
       "https://wa.me/8801712345678",
     );
     expect(screen.getByRole("link", { name: "http://localhost:3001/alpha-events/f/enquiry" })).toBeTruthy();
+  });
+});
+
+describe("pipeline", () => {
+  it("moves a card, asks why for Lost, and shows the timeline", async () => {
+    let stage = "new";
+    let lost: string | null = null;
+    const lead = () => ({
+      id: "01J0LEAD00000000000000000A",
+      name: "Tanvir Hasan",
+      phone: "+8801819112233",
+      email: null,
+      stage,
+      channel: "form",
+      formTitle: "Event enquiry",
+      answers: { eventType: "corporate", guests: 120 },
+      lostReason: lost,
+      createdAt: "2026-12-13T09:00:00.000Z",
+    });
+    const calls = fakeApi({
+      "/leads": () => ({ status: 200, body: { leads: [lead()] } }),
+      "/leads/01J0LEAD00000000000000000A/stage": (b) => {
+        const body = b as { stage: string; lostReason?: string };
+        stage = body.stage;
+        lost = body.lostReason ?? null;
+        return { status: 200, body: { id: "x", stage, from: "new" } };
+      },
+      "/leads/01J0LEAD00000000000000000A": () => ({
+        status: 200,
+        body: {
+          ...lead(),
+          timeline: [
+            {
+              id: "e1",
+              kind: "submitted",
+              data: { form: "Event enquiry" },
+              actorUserId: null,
+              createdAt: "2026-12-13T09:00:00.000Z",
+            },
+            {
+              id: "e2",
+              kind: "stage-changed",
+              data: { from: "new", to: "contacted" },
+              actorUserId: "u",
+              createdAt: "2026-12-13T09:05:00.000Z",
+            },
+          ],
+        },
+      }),
+    });
+    render(<App history={at("/pipeline")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const card = await screen.findByRole("article", { name: "Tanvir Hasan" });
+    expect(card.closest("section")!.getAttribute("aria-label")).toBe("New");
+
+    fireEvent.change(within(card).getByLabelText(/Move to/), { target: { value: "contacted" } });
+    await waitFor(() =>
+      expect(screen.getByRole("article", { name: "Tanvir Hasan" }).closest("section")!.getAttribute("aria-label")).toBe(
+        "Contacted",
+      ),
+    );
+
+    fireEvent.change(within(screen.getByRole("article", { name: "Tanvir Hasan" })).getByLabelText(/Move to/), {
+      target: { value: "lost" },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Mark as lost" });
+    fireEvent.change(within(dialog).getByLabelText("Why was it lost?"), { target: { value: "Budget too small" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark lost" }));
+    expect(await screen.findByText("Budget too small")).toBeTruthy();
+    expect(calls.filter((c) => c.path.endsWith("/stage")).map((c) => c.body)).toEqual([
+      { stage: "contacted" },
+      { stage: "lost", lostReason: "Budget too small" },
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tanvir Hasan" }));
+    expect(await screen.findByText("Sent the form “Event enquiry”")).toBeTruthy();
+    expect(screen.getByText("New → Contacted")).toBeTruthy();
   });
 });

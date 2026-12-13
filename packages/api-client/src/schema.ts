@@ -34,6 +34,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One enquiry with its timeline */
+        get: operations["leads_getLeadsId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leads/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Move an enquiry to another pipeline stage
+         * @description Lost needs a reason (FR-3.12). Every move is recorded in the timeline.
+         */
+        patch: operations["leads_patchLeadsIdStage"];
+        trace?: never;
+    };
     "/v1/public/agencies/{slug}": {
         parameters: {
             query?: never;
@@ -189,10 +226,92 @@ export interface operations {
                             email: string | null;
                             formTitle: string | null;
                             id: string;
+                            lostReason: string | null;
                             name: string;
                             phone: string;
                             stage: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_getLeadsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        answers: {
+                            [key: string]: unknown;
+                        };
+                        channel: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        email: string | null;
+                        formTitle: string | null;
+                        id: string;
+                        lostReason: string | null;
+                        name: string;
+                        phone: string;
+                        stage: string;
+                        timeline: {
+                            actorUserId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            data: {
+                                [key: string]: unknown;
+                            };
+                            id: string;
+                            kind: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_patchLeadsIdStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lostReason?: string;
+                    /** @enum {string} */
+                    stage: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        from: string;
+                        id: string;
+                        /** @enum {string} */
+                        stage: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
                     };
                 };
             };
