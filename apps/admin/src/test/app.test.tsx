@@ -106,6 +106,23 @@ function fakeApi(routes: Record<string, (body: unknown) => { status: number; bod
   return calls;
 }
 
+describe("failed requests (NFR-09)", () => {
+  it("shows one banner when a screen's data fails, and retries it", async () => {
+    let up = false;
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads/contacts": () =>
+        up ? { status: 200, body: { clients: [] } } : { status: 503, body: { status: 503, title: "Unavailable" } },
+    });
+    render(<App history={at("/clients")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const banner = await screen.findByTestId("request-failed", {}, { timeout: 5000 });
+    expect(banner.textContent).toContain("didn't load");
+    up = true;
+    fireEvent.click(within(banner).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByTestId("request-failed")).toBeNull());
+  }, 10_000);
+});
+
 describe("sign-in and sign-up", () => {
   it("signs in with email and password and opens the shell with the user's name", async () => {
     const calls = fakeApi({
