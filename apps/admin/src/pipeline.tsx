@@ -179,6 +179,7 @@ export function PipelinePage() {
                     </div>
                   )}
                   <label
+                    className="r-move"
                     style={{
                       display: "flex",
                       alignItems: "center",
