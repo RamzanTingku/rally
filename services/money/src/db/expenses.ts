@@ -50,11 +50,19 @@ export async function insertExpense(tx: Queryable, e: NewExpense): Promise<void>
       e.paidPersonally ?? false,
     ],
   );
-  if ((e.status ?? "approved") === "approved") await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id);
+  if ((e.status ?? "approved") === "approved")
+    await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id, e.recordedBy);
 }
 
 /** Tells the events service the event's approved spending in a currency, for its budget warnings (FR-11.3). */
-async function publishSpent(tx: Queryable, tenantId: string, eventId: string, currency: string, expenseId: string) {
+async function publishSpent(
+  tx: Queryable,
+  tenantId: string,
+  eventId: string,
+  currency: string,
+  expenseId: string,
+  actorId: string,
+) {
   const { rows } = await tx.query<{ total: string }>(
     `SELECT COALESCE(sum(amount_minor), 0) AS total FROM expenses
      WHERE tenant_id = $1 AND event_id = $2 AND currency = $3 AND status = 'approved'`,
@@ -64,7 +72,7 @@ async function publishSpent(tx: Queryable, tenantId: string, eventId: string, cu
     tx,
     expenseRecorded,
     { expenseId, eventId, spent: { amountMinor: Number(rows[0]!.total), currency } },
-    { tenantId },
+    { tenantId, actorId },
   );
 }
 
@@ -77,7 +85,7 @@ export async function approveExpense(pool: DbPool, tenantId: string, id: string,
       [tenantId, id, reviewer],
     );
     if (!rows[0]) return false;
-    await publishSpent(tx, tenantId, rows[0].event_id, rows[0].currency.trim(), id);
+    await publishSpent(tx, tenantId, rows[0].event_id, rows[0].currency.trim(), id, reviewer);
     return true;
   });
 }
@@ -107,7 +115,7 @@ export async function resubmitExpense(
       ],
     );
     if (!r.rowCount) return false;
-    if (e.status === "approved") await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id);
+    if (e.status === "approved") await publishSpent(tx, e.tenantId, e.eventId, e.currency, e.id, e.recordedBy);
     return true;
   });
 }

@@ -39,6 +39,8 @@ export const Envelope = z.object({
   /** Absent only for platform-wide events. */
   tenantId: z.string().optional(),
   occurredAt: z.iso.datetime(),
+  /** The user whose action caused it, for the audit log (FR-14.4); absent for system actions. */
+  actorId: z.string().optional(),
   /** W3C traceparent of the request that caused it. */
   traceparent: z.string().optional(),
   data: z.record(z.string(), z.unknown()),

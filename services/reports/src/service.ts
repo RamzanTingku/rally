@@ -1,4 +1,5 @@
 import { defineService } from "@rally/service-kit";
+import { auditHandlers, auditRoutes } from "./audit.js";
 
 /**
  * Dashboards, reports, search and the audit log, from read models built from events (FR-14).
@@ -9,6 +10,10 @@ export const service = defineService({
   port: 4110,
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
-  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
-  routes: () => {},
+  // Every route sits under /v1 behind the gateway's context token.
+  routes: (v1, { pool }) => {
+    auditRoutes(v1, { pool });
+  },
+  // The audit log records every event on the bus (FR-14.4).
+  handlers: auditHandlers,
 });
