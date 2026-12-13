@@ -5,6 +5,8 @@ import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { INVOICE_STATUSES, PAY_METHODS, invoiceStore } from "./db/invoices.js";
+import { formatMoney } from "@rally/shared";
+import { overdueRuntime } from "./overdue.js";
 
 const Amount = z.number().int().min(0).max(1e13);
 const optText = (max: number) =>
@@ -201,7 +203,19 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       if (r === undefined) throw new AppError("not-found", "No such invoice");
       if (r === "empty") throw new AppError("validation", "Add at least one line with an amount");
       if (r === "locked") throw new AppError("conflict", "A void invoice can't be sent");
-      return full(tenantId, req.params.id);
+      const inv = await full(tenantId, req.params.id);
+      // A newly issued invoice goes to the client by email, when we have one (FR-10.2).
+      if (r === "issued" && inv.clientEmail && overdueRuntime.mailer) {
+        await overdueRuntime.mailer({
+          to: inv.clientEmail,
+          subject: `Invoice ${inv.number}: ${inv.title}`,
+          text:
+            `${inv.lines.map((l) => `${l.description}: ${formatMoney(l.amountMinor + l.vatMinor, inv.currency)}`).join("\n")}\n` +
+            `Total: ${formatMoney(inv.totalMinor, inv.currency)}, due ${inv.dueDate}.\n` +
+            "Pay by bKash, Nagad, bank transfer or cash as your planner told you, then send them the transaction ID.",
+        });
+      }
+      return inv;
     },
   );
 

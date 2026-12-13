@@ -3,7 +3,11 @@ import { ulid } from "ulid";
 import { ensureBusTables, migrateWithLock } from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
-import { service } from "../src/service.js";
+import { moneyService } from "../src/service.js";
+import { memoryMailer } from "../src/mail.js";
+
+const mailer = memoryMailer();
+const service = moneyService({ mailer });
 
 // Runs against the local Docker Postgres as the superuser, in a throwaway database. Skipped without it.
 const ADMIN = process.env.TEST_PG_URL ?? "postgres://rally:rally-root@127.0.0.1:5432/rally";
@@ -208,11 +212,9 @@ describe.runIf(() => available)("an accepted quote gets its invoices (FR-4.7, BR
 
 describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
   it("emails the client while unpaid, at 1, 3 and 7 days after due; stops once paid", async () => {
-    const { memoryMailer } = await import("../src/mail.js");
     const { runOverdue, overdueAt } = await import("../src/overdue.js");
     expect(overdueAt("2027-01-10", 0).toISOString()).toBe("2027-01-11T04:00:00.000Z");
     expect(overdueAt("2027-01-10", 2).toISOString()).toBe("2027-01-17T04:00:00.000Z");
-    const mailer = memoryMailer();
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = ulid();
     const as = contextHeaders({ userId: ulid(), tenantId });
@@ -232,7 +234,15 @@ describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
     ).json();
     const job = { invoiceId: inv.id, tenantId, step: 0 };
     expect(await runOverdue({ pool, mailer }, job)).toBe("stopped"); // a draft isn't chased
+    const before = mailer.sent.length;
     await app.inject({ method: "POST", url: `/v1/invoices/${inv.id}/send`, headers: as });
+    // Issuing it emails the invoice; sending again doesn't.
+    expect(mailer.sent.at(-1)).toMatchObject({
+      to: "rafiq@example.test",
+      subject: `Invoice ${inv.number}: Deposit (30%): Birthday`,
+    });
+    await app.inject({ method: "POST", url: `/v1/invoices/${inv.id}/send`, headers: as });
+    expect(mailer.sent.length).toBe(before + 1);
     expect(await runOverdue({ pool, mailer }, job)).toBe("reminded");
     expect(mailer.sent.at(-1)).toMatchObject({
       to: "rafiq@example.test",
@@ -246,7 +256,7 @@ describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
       payload: { amountMinor: 500_000, method: "cash", paidOn: "2026-12-13" },
     });
     expect(await runOverdue({ pool, mailer }, { ...job, step: 1 })).toBe("stopped");
-    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent.length).toBe(before + 2);
     await app.close();
   });
 });
