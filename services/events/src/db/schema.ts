@@ -50,3 +50,25 @@ export const events = pgTable(
     index("events_tenant_start").on(t.tenantId, t.startDate),
   ],
 );
+
+/**
+ * An event's checklist (FR-6.4). A task's due date is either fixed or counted from the event's start date
+ * (offset_days, e.g. -30), so moving the event moves those tasks with it.
+ */
+export const eventTasks = pgTable(
+  "event_tasks",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 200 }).notNull(),
+    dueDate: date("due_date", { mode: "string" }),
+    offsetDays: integer("offset_days"),
+    position: integer("position").notNull(),
+    doneAt: at("done_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("event_tasks_event").on(t.tenantId, t.eventId)],
+);

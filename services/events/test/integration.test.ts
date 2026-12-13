@@ -98,3 +98,62 @@ describe.runIf(() => available)("events (FR-6.1, FR-4.7, BRL-04)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("event checklist (FR-6.4)", () => {
+  it("a new event starts with its type's checklist, dated from the event; tasks tick off and move with the event", async () => {
+    const { eventStore } = await import("../src/db/events.js");
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const id = (await eventStore(pool).create(tenantId, {
+      name: "Rahman wedding",
+      type: "wedding",
+      startDate: "2027-02-14",
+      endDate: null,
+      venue: null,
+      clientName: "Rahman",
+      clientPhone: null,
+      clientEmail: null,
+      guests: 300,
+      notes: null,
+      currency: "BDT",
+    }))!;
+    const list = async () =>
+      (await app.inject({ method: "GET", url: `/v1/events/${id}/tasks`, headers: as })).json().tasks;
+    const tasks = await list();
+    expect(tasks).toHaveLength(6);
+    expect(tasks[0]).toMatchObject({
+      title: "Confirm the venue booking",
+      dueDate: "2026-12-16",
+      done: false,
+      eventName: "Rahman wedding",
+    });
+
+    const added = await app.inject({
+      method: "POST",
+      url: `/v1/events/${id}/tasks`,
+      headers: as,
+      payload: { title: "Order the cake", dueDate: "2027-02-10" },
+    });
+    expect(added.statusCode).toBe(201);
+    const tick = await app.inject({
+      method: "PUT",
+      url: `/v1/events/${id}/tasks/${tasks[0].id}`,
+      headers: as,
+      payload: { done: true },
+    });
+    expect(tick.json()).toMatchObject({ done: true, dueDate: "2026-12-16" });
+
+    // Moving the event moves the checklist's dated tasks, but not the fixed one.
+    await pool.query("UPDATE events SET start_date = '2027-03-14' WHERE id = $1", [id]);
+    const after = await list();
+    expect(after[1]).toMatchObject({ title: "Book decor, catering and photography", dueDate: "2027-01-28" });
+    expect(after.at(-1)).toMatchObject({ title: "Order the cake", dueDate: "2027-02-10" });
+
+    await app.inject({ method: "DELETE", url: `/v1/events/${id}/tasks/${added.json().id}`, headers: as });
+    expect(await list()).toHaveLength(6);
+    const due = (await app.inject({ method: "GET", url: "/v1/events/tasks/due", headers: as })).json().tasks;
+    expect(due.every((t: { done: boolean }) => !t.done)).toBe(true);
+    await app.close();
+  });
+});

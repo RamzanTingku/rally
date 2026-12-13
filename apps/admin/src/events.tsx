@@ -240,6 +240,7 @@ export function EventPage() {
         )}
         {save.error && <p style={{ color: "#b3261e", margin: "8px 0 0" }}>{save.error.message}</p>}
       </section>
+      <Checklist eventId={eventId} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("ev.waitingDeposit")}
@@ -284,5 +285,101 @@ export function EventPage() {
         </p>
       </section>
     </main>
+  );
+}
+
+export type Task = {
+  id: string;
+  eventId: string;
+  eventName: string;
+  title: string;
+  dueDate: string | null;
+  done: boolean;
+};
+
+/** The event's checklist (FR-6.4): tick tasks off, add your own. Overdue ones show in red. */
+function Checklist({ eventId }: { eventId: string }) {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const token = session?.accessToken ?? "";
+  const qc = useQueryClient();
+  const key = ["tasks", eventId];
+  const tasks = useQuery({
+    queryKey: key,
+    queryFn: () => api<{ tasks: Task[] }>(`/events/${eventId}/tasks`, { token }),
+    enabled: Boolean(token),
+  });
+  const [title, setTitle] = useState("");
+  const [due, setDue] = useState("");
+  const done = () => void qc.invalidateQueries({ queryKey: key });
+  const save = useMutation({
+    mutationFn: (v: { id?: string; body: object }) =>
+      api(`/events/${eventId}/tasks${v.id ? `/${v.id}` : ""}`, { token, method: v.id ? "PUT" : "POST", body: v.body }),
+    onSuccess: done,
+  });
+  const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
+  const list = tasks.data?.tasks ?? [];
+  const left = list.filter((x) => !x.done).length;
+  const when = (d: string) =>
+    new Date(`${d}T00:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
+  return (
+    <section className="r-card" style={{ padding: 14 }} aria-labelledby="checklist">
+      <h2 id="checklist" style={{ margin: "0 0 8px", fontSize: 17 }}>
+        {t("task.title")} · {left}/{list.length}
+      </h2>
+      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {list.map((x) => (
+          <li key={x.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "5px 0" }}>
+            <input
+              type="checkbox"
+              aria-label={x.title}
+              checked={x.done}
+              onChange={(ev) => save.mutate({ id: x.id, body: { done: ev.target.checked } })}
+            />
+            <span style={{ flex: 1, textDecoration: x.done ? "line-through" : "none", opacity: x.done ? 0.6 : 1 }}>
+              {x.title}
+            </span>
+            {x.dueDate && (
+              <small
+                style={{
+                  color: !x.done && x.dueDate < today ? "#b3261e" : "var(--color-muted)",
+                  fontWeight: !x.done && x.dueDate < today ? 600 : 400,
+                }}
+              >
+                {when(x.dueDate)}
+              </small>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form
+        style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          if (!title.trim()) return;
+          save.mutate({ body: { title, dueDate: due || null } }, { onSuccess: () => (setTitle(""), setDue("")) });
+        }}
+      >
+        <input
+          aria-label={t("task.new")}
+          placeholder={t("task.new")}
+          value={title}
+          maxLength={200}
+          onChange={(ev) => setTitle(ev.target.value)}
+          style={{ ...input, flex: "1 1 220px" }}
+        />
+        <input
+          type="date"
+          aria-label={t("task.due")}
+          value={due}
+          onChange={(ev) => setDue(ev.target.value)}
+          style={input}
+        />
+        <button type="submit" style={btn} disabled={save.isPending}>
+          {t("task.add")}
+        </button>
+      </form>
+      {save.error && <p style={{ color: "#b3261e" }}>{save.error.message}</p>}
+    </section>
   );
 }
