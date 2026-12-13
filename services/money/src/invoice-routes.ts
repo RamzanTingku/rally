@@ -105,6 +105,8 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
         querystring: z.object({
           status: z.enum([...INVOICE_STATUSES, "overdue"]).optional(),
           quoteId: z.string().length(26).optional(),
+          /** A client's invoices, matched on the last 10 digits (FR-4.1). */
+          phone: z.string().max(20).optional(),
         }),
         response: { 200: z.object({ invoices: z.array(Invoice) }) },
       },

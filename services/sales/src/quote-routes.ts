@@ -198,7 +198,12 @@ export function quoteRoutes(
       schema: {
         tags: ["sales"],
         summary: "The agency's quotes, last changed first",
-        querystring: z.object({ status: z.enum(QUOTE_STATUSES).optional(), q: z.string().max(100).optional() }),
+        querystring: z.object({
+          status: z.enum(QUOTE_STATUSES).optional(),
+          q: z.string().max(100).optional(),
+          /** A client's quotes, matched on the last 10 digits (FR-4.1). */
+          phone: z.string().max(20).optional(),
+        }),
         response: { 200: z.object({ quotes: z.array(ListItem) }) },
       },
     },

@@ -75,12 +75,12 @@ export function eventRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
       schema: {
         tags,
         summary: "The agency's events, soonest first",
-        querystring: z.object({ status: z.enum(EVENT_STATUSES).optional() }),
+        querystring: z.object({ status: z.enum(EVENT_STATUSES).optional(), phone: z.string().max(20).optional() }),
         response: { 200: z.object({ events: z.array(Event) }) },
       },
     },
     async (req) => ({
-      events: (await store().list(member(req).tenantId, req.query.status)).map((e) => ({
+      events: (await store().list(member(req).tenantId, req.query.status, req.query.phone)).map((e) => ({
         ...e,
         nextStatuses: MOVES[e.status],
       })),

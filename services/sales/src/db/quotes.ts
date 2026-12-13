@@ -320,12 +320,19 @@ export function quoteStore(pool: DbPool) {
       });
     },
 
-    async list(tenantId: string, opts: { status?: QuoteStatus | undefined; q?: string | undefined } = {}) {
+    async list(
+      tenantId: string,
+      opts: { status?: QuoteStatus | undefined; q?: string | undefined; phone?: string | undefined } = {},
+    ) {
       const params: unknown[] = [tenantId];
       let where = "tenant_id = $1";
       if (opts.status) {
         params.push(opts.status);
         where += ` AND status = $${params.length}`;
+      }
+      if (opts.phone) {
+        params.push(opts.phone.replace(/\D/g, "").slice(-10));
+        where += ` AND right(regexp_replace(coalesce(client_phone, ''), '\\D', '', 'g'), 10) = $${params.length}`;
       }
       if (opts.q) {
         params.push(`%${opts.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);

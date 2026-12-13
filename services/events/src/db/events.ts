@@ -77,11 +77,20 @@ export const typeFrom = (title: string): (typeof EVENT_TYPES)[number] =>
 /** Events of one agency. Every query names the agency. */
 export function eventStore(pool: Q) {
   return {
-    async list(tenantId: string, status?: string) {
+    async list(tenantId: string, status?: string, phone?: string) {
+      const params: unknown[] = [tenantId];
+      let where = "tenant_id = $1";
+      if (status) {
+        params.push(status);
+        where += ` AND status = $${params.length}`;
+      }
+      if (phone) {
+        params.push(phone.replace(/\D/g, "").slice(-10));
+        where += ` AND right(regexp_replace(coalesce(client_phone, ''), '\\D', '', 'g'), 10) = $${params.length}`;
+      }
       const { rows } = await pool.query<Row>(
-        `SELECT * FROM events WHERE tenant_id = $1 ${status ? "AND status = $2" : ""}
-         ORDER BY start_date NULLS LAST, created_at DESC LIMIT 300`,
-        status ? [tenantId, status] : [tenantId],
+        `SELECT * FROM events WHERE ${where} ORDER BY start_date NULLS LAST, created_at DESC LIMIT 300`,
+        params,
       );
       return rows.map(toEvent);
     },
