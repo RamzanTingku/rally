@@ -11,9 +11,9 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 1. Sign up | Create an agency, sign in, reset a password | Built |
 | 2. Team | Invite planners and finance staff with a role; each role sees only what it should | To do |
 | 3. Enquiries | Share an enquiry form link; enquiries land in the inbox and pipeline | Built |
-| 4. Lead to client | Turn an enquiry into a client with a draft quote in one click | To do |
+| 4. Lead to client | Turn an enquiry into a client with a draft quote in one click | Built |
 | 5. Quotes | Build a quote, send the link, client accepts or asks for changes, versions | Built |
-| 6. Print | Print or save a quote or an invoice as PDF from the browser | To do |
+| 6. Print | Print or save a quote or an invoice as PDF from the browser | Built |
 | 7. Booking | Accepting makes the event and the 30/50/20 invoices; deposit paid confirms it | Built |
 | 8. Client page | The client sees the quote, progress and what to pay on one private link | Partly built |
 | 9. Payments | Client sends a bKash, Nagad or bank transaction ID; the agency verifies it | To do |

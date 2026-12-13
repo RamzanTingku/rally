@@ -307,6 +307,7 @@ const en = {
   "ev.guests": "Guests",
   "ev.noVenue": "No venue yet",
   "ev.edit": "Edit date, venue and guests",
+  "inv.print": "Print or save as PDF",
 } as const;
 
 type Key = keyof typeof en;
@@ -616,6 +617,7 @@ const bn: Record<Key, string> = {
   "ev.guests": "অতিথি",
   "ev.noVenue": "ভেন্যু এখনো ঠিক হয়নি",
   "ev.edit": "তারিখ, ভেন্যু ও অতিথি বদলান",
+  "inv.print": "প্রিন্ট বা PDF হিসেবে সেভ করুন",
 };
 
 export type Lang = "en" | "bn";

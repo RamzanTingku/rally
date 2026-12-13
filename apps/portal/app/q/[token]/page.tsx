@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PrintButton } from "./print-button";
 import { formatMoney } from "@rally/shared";
 import { loadInvoices, loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
@@ -44,6 +45,7 @@ export default async function QuotePage({
         {t("for", { name: q.clientName })}
         {q.eventDate ? ` · ${date(q.eventDate)}` : ""} · {t("guests", { n: q.guests })}
       </p>
+      <PrintButton label={t("print")} />
       {(q.expired || q.status === "expired") && (
         <p role="status" style={notice}>
           {t("expired")}
@@ -139,7 +141,7 @@ export default async function QuotePage({
           <p style={{ fontSize: 14 }}>{t("howToPay")}</p>
         </section>
       )}
-      <section id="respond" style={{ marginTop: 28 }}>
+      <section id="respond" className="no-print" style={{ marginTop: 28 }}>
         {done && (
           <p role="status" style={{ ...notice, background: "#eaf6ee", borderColor: "#a9d8b8" }}>
             {done === "accepted" ? t("thanksAccepted") : t("thanksChanges")}

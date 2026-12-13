@@ -278,3 +278,27 @@ select {
     position: static !important;
   }
 }
+
+/* Printing an invoice (FR-10.1): only the open document, on plain A4. */
+@media print {
+  body:has([data-print]) * {
+    visibility: hidden;
+  }
+  [data-print],
+  [data-print] * {
+    visibility: visible;
+  }
+  [data-print] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100% !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

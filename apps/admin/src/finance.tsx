@@ -233,13 +233,22 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const money = (m: number) => formatMoney(m, i?.currency ?? "BDT", lang);
   return (
     <div role="dialog" aria-modal="true" aria-label={i?.number ?? ""} style={backdrop} onClick={onClose}>
-      <div style={{ ...panelBox, width: 560, display: "grid", gap: 12 }} onClick={(e) => e.stopPropagation()}>
+      <div
+        data-print
+        style={{ ...panelBox, width: 560, display: "grid", gap: 12 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {!i ? (
           "…"
         ) : (
           <>
-            <h2 style={{ margin: 0 }}>
-              {i.number} · {i.clientName}
+            <h2 style={{ margin: 0, display: "flex", justifyContent: "space-between", gap: 12 }}>
+              <span>
+                {i.number} · {i.clientName}
+              </span>
+              <button type="button" className="no-print" style={btn} onClick={() => window.print()}>
+                🖨 {t("inv.print")}
+              </button>
             </h2>
             <p style={{ margin: 0 }}>
               {i.title} · {t("inv.due")} {i.dueDate} ·{" "}
