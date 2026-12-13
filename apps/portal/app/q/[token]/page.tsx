@@ -25,6 +25,10 @@ export default async function QuotePage({
   if (!q) notFound();
   const t = await getTranslations("quote");
   const invoices = q.quoteId ? await loadInvoices(q.quoteId) : [];
+  // Booking progress for the client (FR-5.1): from the quote and its issued invoices.
+  const paidSoFar = invoices.reduce((sum, i) => sum + i.paidMinor, 0);
+  const nextInvoice = invoices.find((i) => i.status !== "paid");
+  const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10); // Dhaka
   const lang = (await getLocale()) === "bn" ? "bn" : "en";
   const money = (m: number) => formatMoney(m, q.currency, lang);
   const date = (d: string) =>
@@ -47,6 +51,35 @@ export default async function QuotePage({
         {q.eventDate ? ` · ${date(q.eventDate)}` : ""} · {t("guests", { n: q.guests })}
       </p>
       <PrintButton label={t("print")} />
+      {(q.status === "accepted" || q.canRespond) && (
+        <BookingProgress
+          steps={[
+            { label: t("stepAccepted"), done: q.status === "accepted" },
+            { label: t("stepDeposit"), done: invoices[0]?.status === "paid" },
+            { label: t("stepPaid"), done: paidSoFar >= q.totalMinor && q.totalMinor > 0 },
+            { label: t("stepEvent"), done: Boolean(q.eventDate && q.eventDate <= today) },
+          ]}
+          next={
+            q.canRespond
+              ? { text: t("nextRespond"), href: "#respond" }
+              : nextInvoice
+                ? {
+                    text: t("nextPay", {
+                      title: nextInvoice.title,
+                      amount: money(nextInvoice.balanceMinor),
+                      date: date(nextInvoice.dueDate),
+                    }),
+                    href: "#pay",
+                  }
+                : paidSoFar < q.totalMinor
+                  ? { text: t("nextLater") }
+                  : q.eventDate && q.eventDate > today
+                    ? { text: t("nextAllSet", { date: date(q.eventDate) }) }
+                    : null
+          }
+          title={t("progress")}
+        />
+      )}
       {(q.expired || q.status === "expired") && (
         <p role="status" style={notice}>
           {t("expired")}
@@ -296,3 +329,46 @@ const primary = {
 const secondary = { ...primary, background: "#fff", color: "#1f1d1a", border: "1px solid #cfc9bb" } as const;
 
 const field = { font: "inherit", padding: "8px 10px", borderRadius: 8, border: "1px solid #c9c4ba" } as const;
+
+/** Where the booking stands and the one thing the client should do next (FR-5.1). */
+function BookingProgress({
+  title,
+  steps,
+  next,
+}: {
+  title: string;
+  steps: { label: string; done: boolean }[];
+  next: { text: string; href?: string } | null;
+}) {
+  return (
+    <section
+      aria-label={title}
+      style={{ margin: "18px 0", padding: 14, borderRadius: 12, background: "#fff", border: "1px solid #e6e2d8" }}
+    >
+      <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {steps.map((s) => (
+          <li
+            key={s.label}
+            data-done={s.done}
+            style={{
+              padding: "4px 10px",
+              borderRadius: 999,
+              fontSize: 14,
+              background: s.done ? "#eaf6ee" : "#f4f1ea",
+              color: s.done ? "#1e6b3a" : "var(--color-muted)",
+              fontWeight: s.done ? 600 : 400,
+            }}
+          >
+            {s.done ? "✓ " : "○ "}
+            {s.label}
+          </li>
+        ))}
+      </ol>
+      {next && (
+        <p style={{ margin: "12px 0 0", fontWeight: 600 }}>
+          👉 {next.href ? <a href={next.href}>{next.text}</a> : next.text}
+        </p>
+      )}
+    </section>
+  );
+}

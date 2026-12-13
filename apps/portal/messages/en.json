@@ -65,6 +65,15 @@
     "paidOn": "Date paid",
     "paidSend": "Send to the agency",
     "paidThanks": "Thank you! The agency will check the payment and mark the invoice paid.",
-    "paidInvalid": "Please check the transaction ID, amount and date. The amount can't be more than what's left to pay."
+    "paidInvalid": "Please check the transaction ID, amount and date. The amount can't be more than what's left to pay.",
+    "progress": "Your booking",
+    "stepAccepted": "Quote accepted",
+    "stepDeposit": "Deposit paid",
+    "stepPaid": "Fully paid",
+    "stepEvent": "Event day",
+    "nextRespond": "Next: check the quote below, then accept it or ask for changes.",
+    "nextPay": "Next: pay {title}, {amount}, by {date}.",
+    "nextAllSet": "All set! See you on {date}.",
+    "nextLater": "Nothing to pay right now. Your planner will send the next invoice before it's due."
   }
 }
