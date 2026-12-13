@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@rally/shared";
-import { loadQuote } from "../../../lib/quotes";
+import { loadInvoices, loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { acceptQuote, askForChanges } from "./actions";
 
@@ -22,6 +22,7 @@ export default async function QuotePage({
   const q = await loadQuote(token);
   if (!q) notFound();
   const t = await getTranslations("quote");
+  const invoices = q.quoteId ? await loadInvoices(q.quoteId) : [];
   const lang = (await getLocale()) === "bn" ? "bn" : "en";
   const money = (m: number) => formatMoney(m, q.currency, lang);
   const date = (d: string) =>
@@ -114,6 +115,28 @@ export default async function QuotePage({
         <section>
           <h2 style={{ fontSize: 16 }}>{t("terms")}</h2>
           <p style={{ whiteSpace: "pre-line" }}>{q.terms}</p>
+        </section>
+      )}
+      {invoices.length > 0 && (
+        <section style={{ marginTop: 28 }} aria-labelledby="pay">
+          <h2 id="pay" style={{ fontSize: 18 }}>
+            {t("payTitle")}
+          </h2>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {invoices.map((i) => (
+              <li key={i.number} style={row}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{i.title}</div>
+                  <div style={{ fontSize: 14, color: i.overdue ? "#b3261e" : "var(--color-muted)" }}>
+                    {i.number} · {i.status === "paid" ? t("paidMark") : t("dueOn", { date: date(i.dueDate) })}
+                    {i.overdue ? ` · ${t("overdue")}` : ""}
+                  </div>
+                </div>
+                <div style={amount}>{i.status === "paid" ? `✓ ${money(i.totalMinor)}` : money(i.balanceMinor)}</div>
+              </li>
+            ))}
+          </ul>
+          <p style={{ fontSize: 14 }}>{t("howToPay")}</p>
         </section>
       )}
       <section id="respond" style={{ marginTop: 28 }}>

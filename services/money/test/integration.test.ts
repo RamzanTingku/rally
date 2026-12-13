@@ -181,6 +181,23 @@ describe.runIf(() => available)("an accepted quote gets its invoices (FR-4.7, BR
     expect(rows.map((r) => r.envelope.data)).toEqual([
       { invoiceId: deposit.id, quoteId, deposit: true, total: { amountMinor: 300_000, currency: "BDT" } },
     ]);
+    // The client's page sees only issued invoices, with no internal fields.
+    const pub = (
+      await app.inject({ method: "GET", url: `/v1/public/invoices?quote=${quoteId}`, headers: contextHeaders() })
+    ).json();
+    expect(pub.invoices).toEqual([
+      {
+        number: deposit.number,
+        title: "Deposit (30%): Wedding reception",
+        dueDate: deposit.dueDate,
+        status: "paid",
+        overdue: false,
+        currency: "BDT",
+        totalMinor: 300_000,
+        paidMinor: 300_000,
+        balanceMinor: 0,
+      },
+    ]);
     await app.close();
   });
 });

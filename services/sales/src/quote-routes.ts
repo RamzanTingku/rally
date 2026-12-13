@@ -147,6 +147,8 @@ const ClientQuote = z.object({
   validUntil: z.string(),
   status: z.enum(QUOTE_STATUSES),
   expired: z.boolean(),
+  /** Set once accepted, so the page can show the booking's invoices. */
+  quoteId: z.string().nullable(),
   revision: z.number(),
   /** Whether the client can accept or ask for changes now. */
   canRespond: z.boolean(),
@@ -387,6 +389,7 @@ export function quoteRoutes(
         validUntil: q.validUntil,
         status: q.status,
         expired: q.expired,
+        quoteId: q.status === "accepted" ? q.id : null,
         revision: q.revision,
         canRespond: q.status === "sent" && !q.expired,
         acceptedName: q.acceptedName,

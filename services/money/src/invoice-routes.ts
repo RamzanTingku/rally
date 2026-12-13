@@ -70,6 +70,18 @@ const Full = Invoice.extend({
   ),
 });
 
+const ClientInvoice = z.object({
+  number: z.string(),
+  title: z.string(),
+  dueDate: z.string(),
+  status: z.enum(INVOICE_STATUSES),
+  overdue: z.boolean(),
+  currency: z.string(),
+  totalMinor: z.number(),
+  paidMinor: z.number(),
+  balanceMinor: z.number(),
+});
+
 /** Client invoices (FR-10.2): numbered per agency per year, VAT per line, part payments, void. */
 export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
@@ -98,6 +110,38 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       },
     },
     async (req) => ({ invoices: await store().list(member(req).tenantId, req.query) }),
+  );
+
+  v1.get(
+    "/public/invoices",
+    {
+      schema: {
+        tags,
+        summary: "An accepted quote's issued invoices, for the client's page (FR-5.3)",
+        description:
+          "Only invoices that were sent; drafts and voids stay with the agency. The quote ID comes from the client's private link.",
+        querystring: z.object({ quote: z.string().length(26) }),
+        response: { 200: z.object({ invoices: z.array(ClientInvoice) }) },
+      },
+    },
+    async (req) => {
+      const rows = await store().byQuote(req.query.quote);
+      return {
+        invoices: rows
+          .filter((i) => i.status !== "draft" && i.status !== "void")
+          .map(({ number, title, dueDate, status, overdue, currency, totalMinor, paidMinor, balanceMinor }) => ({
+            number,
+            title,
+            dueDate,
+            status,
+            overdue,
+            currency,
+            totalMinor,
+            paidMinor,
+            balanceMinor,
+          })),
+      };
+    },
   );
 
   v1.post(
