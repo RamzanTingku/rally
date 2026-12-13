@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { formatMoney } from "@rally/shared";
 import { api } from "./api";
-import type { RallyEvent, Task } from "./events";
+import type { BudgetAlert, RallyEvent, Task } from "./events";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, waitingForReply, type Lead } from "./inbox";
@@ -162,6 +162,13 @@ function WorkRow() {
     queryFn: () => api<{ tasks: Task[] }>("/events/tasks/due", { token }),
     enabled: on,
   });
+  const budget = useQuery({
+    queryKey: ["budget-alerts", session?.tenantId],
+    queryFn: () =>
+      api<{ alerts: (BudgetAlert & { eventId: string; eventName: string })[] }>("/events/budget-alerts", { token }),
+    enabled: on,
+  });
+  const overBudget = budget.data?.alerts ?? [];
   const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   const when = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
@@ -221,6 +228,18 @@ function WorkRow() {
             </span>
             <span style={{ color: x.dueDate && x.dueDate < today ? "#b3261e" : "inherit" }}>
               {x.dueDate ? when(x.dueDate) : ""}
+            </span>
+          </Link>
+        ))}
+      </section>
+      <section className="r-card" style={card} aria-label={t("dash.budgetAlerts")}>
+        <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>{t("dash.budgetAlerts")}</h2>
+        {overBudget.length === 0 && <p style={{ color: "var(--color-muted)" }}>{t("dash.noBudgetAlerts")}</p>}
+        {overBudget.slice(0, 5).map((a) => (
+          <Link key={a.eventId} to={"/events/$eventId" as "/"} params={{ eventId: a.eventId } as never} style={item}>
+            <span>{a.eventName}</span>
+            <span style={{ color: a.threshold >= 100 ? "#b3261e" : "#a05a00", fontWeight: 600 }}>
+              {t("dash.budgetPct").replace("{pct}", String(Math.round((a.spentMinor / a.budgetMinor) * 100)))}
             </span>
           </Link>
         ))}

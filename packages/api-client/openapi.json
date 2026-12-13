@@ -858,6 +858,37 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "budgetAlerts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "type": "string"
+                                },
+                                "budgetMinor": {
+                                  "type": "number"
+                                },
+                                "spentMinor": {
+                                  "type": "number"
+                                },
+                                "threshold": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "threshold",
+                                "spentMinor",
+                                "budgetMinor",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "budgetMinor": {
                             "type": "number"
                           },
@@ -1014,6 +1045,11 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "budgetMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "clientEmail": {
                     "anyOf": [
                       {
@@ -1135,6 +1171,37 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "budgetAlerts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "spentMinor": {
+                            "type": "number"
+                          },
+                          "threshold": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "spentMinor",
+                          "budgetMinor",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "budgetMinor": {
                       "type": "number"
                     },
@@ -1277,6 +1344,89 @@
         ]
       }
     },
+    "/v1/events/budget-alerts": {
+      "get": {
+        "operationId": "events_getEventsBudgetAlerts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alerts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "eventName": {
+                            "type": "string"
+                          },
+                          "spentMinor": {
+                            "type": "number"
+                          },
+                          "threshold": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "spentMinor",
+                          "budgetMinor",
+                          "at",
+                          "eventId",
+                          "eventName",
+                          "currency"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "alerts"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Events whose spending reached 80% or 100% of their budget lately, newest first (FR-11.3)",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/v1/events/tasks/due": {
       "get": {
         "operationId": "events_getEventsTasksDue",
@@ -1364,6 +1514,37 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "budgetAlerts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "spentMinor": {
+                            "type": "number"
+                          },
+                          "threshold": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "spentMinor",
+                          "budgetMinor",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "budgetMinor": {
                       "type": "number"
                     },
@@ -1524,6 +1705,11 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "budgetMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "clientEmail": {
                     "anyOf": [
                       {
@@ -1643,6 +1829,37 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "budgetAlerts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "spentMinor": {
+                            "type": "number"
+                          },
+                          "threshold": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "spentMinor",
+                          "budgetMinor",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "budgetMinor": {
                       "type": "number"
                     },
@@ -2032,6 +2249,37 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "budgetAlerts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "budgetMinor": {
+                            "type": "number"
+                          },
+                          "spentMinor": {
+                            "type": "number"
+                          },
+                          "threshold": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "spentMinor",
+                          "budgetMinor",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "budgetMinor": {
                       "type": "number"
                     },

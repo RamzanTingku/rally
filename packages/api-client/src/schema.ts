@@ -143,6 +143,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/budget-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events whose spending reached 80% or 100% of their budget lately, newest first (FR-11.3) */
+        get: operations["events_getEventsBudgetAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/tasks/due": {
         parameters: {
             query?: never;
@@ -1209,6 +1226,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         events: {
+                            budgetAlerts?: {
+                                /** Format: date-time */
+                                at: string;
+                                budgetMinor: number;
+                                spentMinor: number;
+                                threshold: number;
+                            }[];
                             budgetMinor: number;
                             clientEmail: string | null;
                             clientName: string;
@@ -1246,6 +1270,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    budgetMinor?: number;
                     clientEmail?: string | null;
                     clientName: string;
                     clientPhone?: string | null;
@@ -1274,6 +1299,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        budgetAlerts?: {
+                            /** Format: date-time */
+                            at: string;
+                            budgetMinor: number;
+                            spentMinor: number;
+                            threshold: number;
+                        }[];
                         budgetMinor: number;
                         clientEmail: string | null;
                         clientName: string;
@@ -1295,6 +1327,39 @@ export interface operations {
                         type: "wedding" | "corporate" | "conference" | "tour" | "other";
                         venue: string | null;
                         version: number;
+                    };
+                };
+            };
+        };
+    };
+    events_getEventsBudgetAlerts: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alerts: {
+                            /** Format: date-time */
+                            at: string;
+                            budgetMinor: number;
+                            currency: string;
+                            eventId: string;
+                            eventName: string;
+                            spentMinor: number;
+                            threshold: number;
+                        }[];
                     };
                 };
             };
@@ -1347,6 +1412,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        budgetAlerts?: {
+                            /** Format: date-time */
+                            at: string;
+                            budgetMinor: number;
+                            spentMinor: number;
+                            threshold: number;
+                        }[];
                         budgetMinor: number;
                         clientEmail: string | null;
                         clientName: string;
@@ -1385,6 +1457,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    budgetMinor?: number;
                     clientEmail?: string | null;
                     clientName: string;
                     clientPhone?: string | null;
@@ -1409,6 +1482,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        budgetAlerts?: {
+                            /** Format: date-time */
+                            at: string;
+                            budgetMinor: number;
+                            spentMinor: number;
+                            threshold: number;
+                        }[];
                         budgetMinor: number;
                         clientEmail: string | null;
                         clientName: string;
@@ -1533,6 +1613,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        budgetAlerts?: {
+                            /** Format: date-time */
+                            at: string;
+                            budgetMinor: number;
+                            spentMinor: number;
+                            threshold: number;
+                        }[];
                         budgetMinor: number;
                         clientEmail: string | null;
                         clientName: string;

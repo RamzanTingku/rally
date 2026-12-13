@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
+import { recordExpense } from "./db/expenses.js";
 import { PAY_METHODS } from "./db/invoices.js";
 
 const day = (v: unknown) =>
@@ -90,11 +91,7 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       const { tenantId, userId } = member(req);
       const b = req.body;
       const id = ulid();
-      await pool().query(
-        `INSERT INTO expenses (id, tenant_id, event_id, description, paid_to, amount_minor, currency, method, paid_on, recorded_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [id, tenantId, b.eventId, b.description, b.paidTo, b.amountMinor, b.currency, b.method, b.paidOn, userId],
-      );
+      await recordExpense(pool(), { id, tenantId, ...b, recordedBy: userId });
       return reply.code(201).send({ id, ...b });
     },
   );

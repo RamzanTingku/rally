@@ -51,6 +51,25 @@ export const events = pgTable(
   ],
 );
 
+/** Budget warnings (FR-11.3): one row per event and threshold, written the first time spending reaches it. */
+export const budgetAlerts = pgTable(
+  "budget_alerts",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 }).notNull(),
+    /** 80 or 100: the percent of the budget that was reached */
+    threshold: integer("threshold").notNull(),
+    spentMinor: minor("spent_minor").notNull(),
+    budgetMinor: minor("budget_minor").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("budget_alerts_once").on(t.tenantId, t.eventId, t.threshold),
+    index("budget_alerts_recent").on(t.tenantId, t.createdAt),
+  ],
+);
+
 /**
  * An event's checklist (FR-6.4). A task's due date is either fixed or counted from the event's start date
  * (offset_days, e.g. -30), so moving the event moves those tasks with it.

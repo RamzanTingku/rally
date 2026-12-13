@@ -270,6 +270,14 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 - **Spent so far:** your expenses total.
 - **Expected profit:** what the client pays minus the budget, or minus what you actually spent if that's more. If you overspend, you see it here straight away.
 
+**Budget used.** A bar above the money tiles shows how much of the budget you have spent, for example "৳300,000 of ৳340,000 (88%)". It's green until 80%, amber from 80%, and red from 100%.
+
+**Budget alerts.** Rally warns you once when spending passes **80%** of the budget, and once more when it reaches **100%**:
+- The event shows the warning under the bar, with the date it happened.
+- The **Dashboard** lists the events with a warning in the last 30 days under **Budget alerts**, with how much of the budget each has used. Click one to open it.
+
+**To change the budget**, click **Edit date, venue and guests**, change **Budget**, and click **Save**. Warnings already given stay on the event.
+
 ## 14. Money: payments clients report, and profit
 
 Clients often pay by bKash, Nagad or bank transfer. Rally lets them tell you, and you check before it counts.

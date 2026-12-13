@@ -22,6 +22,13 @@
       "when": 1797162326647,
       "tag": "0002_sticky_lake",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797164685009,
+      "tag": "0003_tranquil_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

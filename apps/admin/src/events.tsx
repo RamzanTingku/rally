@@ -10,6 +10,14 @@ import { useSession } from "./session";
 import { btn, field, input, primaryBtn, StagePill } from "./ui";
 
 type Status = "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
+/** A warning that spending reached 80% or 100% of an event's budget (FR-11.3). */
+export interface BudgetAlert {
+  threshold: number;
+  spentMinor: number;
+  budgetMinor: number;
+  at: string;
+}
+
 export interface RallyEvent {
   id: string;
   quoteId: string | null;
@@ -30,6 +38,7 @@ export interface RallyEvent {
   currency: string;
   revenueMinor: number;
   budgetMinor: number;
+  budgetAlerts?: BudgetAlert[];
 }
 const COLOR: Record<Status, string> = {
   planning: "new",
@@ -120,9 +129,9 @@ export function EventPage() {
       void qc.invalidateQueries({ queryKey: ["events"] });
     },
   });
-  const [edit, setEdit] = useState<{ startDate: string; venue: string; guests: string } | null>(null);
+  const [edit, setEdit] = useState<{ startDate: string; venue: string; guests: string; budget: string } | null>(null);
   const save = useMutation({
-    mutationFn: (f: { startDate: string; venue: string; guests: string }) => {
+    mutationFn: (f: { startDate: string; venue: string; guests: string; budget: string }) => {
       const cur = ev.data!;
       return api<RallyEvent>(`/events/${eventId}`, {
         token,
@@ -138,6 +147,7 @@ export function EventPage() {
           clientEmail: cur.clientEmail ?? null,
           guests: Number(f.guests) || 0,
           notes: cur.notes ?? null,
+          budgetMinor: Math.max(0, Math.round(Number(f.budget || 0) * 100)) || 0,
           version: cur.version,
         },
       });
@@ -183,7 +193,7 @@ export function EventPage() {
       <section className="r-card" style={{ padding: 14 }}>
         {edit ? (
           <form
-            style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr auto", gap: 10, alignItems: "end" }}
+            style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr 1fr auto", gap: 10, alignItems: "end" }}
             onSubmit={(x) => {
               x.preventDefault();
               save.mutate(edit);
@@ -216,6 +226,15 @@ export function EventPage() {
                 style={input}
               />
             </label>
+            <label style={field}>
+              {t("ev.budgetField")}
+              <input
+                inputMode="decimal"
+                value={edit.budget}
+                onChange={(x) => setEdit({ ...edit, budget: x.target.value })}
+                style={input}
+              />
+            </label>
             <button type="submit" style={primaryBtn} disabled={save.isPending}>
               {t("cat.save")}
             </button>
@@ -239,7 +258,14 @@ export function EventPage() {
             <button
               type="button"
               style={btn}
-              onClick={() => setEdit({ startDate: e.startDate ?? "", venue: e.venue ?? "", guests: String(e.guests) })}
+              onClick={() =>
+                setEdit({
+                  startDate: e.startDate ?? "",
+                  venue: e.venue ?? "",
+                  guests: String(e.guests),
+                  budget: String(e.budgetMinor / 100),
+                })
+              }
             >
               {t("ev.edit")}
             </button>
@@ -255,6 +281,7 @@ export function EventPage() {
           {t("ev.waitingDeposit")}
         </p>
       )}
+      <BudgetBar budget={e.budgetMinor} spent={spent} alerts={e.budgetAlerts ?? []} money={money} />
       <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
         {[
           ["ev.revenue", e.revenueMinor],
@@ -420,7 +447,11 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
   const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
   const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today };
   const [f, setF] = useState(blank);
-  const done = () => void qc.invalidateQueries({ queryKey: key });
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: key });
+    // A budget warning is written once the events service hears of the expense: look again shortly after.
+    for (const ms of [1_500, 5_000]) setTimeout(() => void qc.invalidateQueries({ queryKey: ["event", eventId] }), ms);
+  };
   const add = useMutation({
     mutationFn: () =>
       api("/expenses", {
@@ -521,6 +552,71 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
         </button>
       </form>
       {(add.error ?? remove.error) && <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error)!.message}</p>}
+    </section>
+  );
+}
+
+/** Budget against spending (FR-11.3), with the warning sent when spending passed 80% or 100% of it. */
+function BudgetBar({
+  budget,
+  spent,
+  alerts,
+  money,
+}: {
+  budget: number;
+  spent: number;
+  alerts: BudgetAlert[];
+  money: (m: number) => string;
+}) {
+  const { t, lang } = useI18n();
+  if (budget <= 0) return null;
+  const pct = Math.round((spent / budget) * 100);
+  const color = pct >= 100 ? "#b3261e" : pct >= 80 ? "#a05a00" : "#1e8e3e";
+  const last = alerts[alerts.length - 1];
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
+  return (
+    <section className="r-card" style={{ padding: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 14 }}>
+        <b>{t("ev.budgetUse")}</b>
+        <span data-testid="budget-use">
+          {t("ev.budgetOf")
+            .replace("{spent}", money(spent))
+            .replace("{budget}", money(budget))
+            .replace("{pct}", String(pct))}
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={t("ev.budgetUse")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(pct, 100)}
+        style={{
+          position: "relative",
+          height: 10,
+          marginTop: 8,
+          borderRadius: 999,
+          overflow: "hidden",
+          background: "var(--line, #e5e2da)",
+        }}
+      >
+        <div style={{ width: `${Math.min(pct, 100)}%`, height: "100%", borderRadius: 999, background: color }} />
+        <div style={{ position: "absolute", left: "80%", top: 0, bottom: 0, width: 2, background: "#fff" }} />
+      </div>
+      {last && (
+        <p
+          role="alert"
+          style={{
+            margin: "10px 0 0",
+            fontSize: 14,
+            fontWeight: 600,
+            color: last.threshold >= 100 ? "#b3261e" : "#a05a00",
+          }}
+        >
+          {(last.threshold >= 100 ? t("ev.budgetOver") : t("ev.budgetNear")).replace("{date}", day(last.at))}
+        </p>
+      )}
     </section>
   );
 }

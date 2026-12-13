@@ -2,7 +2,7 @@ import { defineService } from "@rally/service-kit";
 import { eventRoutes } from "./event-routes.js";
 import { taskRoutes } from "./tasks.js";
 import { vendorRoutes } from "./vendors.js";
-import { confirmOnDeposit, createFromQuote } from "./handlers.js";
+import { alertOnSpend, confirmOnDeposit, createFromQuote } from "./handlers.js";
 
 /**
  * Events, agenda, tasks, documents, approvals, guests, tickets and vendors (FR-6, FR-7).
@@ -19,5 +19,5 @@ export const service = defineService({
     taskRoutes(v1, { pool });
     vendorRoutes(v1, { pool });
   },
-  handlers: [createFromQuote, confirmOnDeposit],
+  handlers: [createFromQuote, confirmOnDeposit, alertOnSpend],
 });

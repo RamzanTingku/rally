@@ -902,6 +902,10 @@ describe("events (FR-6.1)", () => {
       currency: "BDT",
       revenueMinor: 48_587_500,
       budgetMinor: 34_000_000,
+      budgetAlerts: [
+        { threshold: 80, spentMinor: 30_000_000, budgetMinor: 34_000_000, at: "2026-12-10T08:00:00.000Z" },
+        { threshold: 100, spentMinor: 36_000_000, budgetMinor: 34_000_000, at: "2026-12-13T08:00:00.000Z" },
+      ],
     });
     const calls = fakeApi({
       ...AGENCY_ROUTES,
@@ -975,6 +979,9 @@ describe("events (FR-6.1)", () => {
     // FR-11.5: spent more than the budget, so the profit is the price less what was spent.
     await waitFor(() => expect(screen.getByTestId("ev.spent").textContent).toContain("360,000.00"));
     expect(screen.getByTestId("ev.margin").textContent).toContain("125,875.00");
+    // FR-11.3: budget use, and the latest warning.
+    expect(screen.getByTestId("budget-use").textContent).toBe("৳360,000.00 of ৳340,000.00 (106%)");
+    expect(screen.getByRole("alert").textContent).toBe("⚠ Spending reached the full budget on 13 Dec.");
     fireEvent.change(screen.getByLabelText("Expense"), { target: { value: "Stage lights" } });
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "15000" } });
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
@@ -992,12 +999,15 @@ describe("events (FR-6.1)", () => {
     expect(await screen.findByRole("button", { name: "Mark completed" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit date, venue and guests" }));
     fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Bashundhara Convention Hall" } });
+    expect((screen.getByLabelText("Budget") as HTMLInputElement).value).toBe("340000");
+    fireEvent.change(screen.getByLabelText("Budget"), { target: { value: "400000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === "/events/e_1" && c.body)?.body).toMatchObject({
         venue: "Bashundhara Convention Hall",
         startDate: "2027-02-14",
         guests: 250,
+        budgetMinor: 40_000_000,
       }),
     );
   });
