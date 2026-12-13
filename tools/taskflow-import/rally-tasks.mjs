@@ -372,7 +372,7 @@ export const epics = [
       ]),
       story("Build and send quotes", "As a planner, I want to build a priced quote and send it as a PDF or WhatsApp link, so that the client can say yes the same day.", [
         t("Quote builder: per-head pricing, discounts, VAT, internal margin", "H", ["admin", "api"], "FR-4.3", "Guest count updates per-head lines; margin never reaches the portal", { pts: 5, done: true }),
-        t("Low-margin quote approval", "M", ["api", "admin"], "FR-4.4", "Planner can't send below the threshold", { pts: 2 }),
+        t("Low-margin quote approval", "M", ["api", "admin"], "FR-4.4", "Planner can't send below the threshold", { pts: 2, done: true }),
         t("PDF rendering with headless Chromium and Bangla fonts", "H", ["api", "jobs"], "ADR-012", "Bangla conjunct letters render correctly", { pts: 3 }),
         t("Send quote by email or WhatsApp with open tracking", "H", ["api"], "FR-4.5", "First open recorded on the lead timeline", { pts: 2, done: true }),
         t("Quote expiry and reminder", "M", ["api", "jobs"], "FR-4.8, BRL-03", "Expired quote can't be accepted", { pts: 1, done: true }),

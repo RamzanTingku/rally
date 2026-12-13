@@ -1069,6 +1069,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quote-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Low-margin quotes waiting for the owner (empty for everyone else) */
+        get: operations["sales_getQuoteApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quote-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's quote rules: the minimum margin before the owner must approve */
+        get: operations["sales_getQuoteSettings"];
+        /** Change the minimum margin (owner only) */
+        put: operations["sales_putQuoteSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes": {
         parameters: {
             query?: never;
@@ -1105,6 +1140,57 @@ export interface paths {
          */
         put: operations["sales_putQuotesId"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the quote's margin needs the owner's approval before it is sent, and where that stands */
+        get: operations["sales_getQuotesIdMargin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}/margin/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The owner approves or rejects a low-margin quote, with an optional note; recorded for this version */
+        post: operations["sales_postQuotesIdMarginDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}/margin/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the owner to approve a low-margin quote; it then waits in their approvals */
+        post: operations["sales_postQuotesIdMarginRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4332,6 +4418,79 @@ export interface operations {
             };
         };
     };
+    sales_getQuoteApprovals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        quotes: {
+                            clientName: string;
+                            id: string;
+                            number: number;
+                            title: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    sales_getQuoteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        minMarginBp: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_putQuoteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    minMarginBp: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sales_getQuotes: {
         parameters: {
             query?: {
@@ -4562,6 +4721,100 @@ export interface operations {
                     "application/json": {
                         id: string;
                         version: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_getQuotesIdMargin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canDecide: boolean;
+                        marginBp: number;
+                        minMarginBp: number;
+                        note: string | null;
+                        /** @enum {string} */
+                        state: "not-needed" | "needed" | "requested" | "approved" | "rejected";
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesIdMarginDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approve: boolean;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canDecide: boolean;
+                        marginBp: number;
+                        minMarginBp: number;
+                        note: string | null;
+                        /** @enum {string} */
+                        state: "not-needed" | "needed" | "requested" | "approved" | "rejected";
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesIdMarginRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canDecide: boolean;
+                        marginBp: number;
+                        minMarginBp: number;
+                        note: string | null;
+                        /** @enum {string} */
+                        state: "not-needed" | "needed" | "requested" | "approved" | "rejected";
                     };
                 };
             };

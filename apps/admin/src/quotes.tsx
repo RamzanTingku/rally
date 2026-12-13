@@ -5,6 +5,7 @@ import { formatMoney, fromMinor, LINE_UNITS, percentOf, quoteTotals, toMinor, ty
 import { api, ApiError } from "./api";
 import { useAgency } from "./agency";
 import { useCatalog } from "./catalogue";
+import { MarginApproval, QuoteApprovals } from "./margin";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { backdrop, btn, field, input, panelBox, primaryBtn, StagePill } from "./ui";
@@ -112,6 +113,7 @@ export function QuotesPage() {
           {t("quote.new")}
         </button>
       </header>
+      <QuoteApprovals />
       <input
         type="search"
         aria-label={t("quote.search")}
@@ -536,6 +538,7 @@ export function QuoteEditorPage() {
         </p>
       )}
       {save.error && !conflict && <p style={err}>{save.error.message}</p>}
+      {form.status === "draft" && quote.data && <MarginApproval quoteId={quoteId} version={quote.data.version} />}
       {form.changeNote && (
         <div className="r-card" style={{ padding: 14, borderLeft: "4px solid #e0a800" }}>
           <div style={{ fontWeight: 650 }}>

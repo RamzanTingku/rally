@@ -105,6 +105,15 @@ export const quotes = pgTable(
     /** Acceptance record (FR-4.6): typed name, time and IP. */
     acceptedAt: at("accepted_at"),
     acceptedName: varchar("accepted_name", { length: 120 }),
+    /** FR-4.4: a planner asked the owner to approve this quote's low margin */
+    marginRequestedAt: at("margin_requested_at"),
+    marginRequestedBy: char("margin_requested_by", { length: 26 }),
+    /** The owner's decision on the low margin: approved or rejected, for the version they saw */
+    marginDecision: varchar("margin_decision", { length: 10 }),
+    marginDecidedBy: char("margin_decided_by", { length: 26 }),
+    marginDecidedAt: at("margin_decided_at"),
+    marginDecidedVersion: integer("margin_decided_version"),
+    marginDecisionNote: varchar("margin_decision_note", { length: 300 }),
     acceptedIp: varchar("accepted_ip", { length: 45 }),
     /** The secret part of the client's link (FR-4.5); set when first sent, works like a password. */
     shareToken: varchar("share_token", { length: 64 }),
@@ -151,3 +160,9 @@ export const quoteLines = pgTable(
   },
   (t) => [index("quote_lines_quote").on(t.quoteId, t.position)],
 );
+
+/** Quote rules per agency (FR-4.4): below this margin, in basis points, a quote needs the owner's approval. */
+export const quoteSettings = pgTable("quote_settings", {
+  tenantId: char("tenant_id", { length: 26 }).primaryKey(),
+  minMarginBp: integer("min_margin_bp").notNull().default(1500),
+});

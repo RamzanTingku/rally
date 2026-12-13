@@ -616,10 +616,16 @@ describe("quotes", () => {
         },
       }),
       "/quotes/q_1": () => ({ status: 200, body: quote }),
+      "/quote-approvals": () => ({
+        status: 200,
+        body: { quotes: [{ id: "q_1", number: 7, title: "Office party", clientName: "Nadia" }] },
+      }),
       "/catalog": () => ({ status: 200, body: { items: [], packages: [] } }),
       "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
     });
     render(<App history={at("/quotes")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    // FR-4.4: the owner sees low-margin quotes waiting for them.
+    expect(await screen.findByRole("heading", { name: "1 low-margin quotes wait for your approval" })).toBeTruthy();
     expect(await screen.findByText("Q-0007")).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
 
@@ -748,6 +754,14 @@ describe("sending a quote (FR-4.5)", () => {
     const calls = fakeApi({
       ...AGENCY_ROUTES,
       "/quotes/q_2": () => ({ status: 200, body: quote() }),
+      "/quotes/q_2/margin": () => ({
+        status: 200,
+        body: { state: "needed", marginBp: 1000, minMarginBp: 1500, note: null, canDecide: false },
+      }),
+      "/quotes/q_2/margin/request": () => ({
+        status: 200,
+        body: { state: "requested", marginBp: 1000, minMarginBp: 1500, note: null, canDecide: false },
+      }),
       "/quotes/q_2/send": () => {
         sent = true;
         return { status: 200, body: { link: "http://localhost:3001/q/abc", whatsappUrl: null, quote: quote() } };
@@ -756,6 +770,12 @@ describe("sending a quote (FR-4.5)", () => {
       "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
     });
     render(<App history={at("/quotes/q_2")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    // FR-4.4: a low margin asks the owner first.
+    expect((await screen.findByTestId("margin-approval")).textContent).toContain(
+      "The margin is 10%, below your agency's 15%.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask the owner" }));
+    expect(await screen.findByText("Margin 10% (below 15%): waiting for the owner's approval.")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     const dialog = await screen.findByRole("dialog", { name: "Send" });
     expect(within(dialog).getByRole("radio", { name: /By email/ })).toHaveProperty("checked", true);

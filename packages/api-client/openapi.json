@@ -9380,6 +9380,124 @@
         ]
       }
     },
+    "/v1/quote-approvals": {
+      "get": {
+        "operationId": "sales_getQuoteApprovals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "quotes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "clientName": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "number"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "title",
+                          "clientName"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "quotes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Low-margin quotes waiting for the owner (empty for everyone else)",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quote-settings": {
+      "get": {
+        "operationId": "sales_getQuoteSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "minMarginBp": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "minMarginBp"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The agency's quote rules: the minimum margin before the owner must approve",
+        "tags": [
+          "sales"
+        ]
+      },
+      "put": {
+        "operationId": "sales_putQuoteSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "minMarginBp": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "minMarginBp"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change the minimum margin (owner only)",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes": {
       "get": {
         "operationId": "sales_getQuotes",
@@ -10413,6 +10531,238 @@
           }
         },
         "summary": "Save a draft quote: its details and every line",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quotes/{id}/margin": {
+      "get": {
+        "operationId": "sales_getQuotesIdMargin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canDecide": {
+                      "type": "boolean"
+                    },
+                    "marginBp": {
+                      "type": "number"
+                    },
+                    "minMarginBp": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "not-needed",
+                        "needed",
+                        "requested",
+                        "approved",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "marginBp",
+                    "minMarginBp",
+                    "note",
+                    "canDecide"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Whether the quote's margin needs the owner's approval before it is sent, and where that stands",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quotes/{id}/margin/decide": {
+      "post": {
+        "operationId": "sales_postQuotesIdMarginDecide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "approve": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "maxLength": 300,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approve"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canDecide": {
+                      "type": "boolean"
+                    },
+                    "marginBp": {
+                      "type": "number"
+                    },
+                    "minMarginBp": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "not-needed",
+                        "needed",
+                        "requested",
+                        "approved",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "marginBp",
+                    "minMarginBp",
+                    "note",
+                    "canDecide"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The owner approves or rejects a low-margin quote, with an optional note; recorded for this version",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quotes/{id}/margin/request": {
+      "post": {
+        "operationId": "sales_postQuotesIdMarginRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canDecide": {
+                      "type": "boolean"
+                    },
+                    "marginBp": {
+                      "type": "number"
+                    },
+                    "minMarginBp": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "not-needed",
+                        "needed",
+                        "requested",
+                        "approved",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "marginBp",
+                    "minMarginBp",
+                    "note",
+                    "canDecide"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Ask the owner to approve a low-margin quote; it then waits in their approvals",
         "tags": [
           "sales"
         ]
