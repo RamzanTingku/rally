@@ -443,6 +443,24 @@ describe("notes and reminders", () => {
         },
       }),
       "/leads/l_1/notes": () => ({ status: 201, body: { ok: true } }),
+      "/leads/l_1/duplicates": () => ({
+        status: 200,
+        body: {
+          duplicates: [
+            {
+              id: "l_9",
+              name: "Rumana A.",
+              phone: "+8801711000111",
+              email: null,
+              stage: "new",
+              channel: "web",
+              createdAt: "2026-12-12T08:00:00.000Z",
+              reason: "same-phone",
+            },
+          ],
+        },
+      }),
+      "/leads/l_1/merge": () => ({ status: 204, body: null }),
       "/reminders/due": () => ({ status: 200, body: { reminders } }),
       "/team": () => ({
         status: 200,
@@ -490,6 +508,12 @@ describe("notes and reminders", () => {
     const mention = await screen.findByText("💬 Rahim mentioned you on Rumana Akter");
     fireEvent.click(within(mention.parentElement!).getByRole("button", { name: "Seen" }));
     await waitFor(() => expect(screen.queryByText("💬 Rahim mentioned you on Rumana Akter")).toBeNull());
+    // FR-3.14: another enquiry from the same phone can be merged into this one.
+    expect(screen.getByRole("heading", { name: "Same person? 1 other enquiries" })).toBeTruthy();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Merge into this one: Rumana A." }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/leads/l_1/merge")?.body).toEqual({ from: "l_9" }));
+    confirm.mockRestore();
   });
 });
 

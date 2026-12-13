@@ -77,6 +77,8 @@ export const leads = pgTable(
     /** What the person agreed to, word for word, and when (FR-3.5). */
     consentText: text("consent_text"),
     consentAt: at("consent_at"),
+    /** FR-3.14: merged into this lead, which now holds its timeline; hidden from lists */
+    mergedInto: char("merged_into", { length: 26 }),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("leads_tenant_created").on(t.tenantId, t.createdAt), index("leads_contact").on(t.contactId)],

@@ -190,6 +190,11 @@ Open any enquiry (from the Inbox or the Pipeline) to see its panel.
 
 When the time comes, Rally shows the reminder on screen. All your reminders are listed on the **Reminders** page. Click **Done** when you've dealt with one.
 
+**Same person, two enquiries.** Rally reads phone numbers the same way whether someone types *017…* or *+88017…*, so one person is one contact. When an enquiry has other open enquiries from the same phone number or the same email, its panel shows **Same person?** with each one listed:
+- Click **Merge into this one** and confirm.
+- The other enquiry's timeline, notes and reminders move to this one, and the timeline notes what was merged in.
+- The merged enquiry disappears from the Inbox and the Pipeline. Nothing is deleted.
+
 ## 10. The Dashboard and Clients
 
 ### Dashboard

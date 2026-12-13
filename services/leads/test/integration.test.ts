@@ -208,6 +208,66 @@ describe.runIf(() => available)("pipeline and timeline (FR-3.12, FR-3.13)", () =
   });
 });
 
+describe.runIf(() => available)("duplicate leads and merging (FR-3.14)", () => {
+  it("finds the same phone in another format or the same email, and a merge keeps every timeline entry", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const submit = (answers: object) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: contextHeaders(),
+        payload: { answers: { eventType: "wedding", ...answers }, consent: true },
+      });
+    await submit({ name: "Nusrat Jahan", phone: "01711223344", email: "nusrat@example.test" });
+    await submit({ name: "Nusrat J.", phone: "+8801711223344" });
+    await submit({ name: "Nusrat (office)", phone: "01999887766", email: "NUSRAT@example.test" });
+    await submit({ name: "Someone Else", phone: "01555666777" });
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const leads = (await call("GET", "/leads")).json().leads as { id: string; name: string; phone: string }[];
+    expect(leads).toHaveLength(4);
+    const byName = (n: string) => leads.find((l) => l.name === n)!.id;
+    // Both phone formats are one contact, so these two enquiries share it (newest first).
+    const same = leads.filter((l) => l.phone === "+8801711223344").map((l) => l.id);
+    expect(same).toHaveLength(2);
+    const [newer, older] = same as [string, string];
+    const dups = (await call("GET", `/leads/${older}/duplicates`)).json().duplicates;
+    expect(dups.map((d: { id: string; reason: string }) => [d.id, d.reason])).toEqual([
+      [byName("Nusrat (office)"), "same-email"],
+      [newer, "same-phone"],
+    ]);
+    expect((await call("GET", `/leads/${byName("Someone Else")}/duplicates`)).json().duplicates).toEqual([]);
+
+    // A note on the newer enquiry, then merge it and the office one into the older.
+    await call("POST", `/leads/${newer}/notes`, { text: "Wants a date in March" });
+    expect((await call("POST", `/leads/${older}/merge`, { from: newer })).statusCode).toBe(204);
+    expect((await call("POST", `/leads/${older}/merge`, { from: byName("Nusrat (office)") })).statusCode).toBe(204);
+    expect((await call("POST", `/leads/${older}/merge`, { from: newer })).statusCode).toBe(409);
+    expect((await call("POST", `/leads/${older}/merge`, { from: older })).statusCode).toBe(400);
+    const timeline = (await call("GET", `/leads/${older}`)).json().timeline as {
+      kind: string;
+      data: Record<string, unknown>;
+    }[];
+    expect(timeline.filter((e) => e.kind === "submitted")).toHaveLength(3);
+    expect(timeline.find((e) => e.kind === "note")?.data.text).toBe("Wants a date in March");
+    expect(timeline.filter((e) => e.kind === "merged").map((e) => e.data.name)).toEqual(
+      expect.arrayContaining(["Nusrat J.", "Nusrat (office)"]),
+    );
+    expect(
+      (await call("GET", "/leads"))
+        .json()
+        .leads.map((l: { id: string }) => l.id)
+        .sort(),
+    ).toEqual([older, byName("Someone Else")].sort());
+    expect((await call("GET", `/leads/${older}/duplicates`)).json().duplicates).toEqual([]);
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    expect((await call("POST", `/leads/${byName("Someone Else")}/merge`, { from: older }, other)).statusCode).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("form settings (FR-3.2)", () => {
   it("closes, schedules, caps and limits a form to one entry per phone, with a friendly reason", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

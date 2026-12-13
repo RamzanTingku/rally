@@ -225,6 +225,57 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     },
   );
 
+  v1.get(
+    "/leads/:id/duplicates",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Other open enquiries from the same phone number or email (FR-3.14)",
+        params: z.object({ id: z.string().length(26) }),
+        response: {
+          200: z.object({
+            duplicates: z.array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                phone: z.string(),
+                email: z.string().nullable(),
+                stage: z.string(),
+                channel: z.string(),
+                createdAt: z.iso.datetime(),
+                reason: z.enum(["same-phone", "same-email"]),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => ({ duplicates: await store().duplicates(inAgency(req), req.params.id) }),
+  );
+
+  v1.post(
+    "/leads/:id/merge",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Merge another enquiry into this one; every timeline entry is kept",
+        params: z.object({ id: z.string().length(26) }),
+        body: z.object({ from: z.string().length(26) }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      const tenantId = inAgency(req);
+      const userId = req.rallyContext?.userId;
+      if (!userId) throw new AppError("unauthenticated", "Sign in first");
+      if (req.body.from === req.params.id) throw new AppError("validation", "Choose another enquiry to merge");
+      const r = await store().merge(tenantId, req.params.id, req.body.from, userId);
+      if (r === "not-found") throw new AppError("not-found", "No such enquiry");
+      if (r === "merged") throw new AppError("conflict", "One of these enquiries was already merged");
+      return reply.code(204).send(null);
+    },
+  );
+
   v1.patch(
     "/leads/:id/stage",
     {
