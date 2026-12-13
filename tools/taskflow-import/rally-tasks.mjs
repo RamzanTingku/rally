@@ -371,7 +371,7 @@ export const epics = [
         t("Low-margin quote approval", "M", ["api", "admin"], "FR-4.4", "Planner can't send below the threshold", { pts: 2 }),
         t("PDF rendering with headless Chromium and Bangla fonts", "H", ["api", "jobs"], "ADR-012", "Bangla conjunct letters render correctly", { pts: 3 }),
         t("Send quote by email or WhatsApp with open tracking", "H", ["api"], "FR-4.5", "First open recorded on the lead timeline", { pts: 2, done: true }),
-        t("Quote expiry and reminder", "M", ["api", "jobs"], "FR-4.8, BRL-03", "Expired quote can't be accepted", { pts: 1 }),
+        t("Quote expiry and reminder", "M", ["api", "jobs"], "FR-4.8, BRL-03", "Expired quote can't be accepted", { pts: 1, done: true }),
       ]),
       story("Accepted quote becomes an event", "As a planner, I want an accepted quote to create the event, invoices and budget, so that nothing is set up twice.", [
         t("On acceptance: create event, invoices from schedule, budget from costs", "H", ["api"], "FR-4.7, TDD §10.1", "All created within 5 s; deposit link sent", { pts: 3 }),

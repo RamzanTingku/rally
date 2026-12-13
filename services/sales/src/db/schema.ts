@@ -104,6 +104,8 @@ export const quotes = pgTable(
     firstOpenedAt: at("first_opened_at"),
     lastOpenedAt: at("last_opened_at"),
     openCount: integer("open_count").notNull().default(0),
+    /** When the "expires in 2 days" reminder went to the client (FR-4.8). */
+    remindedAt: at("reminded_at"),
     createdBy: char("created_by", { length: 26 }).notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),

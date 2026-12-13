@@ -7,6 +7,7 @@ import { LINE_UNITS } from "@rally/shared";
 import { member } from "./context.js";
 import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow } from "./db/quotes.js";
 import type { Mailer } from "./mail.js";
+import { validityRuns } from "./validity.js";
 import { formatMoney, percentOf } from "@rally/shared";
 
 const Amount = z.number().int().min(0).max(1e13);
@@ -307,6 +308,29 @@ export function quoteRoutes(
       if (q === undefined) throw new AppError("not-found", "No such quote");
       if (q === "empty") throw new AppError("validation", "Add at least one line before sending");
       if (q === "locked") throw new AppError("conflict", "This quote was already decided");
+      // Remind two days before the last valid day, expire after it (FR-4.8). Sending again re-plans both.
+      const jobs = req.server.jobs;
+      if (jobs && deps.pool) {
+        const runs = validityRuns(q.validUntil, new Date());
+        if (runs.remindAt) {
+          await jobs.schedule(
+            deps.pool,
+            "quote-validity",
+            `quote-remind-${q.id}`,
+            { kind: "remind", quoteId: q.id, tenantId },
+            runs.remindAt,
+            { tenantId },
+          );
+        }
+        await jobs.schedule(
+          deps.pool,
+          "quote-validity",
+          `quote-expire-${q.id}`,
+          { kind: "expire", quoteId: q.id, tenantId },
+          runs.expireAt,
+          { tenantId },
+        );
+      }
       const link = linkOf(q)!;
       const total = formatMoney(q.totals.totalMinor, q.currency);
       const body =
