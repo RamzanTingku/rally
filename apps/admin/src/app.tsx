@@ -16,7 +16,7 @@ import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
 import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
-import { LiveUpdates } from "./live";
+import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
   ForgotPasswordPage,
@@ -179,6 +179,7 @@ function Shell() {
         <Outlet />
       </div>
       <LiveUpdates />
+      <ReminderAlerts />
     </div>
   );
 }

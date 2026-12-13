@@ -200,3 +200,52 @@ describe.runIf(() => available)("pipeline and timeline (FR-3.12, FR-3.13)", () =
     await app.close();
   });
 });
+
+describe.runIf(() => available)("notes and reminders (FR-3.13)", () => {
+  it("adds notes to the timeline and shows a reminder to its owner once it is due", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    await app.inject({
+      method: "POST",
+      url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+      headers: contextHeaders(),
+      payload: { answers: { name: "Rumana Akter", phone: "01911000111", eventType: "wedding" }, consent: true },
+    });
+    const me = contextHeaders({ userId: ulid(), tenantId });
+    const colleague = contextHeaders({ userId: ulid(), tenantId });
+    const [lead] = (await app.inject({ method: "GET", url: "/v1/leads", headers: me })).json().leads;
+    const post = (url: string, payload: object, headers = me) => app.inject({ method: "POST", url, headers, payload });
+
+    expect((await post(`/v1/leads/${lead.id}/notes`, { text: "Wants a rooftop venue" })).statusCode).toBe(201);
+    expect((await post(`/v1/leads/${lead.id}/notes`, { text: "  " })).statusCode).toBe(400);
+
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    expect((await post(`/v1/leads/${lead.id}/reminders`, { dueAt: past, text: "Call back" })).statusCode).toBe(201);
+    expect((await post(`/v1/leads/${lead.id}/reminders`, { dueAt: future, text: "Send quote" })).statusCode).toBe(201);
+
+    const due = async (headers = me) =>
+      (await app.inject({ method: "GET", url: "/v1/reminders/due", headers })).json().reminders;
+    const [r] = await due();
+    expect(await due()).toHaveLength(1);
+    expect(r).toMatchObject({ leadId: lead.id, leadName: "Rumana Akter", text: "Call back" });
+    expect(await due(colleague)).toEqual([]);
+    expect((await post(`/v1/reminders/${r.id}/done`, {}, colleague)).statusCode).toBe(404);
+    expect((await post(`/v1/reminders/${r.id}/done`, {})).statusCode).toBe(200);
+    expect(await due()).toEqual([]);
+
+    const timeline = (await app.inject({ method: "GET", url: `/v1/leads/${lead.id}`, headers: me })).json().timeline;
+    expect(timeline.map((e: { kind: string }) => e.kind)).toEqual([
+      "submitted",
+      "note",
+      "reminder-set",
+      "reminder-set",
+    ]);
+    expect(timeline[1].data).toEqual({ text: "Wants a rooftop venue" });
+
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    expect((await post(`/v1/leads/${lead.id}/notes`, { text: "x" }, other)).statusCode).toBe(404);
+    expect((await post(`/v1/leads/${lead.id}/reminders`, { dueAt: future, text: "x" }, other)).statusCode).toBe(404);
+    await app.close();
+  });
+});

@@ -19,7 +19,7 @@ const COLOR: Record<Stage, string> = {
 interface TimelineEntry {
   id: string;
   kind: string;
-  data: { from?: string; to?: string; reason?: string; form?: string };
+  data: { from?: string; to?: string; reason?: string; form?: string; text?: string; dueAt?: string };
   createdAt: string;
 }
 
@@ -287,6 +287,7 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
               </>
             )}
           </dl>
+          <FollowUp leadId={id} />
           <h3 style={{ fontSize: 15 }}>{t("pipeline.timeline")}</h3>
           <ol style={{ listStyle: "none", padding: 0, margin: 0, borderLeft: "2px solid #ebe8e1" }}>
             {lead.data.timeline.map((e) => (
@@ -294,7 +295,11 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
                 <div style={{ fontSize: 14 }}>
                   {e.kind === "submitted"
                     ? t("pipeline.submitted").replace("{form}", e.data.form ?? "")
-                    : `${stage(e.data.from)} → ${stage(e.data.to)}${e.data.reason ? ` (${e.data.reason})` : ""}`}
+                    : e.kind === "note"
+                      ? `📝 ${e.data.text ?? ""}`
+                      : e.kind === "reminder-set"
+                        ? `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                        : `${stage(e.data.from)} → ${stage(e.data.to)}${e.data.reason ? ` (${e.data.reason})` : ""}`}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
                   {new Date(e.createdAt).toLocaleString(locale, {
@@ -313,6 +318,96 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/** FR-3.13: add a note, or set yourself a reminder, from the lead panel. */
+function FollowUp({ leadId }: { leadId: string }) {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const token = session?.accessToken ?? "";
+  const [note, setNote] = useState("");
+  const [remind, setRemind] = useState({ text: "", at: "" });
+  const [error, setError] = useState<string | null>(null);
+  const send = useMutation({
+    mutationFn: (v: { path: string; body: object }) =>
+      api(`/leads/${leadId}/${v.path}`, { method: "POST", token, body: v.body }),
+    onSuccess: () => {
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ["lead", leadId] });
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : String(e)),
+  });
+  return (
+    <div style={{ display: "grid", gap: 10, margin: "16px 0" }}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!note.trim()) return;
+          send.mutate({ path: "notes", body: { text: note.trim() } });
+          setNote("");
+        }}
+        style={{ display: "flex", gap: 6 }}
+      >
+        <input
+          aria-label={t("lead.note")}
+          placeholder={t("lead.note")}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={2000}
+          style={field}
+        />
+        <button type="submit" disabled={!note.trim()} style={btn}>
+          {t("lead.addNote")}
+        </button>
+      </form>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!remind.text.trim() || !remind.at) return;
+          send.mutate({
+            path: "reminders",
+            body: { text: remind.text.trim(), dueAt: new Date(remind.at).toISOString() },
+          });
+          setRemind({ text: "", at: "" });
+        }}
+        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+      >
+        <input
+          aria-label={t("lead.remindWhat")}
+          placeholder={t("lead.remindWhat")}
+          value={remind.text}
+          onChange={(e) => setRemind({ ...remind, text: e.target.value })}
+          maxLength={300}
+          style={field}
+        />
+        <input
+          type="datetime-local"
+          aria-label={t("lead.remindWhen")}
+          value={remind.at}
+          onChange={(e) => setRemind({ ...remind, at: e.target.value })}
+          style={{ ...field, flex: "0 0 auto" }}
+        />
+        <button type="submit" disabled={!remind.text.trim() || !remind.at} style={btn}>
+          {t("lead.setReminder")}
+        </button>
+      </form>
+      {error && (
+        <p role="alert" style={{ color: "#8a1c12", margin: 0 }}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const field = {
+  flex: 1,
+  minWidth: 120,
+  height: 36,
+  padding: "0 10px",
+  font: "inherit",
+  borderRadius: 8,
+  border: "1.5px solid #d8d5cc",
+} as const;
 const linkish = {
   background: "none",
   border: 0,

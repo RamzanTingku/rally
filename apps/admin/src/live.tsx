@@ -1,4 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./api";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { useI18n } from "./i18n";
@@ -53,4 +54,70 @@ export function LiveUpdates() {
       {notice}
     </div>
   ) : null;
+}
+
+interface DueReminder {
+  id: string;
+  leadId: string;
+  leadName: string;
+  dueAt: string;
+  text: string;
+}
+
+/** FR-3.13: your follow-up reminders, shown when they come due (checked every 30 s) until you mark them done. */
+export function ReminderAlerts() {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const token = session?.accessToken ?? "";
+  const due = useQuery({
+    queryKey: ["reminders", session?.tenantId],
+    queryFn: () => api<{ reminders: DueReminder[] }>("/reminders/due", { token }),
+    refetchInterval: 30_000,
+    enabled: Boolean(token && session?.tenantId),
+  });
+  const done = useMutation({
+    mutationFn: (id: string) => api(`/reminders/${id}/done`, { method: "POST", token, body: {} }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["reminders"] }),
+  });
+  const list = due.data?.reminders ?? [];
+  if (list.length === 0) return null;
+  return (
+    <section
+      aria-label={t("reminders.title")}
+      style={{ position: "fixed", right: 24, top: 24, width: 340, display: "grid", gap: 8, zIndex: 20 }}
+    >
+      {list.map((r) => (
+        <div
+          key={r.id}
+          role="alert"
+          style={{
+            background: "#fff7e6",
+            border: "1.5px solid #f2a33a",
+            borderRadius: 10,
+            padding: 12,
+            boxShadow: "0 8px 24px rgba(0,0,0,.12)",
+          }}
+        >
+          <div style={{ fontWeight: 700 }}>⏰ {r.text}</div>
+          <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{r.leadName}</div>
+          <button
+            type="button"
+            onClick={() => done.mutate(r.id)}
+            style={{
+              marginTop: 8,
+              padding: "4px 10px",
+              borderRadius: 8,
+              border: "1.5px solid #d8d5cc",
+              background: "#fff",
+              font: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            {t("reminders.done")}
+          </button>
+        </div>
+      ))}
+    </section>
+  );
 }
