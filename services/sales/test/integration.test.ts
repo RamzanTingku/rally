@@ -3,7 +3,11 @@ import { ulid } from "ulid";
 import { ensureBusTables, migrateWithLock } from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
-import { service } from "../src/service.js";
+import { salesService } from "../src/service.js";
+import { memoryMailer } from "../src/mail.js";
+
+const mailer = memoryMailer();
+const service = salesService({ mailer });
 
 // Runs against the local Docker Postgres as the superuser, in a throwaway database. Skipped without it.
 const ADMIN = process.env.TEST_PG_URL ?? "postgres://rally:rally-root@127.0.0.1:5432/rally";
@@ -277,6 +281,112 @@ describe.runIf(() => available)("quotes (FR-4.3)", () => {
     expect((await app.inject({ method: "GET", url: "/v1/quotes", headers: otherAgency })).json().quotes).toHaveLength(
       1,
     );
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("sending a quote (FR-4.5)", () => {
+  it("sends by email or WhatsApp with a private link, counts opens, and never shows cost to the client", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const leadId = ulid();
+    const id = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/quotes",
+        headers: as,
+        payload: { clientName: "Sadia Islam", title: "Two-day wedding", guests: 100, leadId },
+      })
+    ).json().id;
+    const send = (payload: object) =>
+      app.inject({ method: "POST", url: `/v1/quotes/${id}/send`, headers: as, payload });
+
+    // No email on file, then no lines: refused.
+    expect((await send({ via: "email" })).json().errors).toEqual([
+      { path: "clientEmail", message: "Add the client's email first" },
+    ]);
+    expect((await send({ via: "link" })).statusCode).toBe(400);
+
+    const q = (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    await app.inject({
+      method: "PUT",
+      url: `/v1/quotes/${id}`,
+      headers: as,
+      payload: {
+        ...q,
+        clientEmail: "sadia@example.test",
+        clientPhone: "+8801678990011",
+        lines: [
+          {
+            name: "Dinner",
+            unit: "per_guest",
+            qtyMilli: 1000,
+            unitPriceMinor: 100_000,
+            unitCostMinor: 70_000,
+            discountBp: 1000,
+          },
+        ],
+      },
+    });
+
+    const sent = await send({ via: "email", message: "Lovely to meet you!" });
+    expect(sent.statusCode).toBe(200);
+    const { link, quote } = sent.json();
+    expect(link).toMatch(/^http:\/\/localhost:3001\/q\/[\w-]{32}$/);
+    expect(quote).toMatchObject({ status: "sent", sentVia: "email", openCount: 0, link });
+    expect(mailer.sent.at(-1)).toMatchObject({ to: "sadia@example.test", subject: "Quote Q-0001: Two-day wedding" });
+    expect(mailer.sent.at(-1)!.text).toContain("Lovely to meet you!");
+    expect(mailer.sent.at(-1)!.text).toContain(link);
+    expect(mailer.sent.at(-1)!.text).toContain("103,500.00"); // 100 × 1,000 − 10% = 90,000 + 15% VAT
+
+    // WhatsApp again: same link, a wa.me link with the message ready.
+    const wa = (await send({ via: "whatsapp" })).json();
+    expect(wa.link).toBe(link);
+    expect(wa.whatsappUrl).toMatch(/^https:\/\/wa\.me\/8801678990011\?text=/);
+    expect(decodeURIComponent(wa.whatsappUrl)).toContain(link);
+    // Sent quotes can't be edited in place.
+    const edit = await app.inject({
+      method: "PUT",
+      url: `/v1/quotes/${id}`,
+      headers: as,
+      payload: { ...q, version: wa.quote.version },
+    });
+    expect(edit.statusCode).toBe(409);
+
+    // The client opens it, twice: no cost, no margin, opens counted.
+    const token = link.split("/q/")[1];
+    const pub = contextHeaders();
+    const view = await app.inject({ method: "GET", url: `/v1/public/quotes/${token}`, headers: pub });
+    expect(view.statusCode).toBe(200);
+    expect(view.json()).toMatchObject({
+      number: 1,
+      status: "sent",
+      expired: false,
+      subtotalMinor: 9_000_000,
+      discountMinor: 0,
+      vatMinor: 1_350_000,
+      totalMinor: 10_350_000,
+      lines: [{ name: "Dinner", qtyMilli: 100_000, unitPriceMinor: 100_000, amountMinor: 9_000_000 }],
+    });
+    expect(JSON.stringify(view.json())).not.toMatch(/cost|margin/i);
+    await app.inject({ method: "GET", url: `/v1/public/quotes/${token}`, headers: pub });
+    const after = (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    expect(after.openCount).toBe(2);
+    expect(after.firstOpenedAt).not.toBeNull();
+    expect(
+      (await app.inject({ method: "GET", url: `/v1/public/quotes/${"x".repeat(32)}`, headers: pub })).statusCode,
+    ).toBe(404);
+
+    // Leads hears about it, once per send.
+    const { rows } = await pool.query(
+      "SELECT envelope FROM outbox WHERE type = 'quote.sent' AND envelope->>'tenantId' = $1 ORDER BY created_at",
+      [tenantId],
+    );
+    expect(rows.map((r) => r.envelope.data)).toEqual([
+      { quoteId: id, number: 1, via: "email", leadId },
+      { quoteId: id, number: 1, via: "whatsapp", leadId },
+    ]);
     await app.close();
   });
 });

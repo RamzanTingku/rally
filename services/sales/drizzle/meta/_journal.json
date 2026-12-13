@@ -15,6 +15,13 @@
       "when": 1797144512867,
       "tag": "0001_bizarre_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797145213246,
+      "tag": "0002_broad_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

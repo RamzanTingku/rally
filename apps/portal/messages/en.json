@@ -14,5 +14,21 @@
   },
   "lang": {
     "switch": "বাংলা"
+  },
+  "quote": {
+    "number": "Quote Q-{n}",
+    "for": "For {name}",
+    "guests": "{n} guests",
+    "perGuest": "per guest",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "vat": "VAT ({pct}%)",
+    "total": "Total",
+    "validUntil": "This price holds until {date}.",
+    "notes": "Notes",
+    "terms": "Terms",
+    "expired": "This quote has passed its date. Ask the agency for an updated one.",
+    "accepted": "You accepted this quote. Thank you!",
+    "next": "To go ahead or ask for changes, reply to the agency on WhatsApp or by email."
   }
 }

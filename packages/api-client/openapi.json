@@ -1701,6 +1701,177 @@
         ]
       }
     },
+    "/v1/public/quotes/{token}": {
+      "get": {
+        "description": "No cost or margin. Each open while the quote is out is counted for the agency (FR-4.5).",
+        "operationId": "sales_getPublicQuotesToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "discountMinor": {
+                      "type": "number"
+                    },
+                    "eventDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    },
+                    "guests": {
+                      "type": "number"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "type": "number"
+                          },
+                          "section": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "enum": [
+                              "each",
+                              "per_guest",
+                              "per_day",
+                              "per_hour"
+                            ],
+                            "type": "string"
+                          },
+                          "unitPriceMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "name",
+                          "description",
+                          "unit",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "amountMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "accepted",
+                        "declined",
+                        "expired"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "terms": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "validUntil": {
+                      "type": "string"
+                    },
+                    "vatBp": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "number",
+                    "title",
+                    "clientName",
+                    "eventDate",
+                    "guests",
+                    "currency",
+                    "validUntil",
+                    "status",
+                    "expired",
+                    "notes",
+                    "terms",
+                    "lines",
+                    "subtotalMinor",
+                    "discountMinor",
+                    "vatBp",
+                    "vatMinor",
+                    "totalMinor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "A quote by its private link, as the client sees it",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes": {
       "get": {
         "operationId": "sales_getQuotes",
@@ -2102,6 +2273,18 @@
                         "null"
                       ]
                     },
+                    "firstOpenedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "guests": {
                       "maximum": 100000,
                       "minimum": 0,
@@ -2109,6 +2292,18 @@
                     },
                     "id": {
                       "type": "string"
+                    },
+                    "lastOpenedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "leadId": {
                       "type": [
@@ -2186,6 +2381,12 @@
                       },
                       "type": "array"
                     },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "notes": {
                       "type": [
                         "string",
@@ -2194,6 +2395,27 @@
                     },
                     "number": {
                       "type": "number"
+                    },
+                    "openCount": {
+                      "type": "number"
+                    },
+                    "sentAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sentVia": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "enum": [
@@ -2327,6 +2549,12 @@
                     "version",
                     "lines",
                     "totals",
+                    "sentAt",
+                    "sentVia",
+                    "link",
+                    "firstOpenedAt",
+                    "lastOpenedAt",
+                    "openCount",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -2603,6 +2831,410 @@
           }
         },
         "summary": "Save a draft quote: its details and every line",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/quotes/{id}/send": {
+      "post": {
+        "description": "Gives the quote a private link that opens without signing in, and marks it sent. By email Rally sends it; for WhatsApp the answer has a wa.me link with the message ready. Sending again keeps the same link.",
+        "operationId": "sales_postQuotesIdSend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "message": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "via": {
+                    "enum": [
+                      "email",
+                      "whatsapp",
+                      "link"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "via"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "link": {
+                      "type": "string"
+                    },
+                    "quote": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "clientEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "clientName": {
+                          "maxLength": 120,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "clientPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "discountBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "eventDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstOpenedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "guests": {
+                          "maximum": 100000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastOpenedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "leadId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "catalogItemId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "discountBp": {
+                                "type": "number"
+                              },
+                              "name": {
+                                "maxLength": 160,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "qtyMilli": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "section": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unit": {
+                                "enum": [
+                                  "each",
+                                  "per_guest",
+                                  "per_day",
+                                  "per_hour"
+                                ],
+                                "type": "string"
+                              },
+                              "unitCostMinor": {
+                                "maximum": 10000000000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "unitPriceMinor": {
+                                "maximum": 10000000000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "section",
+                              "catalogItemId",
+                              "name",
+                              "description",
+                              "unit",
+                              "qtyMilli",
+                              "unitPriceMinor",
+                              "unitCostMinor",
+                              "discountBp"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "link": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "openCount": {
+                          "type": "number"
+                        },
+                        "sentAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sentVia": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "draft",
+                            "sent",
+                            "accepted",
+                            "declined",
+                            "expired"
+                          ],
+                          "type": "string"
+                        },
+                        "terms": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "title": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "costMinor": {
+                              "type": "number"
+                            },
+                            "discountMinor": {
+                              "type": "number"
+                            },
+                            "lines": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "costMinor": {
+                                    "type": "number"
+                                  },
+                                  "discountMinor": {
+                                    "type": "number"
+                                  },
+                                  "grossMinor": {
+                                    "type": "number"
+                                  },
+                                  "netMinor": {
+                                    "type": "number"
+                                  },
+                                  "qtyMilli": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "qtyMilli",
+                                  "grossMinor",
+                                  "discountMinor",
+                                  "netMinor",
+                                  "costMinor"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "marginBp": {
+                              "type": "number"
+                            },
+                            "marginMinor": {
+                              "type": "number"
+                            },
+                            "netMinor": {
+                              "type": "number"
+                            },
+                            "subtotalMinor": {
+                              "type": "number"
+                            },
+                            "totalMinor": {
+                              "type": "number"
+                            },
+                            "vatMinor": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "lines",
+                            "subtotalMinor",
+                            "discountMinor",
+                            "netMinor",
+                            "vatMinor",
+                            "totalMinor",
+                            "costMinor",
+                            "marginMinor",
+                            "marginBp"
+                          ],
+                          "type": "object"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "validUntil": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        },
+                        "vatBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "clientName",
+                        "clientPhone",
+                        "clientEmail",
+                        "title",
+                        "eventDate",
+                        "guests",
+                        "discountBp",
+                        "vatBp",
+                        "notes",
+                        "terms",
+                        "validUntil",
+                        "id",
+                        "number",
+                        "leadId",
+                        "currency",
+                        "status",
+                        "version",
+                        "lines",
+                        "totals",
+                        "sentAt",
+                        "sentVia",
+                        "link",
+                        "firstOpenedAt",
+                        "lastOpenedAt",
+                        "openCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "whatsappUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "link",
+                    "whatsappUrl",
+                    "quote"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Send a quote to the client by email, WhatsApp or a link to copy",
         "tags": [
           "sales"
         ]

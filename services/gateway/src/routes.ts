@@ -61,6 +61,7 @@ export const ROUTES: Route[] = [
   { path: "/offers", service: "sales", access: "user" },
   { path: "/public/stores", service: "sales", access: "public" },
   { path: "/public/offers", service: "sales", access: "public" },
+  { path: "/public/quotes", service: "sales", access: "public" },
   { path: "/public/bookings", service: "sales", access: "public" },
   { path: "/bookings/:id/link", service: "sales", access: "user" },
   // events and vendors

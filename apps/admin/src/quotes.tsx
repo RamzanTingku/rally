@@ -57,6 +57,12 @@ interface Quote {
   status: Status;
   version: number;
   lines: Line[];
+  sentAt: string | null;
+  sentVia: string | null;
+  link: string | null;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
 }
 
 /** Statuses borrow the pipeline's colours: draft blue, sent amber, accepted green. */
@@ -320,6 +326,8 @@ export function QuoteEditorPage() {
   const [form, setForm] = useState<Quote | null>(null);
   const [lines, setLines] = useState<Draft[]>([]);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (quote.data) {
@@ -390,6 +398,7 @@ export function QuoteEditorPage() {
     onSuccess: (r) => {
       setForm((f) => (f ? { ...f, version: r.version } : f));
       setSaved(true);
+      setDirty(false);
       void qc.invalidateQueries({ queryKey: ["quotes"] });
     },
   });
@@ -399,13 +408,22 @@ export function QuoteEditorPage() {
   if (!form || !totals) return <main className="r-page" aria-busy="true" />;
   const money = (m: number) => formatMoney(m, currency, lang);
   const editable = form.status === "draft";
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const set = (patch: Partial<Quote>) => {
     setForm({ ...form, ...patch });
     setSaved(false);
+    setDirty(true);
   };
   const setLine = (key: string, patch: Partial<Draft>) => {
     setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
     setSaved(false);
+    setDirty(true);
   };
 
   const addFromCatalog = (value: string) => {
@@ -439,6 +457,7 @@ export function QuoteEditorPage() {
         })) ?? []);
     setLines([...lines, ...added.map((l) => toDraft(l, currency))]);
     setSaved(false);
+    setDirty(true);
   };
   const addCustom = () => {
     setLines([
@@ -459,6 +478,7 @@ export function QuoteEditorPage() {
       ),
     ]);
     setSaved(false);
+    setDirty(true);
   };
 
   return (
@@ -475,12 +495,25 @@ export function QuoteEditorPage() {
           {saved && <span style={{ color: "#1e8e3e", fontSize: 14 }}>{t("quote.saved")}</span>}
           <button
             type="button"
-            style={primaryBtn}
+            style={btn}
             disabled={!editable || !valid || save.isPending}
             onClick={() => save.mutate()}
           >
             {t("cat.save")}
           </button>
+          {(form.status === "draft" || form.status === "sent") && (
+            <button
+              type="button"
+              style={primaryBtn}
+              disabled={!valid || lines.length === 0 || save.isPending}
+              title={lines.length === 0 ? t("quote.noLines") : undefined}
+              onClick={() =>
+                dirty && editable ? save.mutate(undefined, { onSuccess: () => setSending(true) }) : setSending(true)
+              }
+            >
+              {form.status === "sent" ? t("quote.sendAgain") : t("quote.send")}
+            </button>
+          )}
         </div>
       </header>
       {conflict && (
@@ -492,10 +525,34 @@ export function QuoteEditorPage() {
         </p>
       )}
       {save.error && !conflict && <p style={err}>{save.error.message}</p>}
-      {!editable && (
+      {form.sentAt && (
+        <p className="r-card" style={{ padding: 14, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <span>
+            📤 {t("quote.sentOn")} {when(form.sentAt)} · {t(`quote.via.${form.sentVia ?? "link"}` as MessageKey)}
+          </span>
+          <span data-testid="quote-opens" style={{ fontWeight: 600 }}>
+            {form.openCount > 0 && form.lastOpenedAt
+              ? `👀 ${t("quote.opened").replace("{n}", String(form.openCount))} · ${when(form.lastOpenedAt)}`
+              : t("quote.notOpened")}
+          </span>
+          {form.link && <CopyLink link={form.link} />}
+        </p>
+      )}
+      {!editable && form.status !== "sent" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("quote.locked")}
         </p>
+      )}
+      {sending && (
+        <SendDialog
+          quote={form}
+          onClose={() => setSending(false)}
+          onSent={() => {
+            setSending(false);
+            void quote.refetch();
+            void qc.invalidateQueries({ queryKey: ["quotes"] });
+          }}
+        />
       )}
 
       <div
@@ -515,6 +572,24 @@ export function QuoteEditorPage() {
             <label style={field}>
               {t("quote.client")}
               <input value={form.clientName} onChange={(e) => set({ clientName: e.target.value })} style={input} />
+            </label>
+            <label style={field}>
+              {t("quote.clientEmail")}
+              <input
+                type="email"
+                value={form.clientEmail ?? ""}
+                onChange={(e) => set({ clientEmail: e.target.value || null })}
+                style={input}
+              />
+            </label>
+            <label style={field}>
+              {t("quote.clientPhone")}
+              <input
+                inputMode="tel"
+                value={form.clientPhone ?? ""}
+                onChange={(e) => set({ clientPhone: e.target.value || null })}
+                style={input}
+              />
             </label>
             <label style={field}>
               {t("quote.title")}
@@ -657,6 +732,7 @@ export function QuoteEditorPage() {
                           onClick={() => {
                             setLines(lines.filter((l) => l.key !== d.key));
                             setSaved(false);
+                            setDirty(true);
                           }}
                         >
                           ×
@@ -798,6 +874,115 @@ export function QuoteEditorPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+function CopyLink({ link }: { link: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      style={btn}
+      onClick={() => {
+        void navigator.clipboard?.writeText(link);
+        setCopied(true);
+      }}
+    >
+      🔗 {copied ? t("inbox.copied") : t("quote.copyLink")}
+    </button>
+  );
+}
+
+/** FR-4.5: by email (Rally sends it), WhatsApp (opens a ready message) or a link to paste anywhere. */
+function SendDialog({ quote, onClose, onSent }: { quote: Quote; onClose: () => void; onSent: () => void }) {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const [via, setVia] = useState<"email" | "whatsapp" | "link">(
+    quote.clientEmail ? "email" : quote.clientPhone ? "whatsapp" : "link",
+  );
+  const [message, setMessage] = useState("");
+  const [link, setLink] = useState<string | null>(null);
+  const send = useMutation({
+    mutationFn: () =>
+      api<{ link: string; whatsappUrl: string | null }>(`/quotes/${quote.id}/send`, {
+        token: session?.accessToken ?? "",
+        body: { via, ...(message.trim() ? { message: message.trim() } : {}) },
+      }),
+    onSuccess: (r) => {
+      if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
+      if (via === "link") setLink(r.link);
+      else onSent();
+    },
+  });
+  const missing =
+    (via === "email" && !quote.clientEmail && t("quote.needEmail")) ||
+    (via === "whatsapp" && !quote.clientPhone && t("quote.needPhone")) ||
+    null;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t("quote.send")} style={backdrop}>
+      <form
+        className="r-pop"
+        style={{ ...panelBox, width: 460, display: "grid", gap: 14 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!missing) send.mutate();
+        }}
+      >
+        <h2 style={{ margin: 0, fontFamily: "var(--font-heading)" }}>
+          {t("quote.send")} {quoteNumber(quote.number)}
+        </h2>
+        {link ? (
+          <>
+            <p style={{ margin: 0 }}>{t("quote.linkReady")}</p>
+            <input readOnly value={link} style={input} onFocus={(e) => e.currentTarget.select()} />
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <CopyLink link={link} />
+              <button type="button" style={primaryBtn} onClick={onSent}>
+                {t("pipeline.close")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 8 }}>
+              {(["email", "whatsapp", "link"] as const).map((v) => (
+                <label key={v} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input type="radio" name="via" checked={via === v} onChange={() => setVia(v)} />
+                  {t(`quote.via.${v}` as MessageKey)}
+                  <span style={{ color: "var(--color-muted)", fontSize: 13 }}>
+                    {v === "email" ? (quote.clientEmail ?? "") : v === "whatsapp" ? (quote.clientPhone ?? "") : ""}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {via !== "link" && (
+              <label style={field}>
+                {t("quote.message")}
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  style={{ ...input, height: "auto", padding: 8 }}
+                />
+              </label>
+            )}
+            {missing && <p style={err}>{missing}</p>}
+            {send.error && <p style={err}>{send.error.message}</p>}
+            <p style={{ margin: 0, fontSize: 13, color: "var(--color-muted)" }}>{t("quote.sendNote")}</p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" style={btn} onClick={onClose}>
+                {t("pipeline.cancel")}
+              </button>
+              <button type="submit" style={primaryBtn} disabled={Boolean(missing) || send.isPending}>
+                {t("quote.send")}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
   );
 }
 
