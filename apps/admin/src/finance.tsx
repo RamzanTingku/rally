@@ -72,6 +72,7 @@ export function FinancePage() {
           {t("inv.new")}
         </button>
       </header>
+      <PaymentChecks />
       <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {["", "overdue", "sent", "partially_paid", "paid", "draft", "void"].map((s) => (
           <button
@@ -373,5 +374,98 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
         )}
       </div>
     </div>
+  );
+}
+
+type Claim = {
+  id: string;
+  invoiceNumber: string;
+  clientName: string;
+  amountMinor: number;
+  currency: string;
+  method: string;
+  reference: string;
+  paidOn: string;
+};
+
+/** Payments clients reported on their page (FR-10.4): check the bKash, Nagad or bank statement, then verify or reject. */
+function PaymentChecks() {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const token = session?.accessToken ?? "";
+  const qc = useQueryClient();
+  const claims = useQuery({
+    queryKey: ["claims", session?.tenantId],
+    queryFn: () => api<{ claims: Claim[] }>("/invoices/claims?status=pending", { token }),
+    enabled: Boolean(token),
+  });
+  const decide = useMutation({
+    mutationFn: (v: { id: string; verify: boolean; note?: string }) =>
+      api(`/invoices/claims/${v.id}/${v.verify ? "verify" : "reject"}`, {
+        token,
+        method: "POST",
+        ...(v.verify ? {} : { body: { note: v.note } }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["claims"] });
+      void qc.invalidateQueries({ queryKey: ["invoices"] });
+    },
+  });
+  const list = claims.data?.claims ?? [];
+  if (list.length === 0) return null;
+  return (
+    <section
+      className="r-card"
+      style={{ padding: 14, borderLeft: "4px solid var(--color-blue)" }}
+      aria-labelledby="checks"
+    >
+      <h2 id="checks" style={{ margin: "0 0 4px", fontSize: 17 }}>
+        {t("claims.title")} ({list.length})
+      </h2>
+      <p style={{ margin: "0 0 8px", color: "var(--color-muted)" }}>{t("claims.sub")}</p>
+      {decide.error && <p style={{ color: "#b3261e" }}>{decide.error.message}</p>}
+      {list.map((c) => (
+        <div
+          key={c.id}
+          data-testid="claim"
+          style={{
+            display: "flex",
+            gap: 12,
+            alignItems: "center",
+            flexWrap: "wrap",
+            padding: "8px 0",
+            borderTop: "1px solid var(--color-line)",
+          }}
+        >
+          <div style={{ flex: "1 1 260px" }}>
+            <b>{formatMoney(c.amountMinor, c.currency, lang)}</b> ·{" "}
+            {c.method === "bkash" ? "bKash" : c.method === "nagad" ? "Nagad" : c.method} · <code>{c.reference}</code>
+            <br />
+            <small>
+              {c.clientName} · {c.invoiceNumber} · {c.paidOn}
+            </small>
+          </div>
+          <button
+            type="button"
+            style={primaryBtn}
+            disabled={decide.isPending}
+            onClick={() => decide.mutate({ id: c.id, verify: true })}
+          >
+            {t("claims.verify")}
+          </button>
+          <button
+            type="button"
+            style={btn}
+            disabled={decide.isPending}
+            onClick={() => {
+              const note = window.prompt(t("claims.why"));
+              if (note?.trim()) decide.mutate({ id: c.id, verify: false, note: note.trim() });
+            }}
+          >
+            {t("claims.reject")}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }

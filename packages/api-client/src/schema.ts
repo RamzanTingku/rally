@@ -199,6 +199,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invoices/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments clients reported, newest first; pending ones wait for a check */
+        get: operations["money_getInvoicesClaims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/claims/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The money didn't arrive: reject the report with a reason */
+        post: operations["money_postInvoicesClaimsIdReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/claims/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The money arrived: record it as a payment on the invoice */
+        post: operations["money_postInvoicesClaimsIdVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invoices/{id}": {
         parameters: {
             query?: never;
@@ -441,6 +492,26 @@ export interface paths {
         get: operations["money_getPublicInvoices"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/invoices/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The client reports a payment made by bKash, Nagad, bank or cash, with its transaction ID
+         * @description The quote ID comes from the client's private link; the invoice must belong to that quote and be unpaid.
+         */
+        post: operations["money_postPublicInvoicesClaims"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1326,6 +1397,89 @@ export interface operations {
             };
         };
     };
+    money_getInvoicesClaims: {
+        parameters: {
+            query?: {
+                status?: "pending" | "verified" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        claims: {
+                            amountMinor: number;
+                            clientName: string;
+                            createdAt: string;
+                            currency: string;
+                            id: string;
+                            invoiceId: string;
+                            invoiceNumber: string;
+                            method: string;
+                            note: string | null;
+                            paidOn: string;
+                            reference: string;
+                            status: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoicesClaimsIdReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    money_postInvoicesClaimsIdVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     money_getInvoicesId: {
         parameters: {
             query?: never;
@@ -2041,6 +2195,41 @@ export interface operations {
                             title: string;
                             totalMinor: number;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    money_postPublicInvoicesClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    /** @enum {string} */
+                    method: "cash" | "bank" | "bkash" | "nagad";
+                    number: string;
+                    /** Format: date */
+                    paidOn: string;
+                    quote: string;
+                    reference: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
                     };
                 };
             };

@@ -95,3 +95,30 @@ export const payments = pgTable(
   },
   (t) => [index("payments_invoice").on(t.tenantId, t.invoiceId)],
 );
+
+/**
+ * A client's "I paid" report (FR-10.4): bKash, Nagad, bank or cash paid outside Rally, with the transaction ID.
+ * It changes no balance until the agency verifies it; verifying records a payment.
+ */
+export const paymentClaims = pgTable(
+  "payment_claims",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    invoiceId: char("invoice_id", { length: 26 })
+      .notNull()
+      .references(() => invoices.id),
+    amountMinor: minor("amount_minor").notNull(),
+    method: varchar("method", { length: 12 }).notNull(),
+    reference: varchar("reference", { length: 120 }).notNull(),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    /** pending, verified or rejected */
+    status: varchar("status", { length: 10 }).notNull().default("pending"),
+    note: varchar("note", { length: 300 }),
+    paymentId: char("payment_id", { length: 26 }),
+    decidedBy: char("decided_by", { length: 26 }),
+    decidedAt: at("decided_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("payment_claims_status").on(t.tenantId, t.status)],
+);

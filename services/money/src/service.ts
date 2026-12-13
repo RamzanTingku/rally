@@ -1,4 +1,5 @@
 import { defineService, type QueueDefinition } from "@rally/service-kit";
+import { claimRoutes } from "./claims.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
 import { overdueQueue, overdueRuntime } from "./overdue.js";
 import { invoiceRoutes } from "./invoice-routes.js";
@@ -20,6 +21,7 @@ export const moneyService = (opts: { mailer?: Mailer } = {}) =>
     routes: (v1, { pool, env, logger }) => {
       Object.assign(overdueRuntime, { pool, mailer: opts.mailer ?? mailerFromEnv(env, logger), server: v1 });
       invoiceRoutes(v1, { pool });
+      claimRoutes(v1, { pool });
     },
     // An accepted quote gets its deposit and instalment invoices (FR-4.7).
     handlers: [scheduleOnAcceptance],

@@ -1075,3 +1075,36 @@ describe("team (FR-2.4)", () => {
     });
   });
 });
+
+describe("payments to check (FR-10.4)", () => {
+  it("shows what clients reported and verifies one", async () => {
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/invoices": () => ({ status: 200, body: { invoices: [] } }),
+      "/invoices/claims": () => ({
+        status: 200,
+        body: {
+          claims: [
+            {
+              id: "c_1",
+              invoiceNumber: "INV-2026-0007",
+              clientName: "Nusrat",
+              amountMinor: 1_000_000,
+              currency: "BDT",
+              method: "bkash",
+              reference: "TXN8K2J9Q",
+              paidOn: "2026-12-13",
+            },
+          ],
+        },
+      }),
+      "/invoices/claims/c_1/verify": () => ({ status: 204 }),
+    });
+    render(<App history={at("/finance")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const claim = await screen.findByTestId("claim");
+    expect(claim.textContent).toContain("TXN8K2J9Q");
+    expect(claim.textContent).toContain("INV-2026-0007");
+    fireEvent.click(within(claim).getByRole("button", { name: /Verify/ }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/invoices/claims/c_1/verify")).toBe(true));
+  });
+});
