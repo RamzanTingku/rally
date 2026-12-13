@@ -262,6 +262,7 @@ Open **Events** and click an event. Everything for that event is on one page.
 1. Choose a vendor, write what they're doing for this event and the agreed price, and click **Book**.
 2. Change the status as you go: **Asked** → **Confirmed**, or **Cancelled**.
 The heading shows the total of the agreed prices (cancelled ones are left out).
+3. After the event, rate each confirmed vendor from 1 to 5 stars for **Work** and for **On time**. The **Vendors** page shows each vendor's average rating and how many ratings it has, so you can pick the reliable ones next time.
 
 **Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
 

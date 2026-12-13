@@ -7,6 +7,7 @@ import {
   index,
   integer,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -125,6 +126,9 @@ export const vendorBookings = pgTable(
     amountMinor: minor("amount_minor").notNull(),
     /** requested, confirmed or cancelled */
     status: varchar("status", { length: 10 }).notNull().default("requested"),
+    /** The agency's rating after the event (FR-7.6): 1 to 5 for the work and for being on time. */
+    ratingQuality: smallint("rating_quality"),
+    ratingOnTime: smallint("rating_on_time"),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("vendor_bookings_event").on(t.tenantId, t.eventId)],

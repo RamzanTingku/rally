@@ -8,7 +8,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Confirm or cancel a vendor booking, or change its price */
+        /** Confirm or cancel a vendor booking, change its price, or rate the vendor after the event */
         put: operations["events_putBookingsId"];
         post?: never;
         delete?: never;
@@ -950,6 +950,8 @@ export interface operations {
             content: {
                 "application/json": {
                     amountMinor?: number;
+                    onTime?: number;
+                    quality?: number;
                     /** @enum {string} */
                     status?: "requested" | "confirmed" | "cancelled";
                 };
@@ -1537,7 +1539,9 @@ export interface operations {
                             amountMinor: number;
                             category: string;
                             id: string;
+                            onTime: number | null;
                             phone: string | null;
+                            quality: number | null;
                             service: string;
                             status: string;
                             vendorId: string;
@@ -1578,7 +1582,9 @@ export interface operations {
                         amountMinor: number;
                         category: string;
                         id: string;
+                        onTime: number | null;
                         phone: string | null;
+                        quality: number | null;
                         service: string;
                         status: string;
                         vendorId: string;
@@ -3596,6 +3602,8 @@ export interface operations {
                             name: string;
                             notes: string | null;
                             phone: string | null;
+                            rating: number | null;
+                            ratings: number;
                         }[];
                     };
                 };
@@ -3636,6 +3644,8 @@ export interface operations {
                         name: string;
                         notes: string | null;
                         phone: string | null;
+                        rating: number | null;
+                        ratings: number;
                     };
                 };
             };

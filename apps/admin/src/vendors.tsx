@@ -15,6 +15,8 @@ export type Vendor = {
   email: string | null;
   notes: string | null;
   bookings: number;
+  rating?: number | null;
+  ratings?: number;
 };
 type Booking = {
   id: string;
@@ -25,6 +27,8 @@ type Booking = {
   service: string;
   amountMinor: number;
   status: string;
+  quality?: number | null;
+  onTime?: number | null;
 };
 
 function useVendors() {
@@ -123,6 +127,11 @@ export function VendorsPage() {
               <td style={{ padding: 10, textAlign: "right" }}>
                 {t("vendor.bookings").replace("{n}", String(v.bookings))}
               </td>
+              <td style={{ padding: 10, textAlign: "right", whiteSpace: "nowrap" }} data-testid={`rating-${v.id}`}>
+                {v.rating != null
+                  ? `★ ${v.rating.toFixed(1)} · ${t("vendor.ratings").replace("{n}", String(v.ratings ?? 0))}`
+                  : t("vendor.noRating")}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -162,6 +171,14 @@ export function EventVendors({ eventId, currency }: { eventId: string; currency:
       api(`/bookings/${v.id}`, { token, method: "PUT", body: { status: v.status } }),
     onSuccess: done,
   });
+  const rate = useMutation({
+    mutationFn: (v: { id: string; quality: number; onTime: number }) =>
+      api(`/bookings/${v.id}`, { token, method: "PUT", body: { quality: v.quality, onTime: v.onTime } }),
+    onSuccess: () => {
+      done();
+      void qc.invalidateQueries({ queryKey: ["vendors"] });
+    },
+  });
   const money = (m: number) => formatMoney(m, currency, lang);
   return (
     <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-vendors">
@@ -196,6 +213,32 @@ export function EventVendors({ eventId, currency }: { eventId: string; currency:
               </option>
             ))}
           </select>
+          {b.status === "confirmed" &&
+            (["quality", "onTime"] as const).map((k) => (
+              <select
+                key={k}
+                aria-label={`${t(`vendor.rate.${k}`)}: ${b.vendorName}`}
+                title={t(`vendor.rate.${k}`)}
+                value={b[k] ?? ""}
+                onChange={(e) =>
+                  rate.mutate({
+                    id: b.id,
+                    quality: k === "quality" ? Number(e.target.value) : (b.quality ?? Number(e.target.value)),
+                    onTime: k === "onTime" ? Number(e.target.value) : (b.onTime ?? Number(e.target.value)),
+                  })
+                }
+                style={input}
+              >
+                <option value="" disabled>
+                  {t(`vendor.rate.${k}`)}
+                </option>
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option key={n} value={n}>
+                    {`${t(`vendor.rate.${k}`)} ${"★".repeat(n)}`}
+                  </option>
+                ))}
+              </select>
+            ))}
         </div>
       ))}
       <form

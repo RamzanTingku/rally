@@ -41,6 +41,9 @@ const Vendor = z.object({
   email: z.string().nullable(),
   notes: z.string().nullable(),
   bookings: z.number().int(),
+  /** The average of its ratings out of 5 (FR-7.6), null before the first. */
+  rating: z.number().nullable(),
+  ratings: z.number().int(),
 });
 const toVendor = (r: Row) => ({
   id: String(r.id),
@@ -50,6 +53,8 @@ const toVendor = (r: Row) => ({
   email: (r.email as string | null) ?? null,
   notes: (r.notes as string | null) ?? null,
   bookings: Number(r.bookings ?? 0),
+  rating: r.rating == null ? null : Math.round(Number(r.rating) * 10) / 10,
+  ratings: Number(r.ratings ?? 0),
 });
 const Booking = z.object({
   id: z.string(),
@@ -60,6 +65,8 @@ const Booking = z.object({
   service: z.string(),
   amountMinor: z.number().int(),
   status: z.string(),
+  quality: z.number().int().nullable(),
+  onTime: z.number().int().nullable(),
 });
 const toBooking = (r: Row) => ({
   id: String(r.id),
@@ -70,6 +77,8 @@ const toBooking = (r: Row) => ({
   service: String(r.service),
   amountMinor: Number(r.amount_minor),
   status: String(r.status),
+  quality: r.rating_quality == null ? null : Number(r.rating_quality),
+  onTime: r.rating_on_time == null ? null : Number(r.rating_on_time),
 });
 
 /** Vendors and who is booked for each event (FR-7.1, FR-7.2). */
@@ -95,8 +104,13 @@ export function vendorRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
     async (req) => {
       const { tenantId } = member(req);
       const { rows } = await pool().query<Row>(
-        `SELECT v.*, (SELECT count(*) FROM vendor_bookings b WHERE b.vendor_id = v.id AND b.status <> 'cancelled') AS bookings
-         FROM vendors v WHERE v.tenant_id = $1 AND v.archived_at IS NULL AND ($2::text IS NULL OR v.category = $2)
+        `SELECT v.*, (SELECT count(*) FROM vendor_bookings b WHERE b.vendor_id = v.id AND b.status <> 'cancelled') AS bookings,
+                r.rating, r.ratings
+         FROM vendors v
+         CROSS JOIN LATERAL (
+           SELECT avg((b.rating_quality + b.rating_on_time) / 2.0) AS rating, count(*) AS ratings
+           FROM vendor_bookings b WHERE b.vendor_id = v.id AND b.rating_quality IS NOT NULL
+         ) r WHERE v.tenant_id = $1 AND v.archived_at IS NULL AND ($2::text IS NULL OR v.category = $2)
          ORDER BY lower(v.name)`,
         [tenantId, req.query.category ?? null],
       );
@@ -115,7 +129,7 @@ export function vendorRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
         "INSERT INTO vendors (id, tenant_id, name, category, phone, email, notes) VALUES ($1, $2, $3, $4, $5, $6, $7)",
         [id, tenantId, b.name, b.category, b.phone, b.email, b.notes],
       );
-      return reply.code(201).send({ id, ...b, bookings: 0 });
+      return reply.code(201).send({ id, ...b, bookings: 0, rating: null, ratings: 0 });
     },
   );
 
@@ -229,21 +243,37 @@ export function vendorRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
     {
       schema: {
         tags,
-        summary: "Confirm or cancel a vendor booking, or change its price",
+        summary: "Confirm or cancel a vendor booking, change its price, or rate the vendor after the event",
         params: Ids,
-        body: z.object({
-          status: z.enum(BOOKING_STATUSES).optional(),
-          amountMinor: z.number().int().min(0).max(1e13).optional(),
-        }),
+        body: z
+          .object({
+            status: z.enum(BOOKING_STATUSES).optional(),
+            amountMinor: z.number().int().min(0).max(1e13).optional(),
+            /** 1 to 5 stars for the work and for being on time (FR-7.6); give both. */
+            quality: z.number().int().min(1).max(5).optional(),
+            onTime: z.number().int().min(1).max(5).optional(),
+          })
+          .refine((b) => (b.quality === undefined) === (b.onTime === undefined), {
+            message: "Rate both the work and being on time",
+            path: ["onTime"],
+          }),
         response: { 204: z.null() },
       },
     },
     async (req, reply) => {
       const { tenantId } = member(req);
       const r = await pool().query(
-        `UPDATE vendor_bookings SET status = COALESCE($3, status), amount_minor = COALESCE($4, amount_minor)
+        `UPDATE vendor_bookings SET status = COALESCE($3, status), amount_minor = COALESCE($4, amount_minor),
+           rating_quality = COALESCE($5, rating_quality), rating_on_time = COALESCE($6, rating_on_time)
          WHERE tenant_id = $1 AND id = $2`,
-        [tenantId, req.params.id, req.body.status ?? null, req.body.amountMinor ?? null],
+        [
+          tenantId,
+          req.params.id,
+          req.body.status ?? null,
+          req.body.amountMinor ?? null,
+          req.body.quality ?? null,
+          req.body.onTime ?? null,
+        ],
       );
       if (!r.rowCount) throw new AppError("not-found", "No such booking");
       return reply.code(204).send(null);
