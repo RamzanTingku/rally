@@ -75,6 +75,7 @@ export const ROUTES: Route[] = [
   { path: "/guests", service: "events", access: "user" },
   { path: "/agenda", service: "events", access: "user" },
   { path: "/ticket-types", service: "events", access: "user" },
+  { path: "/event-templates", service: "events", access: "user" },
   { path: "/public/rsvp", service: "events", access: "public" },
   // logistics and operations
   { path: "/venues", service: "logistics", access: "user" },

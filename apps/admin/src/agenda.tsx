@@ -167,6 +167,7 @@ export function EventAgenda({ eventId, startDate }: { eventId: string; startDate
           ))}
         </div>
       )}
+      {items.length === 0 && list.isSuccess && <FromTemplate eventId={eventId} hasDate={Boolean(startDate)} />}
       {today.length === 0 ? (
         <p style={{ fontSize: 14 }}>{t("agenda.empty")}</p>
       ) : (
@@ -365,5 +366,74 @@ export function EventAgenda({ eventId, startDate }: { eventId: string; startDate
         )}
       </form>
     </section>
+  );
+}
+
+interface Template {
+  id: string;
+  name: string;
+  days: string[];
+  sessions: number;
+  tasks: number;
+}
+
+/** FR-6.2: an event with no sessions yet can start from a template's days, sessions and tasks. */
+function FromTemplate({ eventId, hasDate }: { eventId: string; hasDate: boolean }) {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const token = session?.accessToken ?? "";
+  const qc = useQueryClient();
+  const templates = useQuery({
+    queryKey: ["event-templates"],
+    queryFn: () => api<{ templates: Template[] }>("/event-templates", { token }),
+    enabled: Boolean(token),
+    staleTime: Infinity,
+  });
+  const [chosen, setChosen] = useState("");
+  const apply = useMutation({
+    mutationFn: () => api(`/events/${eventId}/template`, { token, body: { template: chosen } }),
+    onSuccess: () => {
+      for (const key of [["agenda"], ["tasks", eventId], ["event", eventId]])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+  const pick = templates.data?.templates.find((x) => x.id === chosen);
+  if (!hasDate) return <p style={{ fontSize: 13, color: "var(--color-muted)" }}>{t("tpl.needDate")}</p>;
+  return (
+    <form
+      style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "4px 0 10px" }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (chosen) apply.mutate();
+      }}
+    >
+      <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 14 }}>
+        {t("tpl.start")}
+        <select value={chosen} onChange={(e) => setChosen(e.target.value)} style={input}>
+          <option value="">{t("tpl.choose")}</option>
+          {templates.data?.templates.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {pick && (
+        <span style={{ fontSize: 13, color: "var(--color-muted)" }}>
+          {t("tpl.adds")
+            .replace("{days}", pick.days.join(", "))
+            .replace("{sessions}", String(pick.sessions))
+            .replace("{tasks}", String(pick.tasks))}
+        </span>
+      )}
+      <button type="submit" style={primaryBtn} disabled={!chosen || apply.isPending}>
+        {t("tpl.use")}
+      </button>
+      {apply.isError && (
+        <span role="alert" style={{ color: "#b3261e", fontSize: 13 }}>
+          {apply.error.message}
+        </span>
+      )}
+    </form>
   );
 }
