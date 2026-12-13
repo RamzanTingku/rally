@@ -9,6 +9,8 @@ regexes = [
   '''rally-[a-z]+-dev''',
   '''rally-root''',
   '''minioadmin''',
+  # Fake token in the log-redaction test (packages/service-kit/test/logging.test.ts).
+  '''ve_9f8e7d6c5b4a3f2e1d0c''',
 ]
 paths = [
   '''(^|/)pnpm-lock\.yaml$''',
