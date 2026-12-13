@@ -2,7 +2,7 @@
 
 This manual explains how to use Rally, step by step, in plain language. It is for the people who run an event agency: owners, planners and sales staff. You don't need any technical knowledge.
 
-> **What is ready today.** Rally is being built in phases. This manual covers what works now: sign-up, your agency, the enquiry form, the Inbox, the Pipeline, notes and reminders, the Dashboard and Clients. Menu items marked "This screen arrives with its feature tickets" are not built yet. The [last section](#12-coming-next) lists them.
+> **What is ready today.** Rally is being built in phases. This manual covers what works now: sign-up, your agency, the enquiry form, the Inbox, the Pipeline, notes and reminders, the Dashboard, the Catalogue, Quotes, Events and Finance. Menu items marked "This screen arrives with its feature tickets" are not built yet; [section 12](#12-from-quote-to-paid-booking-step-by-step-tutorials) walks you through a booking from quote to payment and lists what comes next.
 
 ## Contents
 
@@ -17,7 +17,7 @@ This manual explains how to use Rally, step by step, in plain language. It is fo
 9. [Notes and reminders](#9-notes-and-reminders)
 10. [The Dashboard and Clients](#10-the-dashboard-and-clients)
 11. [Your password and signing in](#11-your-password-and-signing-in)
-12. [Coming next](#12-coming-next)
+12. [From quote to paid booking: step-by-step tutorials](#12-from-quote-to-paid-booking-step-by-step-tutorials)
 13. [Common questions](#13-common-questions)
 14. [Try it with the demo agency](#14-try-it-with-the-demo-agency)
 
@@ -195,25 +195,97 @@ Use the search box to find someone by name or phone. The **Revenue** column fill
 - **Staying signed in:** Rally keeps you signed in safely and renews your session in the background. If you sign out, you are signed out on that device.
 - **Several agencies:** if you are a member of more than one agency, you can switch between them; each agency's data is kept fully separate.
 
-## 12. Coming next
+## 12. From quote to paid booking: step-by-step tutorials
 
-These menu items open a "coming soon" page today. They are planned in this order:
+These five tutorials follow one booking from start to finish. Do them in order the first time; each takes a few minutes.
 
-| Section | What it will do |
-|---|---|
-| **Catalogue** | Your services and packages, with price, your cost and vendor |
-| **Quotes** | Build a price for an event: per-guest lines, discounts, VAT and your margin; send it as a PDF or link; the client accepts online |
-| **Forms** | Build your own forms (registration, RSVP, booking), with a QR code and link previews |
-| **Events** | Everything about a booked event: agenda, tasks, guests, documents |
-| **Vendors** | Your caterers, decorators and transport, their bookings and bills |
-| **Finance** | Invoices, online payments (Stripe, SSLCommerz), refunds and profit per event |
-| **Marketing** | Facebook and Instagram ads results, Lead Ads, Page posts |
-| **Messages** | Message templates and announcements by WhatsApp, SMS, email and push |
-| **Reports** | Sales, revenue, margin and attendance reports with exports |
-| **Settings** | Agency profile, branding, team members and roles, billing |
-| **My account** | Your profile, language, two-step sign-in and devices |
+### Tutorial 1: Fill your catalogue
 
-The client booking page, the storefront for tours and packages, and the mobile app for staff and guests follow after these.
+Your catalogue is the list of things you sell. Quotes are built from it, so fill it once and every quote gets faster.
+
+1. Click **Catalogue** in the left menu.
+2. Click **Add item**. Fill in:
+   - **Name**, for example "Kacchi biryani dinner".
+   - **Unit**: *per guest* for food, *each* for décor or a photographer, *per day* or *per hour* for rentals and staff.
+   - **Your cost**: what it costs you.
+   - **Price**: what the client pays. Or type a **Markup %** and Rally works out the price.
+3. Click **Save**. Rally shows your margin; it turns red when it is under 15%.
+4. Add a few more items. To sell several items together, click **Add package**, pick the items and set the package price.
+
+> Tip: changing a price later never changes quotes you already sent.
+
+### Tutorial 2: Make a quote
+
+1. Open the enquiry in the **Pipeline** (or the **Inbox**) and click **📄 Make a quote**. The client's name, phone, event date and guest count come in for you.
+   You can also start from **Quotes → New quote**.
+2. In the quote editor:
+   - Click **Add from catalogue…** and pick items or a package. A package opens into its items.
+   - Change the **guest count**: every *per guest* line updates by itself.
+   - Add a **discount** on a line or on the whole quote, if you want.
+   - VAT (15%) is added for you. You can change it.
+3. Look at the box **🔒 Only your team sees this**: it shows your cost and margin. The client never sees it.
+4. Add the client's **email** or **phone** if they are missing, and any **notes** and **terms** (for example "30% deposit to confirm").
+5. Click **Save**.
+
+### Tutorial 3: Send it and see when it's opened
+
+1. In the quote editor, click **Send**.
+2. Choose how:
+   - **By email**: Rally emails the client a private link.
+   - **On WhatsApp**: Rally opens WhatsApp with the message and link ready. Press send in WhatsApp.
+   - **As a link I'll share**: copy the link and paste it anywhere (Messenger, SMS).
+3. Add a short personal note if you like, and click **Send**.
+4. The quote is now **Sent**, and the enquiry moves to **Quoted** by itself.
+5. Watch the line under the title: **"👀 Opened 3 times · 13 Dec, 13:04"**. That's how you know the client has seen it. Not opened after a day? Send a WhatsApp nudge.
+
+> A sent quote can't be changed. If something must change, the client asks for changes (next tutorial), and you send a new version.
+
+Two days before the quote's last valid day, Rally emails the client a reminder. The day after, the quote **expires** and can't be accepted any more.
+
+### Tutorial 4: The client accepts, or asks for changes
+
+This is what your client sees when they open the link on their phone. No sign-in is needed.
+
+- The quote, with every line, the VAT and the total. Never your cost or margin.
+- **Happy with this quote?** They type their name, tick "I accept", and press **Accept quote**.
+- **Ask for changes**: they write what they want changed and press **Send to the planner**.
+
+**If they ask for changes:**
+1. You get a new version as a draft (for example **Q-0007 v2**). The client's note is at the top: *"The client asked for changes: …"*. It also shows on the enquiry's timeline.
+2. Change the lines, save, and click **Send**. The client's **same link** now shows version 2, with **New** and **Changed** marks on what's different.
+
+**When they accept:** the quote is locked and shows **"Accepted by Farhana Akter · 13 Dec, 13:14"**. The enquiry moves to **Won**. And Rally sets up the booking for you (next tutorial).
+
+### Tutorial 5: The booking is set up: record payments
+
+The moment the client accepts, Rally creates:
+
+- **An event** in **Events**, status **Planning**, with the client, date and guests. It shows what the client pays, your budget (your cost from the quote) and the expected profit.
+- **Three invoices** in **Finance**, using the usual payment schedule:
+
+| Invoice | Amount | Status | Due |
+|---|---|---|---|
+| Deposit | 30% | Sent | in 3 days |
+| Second payment | 50% | Draft | 2 weeks before the event |
+| Final payment | 20% | Draft | a week after the event |
+
+The client sees the sent invoices on their quote link, under **Payments**.
+
+**When the client pays** (by bKash, Nagad, bank transfer or cash):
+1. Open **Finance** and click the invoice.
+2. Type the **amount**, choose the **method**, the **date** and the **reference** (for example the bKash transaction ID).
+3. Click **Record payment**. Part payments are fine: the invoice shows **Part paid** and the balance.
+4. Once the deposit is fully paid, the event becomes **Confirmed** by itself.
+
+**Later:**
+- When the second and final payments are due, open them in **Finance** and click **Mark as sent**.
+- **Overdue** invoices show in red; use the **Overdue** tab to see who to chase.
+- Made a mistake on an invoice that has no payment yet? Click **Void**. It keeps its number (numbers are never reused).
+- On the event page, move the event along: **Start (Live)** on the day, **Mark completed** after, and **Close the books** at the end.
+
+### Still to come
+
+Online payment by card or SSLCommerz, PDF quotes, approval for low-margin quotes, vendors and expenses, event agendas and tasks, guest tickets and check-in, the storefront, marketing and the mobile app. They arrive in that rough order.
 
 ## 13. Common questions
 
@@ -246,3 +318,4 @@ If someone has set up Rally on a computer for you (see the [technical guide](OPE
   3. Open the enquiry form link in another tab, send an enquiry, and watch it pop up in the Inbox.
   4. In the **Pipeline**, drag that new card to **Contacted**, add a note and set a reminder for two minutes from now.
   5. Open **Clients** and find the person you just made up.
+  6. Then follow the five tutorials in [section 12](#12-from-quote-to-paid-booking-step-by-step-tutorials) with that enquiry: make a quote, send it as a link, open the link in a private window to accept it, and record the deposit in **Finance**.
