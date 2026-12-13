@@ -527,7 +527,7 @@ export const epics = [
   epic(8, "p8-event-day", "Tickets, check-in and live operations", "2027-05-09", "Sell tickets, check guests in offline, and run the day with a live map of staff and shuttles.", [
     feature("Ticketing", "Ticket types, checkout with holds, promo codes and signed QR tickets.", [
       story("Sell tickets without overselling", "As an agency owner, I want tickets sold online with holds and promo codes, so that I never sell more seats than I have.", [
-        t("Ticket types: price, quantity, sales window, per-order limit", "H", ["api", "admin"], "FR-6.7", "Sales stop at quantity or window end", { pts: 2 }),
+        t("Ticket types: price, quantity, sales window, per-order limit", "H", ["api", "admin"], "FR-6.7", "Sales stop at quantity or window end", { pts: 2, done: true }),
         t("Ticket checkout with 10-minute holds and no overselling", "U", ["api", "portal", "payments"], "FR-10.5, BRL-06, TDD §10.3", "Two buyers never get the last seat; holds release within 1 min", { pts: 5 }),
         t("Promo codes", "M", ["api", "portal"], "FR-10.6", "Clear message for invalid or used-up codes", { pts: 2 }),
       ]),

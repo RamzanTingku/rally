@@ -1147,6 +1147,27 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/agenda/a_1": () => ({ status: 204, body: null }),
+      "/events/e_1/ticket-types": () => ({
+        status: 200,
+        body: {
+          ticketTypes: [
+            {
+              id: "tt_1",
+              name: "Student",
+              priceMinor: 0,
+              currency: "BDT",
+              quantity: 3,
+              sold: 2,
+              held: 1,
+              available: 0,
+              salesStart: null,
+              salesEnd: null,
+              perOrderLimit: 2,
+              state: "sold-out",
+            },
+          ],
+        },
+      }),
       "/team": () => ({
         status: 200,
         body: {
@@ -1230,6 +1251,23 @@ describe("events (FR-6.1)", () => {
     fireEvent.pointerUp(block, { clientY: 160, pointerId: 1 });
     await waitFor(() =>
       expect(calls.find((c) => c.path === "/agenda/a_1")?.body).toEqual({ start: "19:00", end: "20:00" }),
+    );
+    // FR-6.7: a sold-out free ticket says so; a new paid type posts its price in minor units.
+    const tix = await screen.findByTestId("tix-tt_1");
+    expect(tix.textContent).toContain("Free");
+    expect(tix.textContent).toContain("Sold out");
+    expect(tix.textContent).toContain("2 sold, 1 held, of 3");
+    fireEvent.change(screen.getByLabelText("Ticket name (e.g. Early bird)"), { target: { value: "VIP" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "5000" } });
+    fireEvent.change(screen.getByLabelText("How many"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add ticket type" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/events/e_1/ticket-types" && c.body)?.body).toMatchObject({
+        name: "VIP",
+        priceMinor: 500_000,
+        quantity: 20,
+        perOrderLimit: 10,
+      }),
     );
     // FR-6.6: guests by group with live counts; the planner records an RSVP by hand.
     expect((await screen.findByTestId("guest-counts")).textContent).toBe("7 comingWaiting: 1Yes: 3Maybe: 0No: 1");

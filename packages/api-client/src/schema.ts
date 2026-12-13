@@ -375,6 +375,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/{id}/ticket-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An event's ticket types, with what is left and whether they are on sale */
+        get: operations["events_getEventsIdTicketTypes"];
+        put?: never;
+        /** Add a ticket type (price 0 for free) */
+        post: operations["events_postEventsIdTicketTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/expenses": {
         parameters: {
             query?: never;
@@ -1076,6 +1094,41 @@ export interface paths {
         get: operations["tenancy_getTenantSlugAvailable"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ticket-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a ticket type; the quantity can't go below what is sold and held */
+        put: operations["events_putTicketTypesId"];
+        post?: never;
+        /** Remove a ticket type nobody has bought */
+        delete: operations["events_deleteTicketTypesId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ticket-types/{id}/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hold tickets for a checkout; refused when sold out, outside the sales window or over the limit */
+        post: operations["events_postTicketTypesIdHolds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2330,6 +2383,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    events_getEventsIdTicketTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ticketTypes: {
+                            available: number;
+                            currency: string;
+                            held: number;
+                            id: string;
+                            name: string;
+                            perOrderLimit: number;
+                            priceMinor: number;
+                            quantity: number;
+                            salesEnd: string | null;
+                            salesStart: string | null;
+                            sold: number;
+                            /** @enum {string} */
+                            state: "on-sale" | "not-yet" | "ended" | "sold-out";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdTicketTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @default 10 */
+                    perOrderLimit?: number;
+                    priceMinor: number;
+                    quantity: number;
+                    salesEnd?: string | null;
+                    salesStart?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
             };
         };
     };
@@ -4355,6 +4482,89 @@ export interface operations {
                     "application/json": {
                         available: boolean;
                         reason?: string;
+                    };
+                };
+            };
+        };
+    };
+    events_putTicketTypesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @default 10 */
+                    perOrderLimit?: number;
+                    priceMinor: number;
+                    quantity: number;
+                    salesEnd?: string | null;
+                    salesStart?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_deleteTicketTypesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_postTicketTypesIdHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    quantity: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: number;
+                        held: number;
                     };
                 };
             };

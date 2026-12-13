@@ -106,6 +106,69 @@ describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
   });
 });
 
+describe.runIf(() => available)("ticket types (FR-6.7)", () => {
+  it("stops sales at the quantity, outside the window and over the per-order limit", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const ev = (await call("POST", "/events", { name: "Tech meetup", type: "conference", clientName: "Dev BD" })).json()
+      .id;
+    const hour = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    const add = async (body: object) => {
+      const r = await call("POST", `/events/${ev}/ticket-types`, body);
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json().id as string;
+    };
+    const free = await add({ name: "Student", priceMinor: 0, quantity: 3, perOrderLimit: 2 });
+    const early = await add({ name: "Early bird", priceMinor: 50_000, quantity: 100, salesEnd: hour(-1) });
+    const vip = await add({ name: "VIP", priceMinor: 500_000, quantity: 10, salesStart: hour(24) });
+    expect(
+      (
+        await call("POST", `/events/${ev}/ticket-types`, {
+          name: "x",
+          priceMinor: 0,
+          quantity: 1,
+          salesStart: hour(2),
+          salesEnd: hour(1),
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    const hold = (id: string, quantity: number) => call("POST", `/ticket-types/${id}/holds`, { quantity });
+    expect((await hold(free, 2)).json()).toEqual({ held: 2, available: 1 });
+    expect((await hold(free, 2)).json().detail).toBe("Only 1 left");
+    expect((await hold(free, 3)).json().detail).toBe("At most 2 per order");
+    expect((await hold(free, 1)).statusCode).toBe(201);
+    expect((await hold(free, 1)).json().detail).toBe("Sold out");
+    expect((await hold(early, 1)).json().detail).toBe("Ticket sales have ended");
+    expect((await hold(vip, 1)).json().detail).toBe("Ticket sales haven't started yet");
+
+    const list = (await call("GET", `/events/${ev}/ticket-types`)).json().ticketTypes;
+    expect(list.map((t: { name: string; state: string; available: number }) => [t.name, t.state, t.available])).toEqual(
+      [
+        ["Student", "sold-out", 0],
+        ["Early bird", "ended", 100],
+        ["VIP", "not-yet", 10],
+      ],
+    );
+    // The quantity can't drop below what's taken; a type with holds can't be removed.
+    expect(
+      (await call("PUT", `/ticket-types/${free}`, { name: "Student", priceMinor: 0, quantity: 2 })).statusCode,
+    ).toBe(409);
+    expect(
+      (await call("PUT", `/ticket-types/${free}`, { name: "Student", priceMinor: 0, quantity: 5 })).statusCode,
+    ).toBe(204);
+    expect((await call("DELETE", `/ticket-types/${free}`)).statusCode).toBe(409);
+    expect((await call("DELETE", `/ticket-types/${vip}`)).statusCode).toBe(204);
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("GET", `/events/${ev}/ticket-types`, undefined, other)).json().ticketTypes).toEqual([]);
+    expect((await call("POST", `/ticket-types/${early}/holds`, { quantity: 1 }, other)).statusCode).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("agenda builder (FR-6.3)", () => {
   it("flags overlaps at one place and staff booked at two events, and still saves", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

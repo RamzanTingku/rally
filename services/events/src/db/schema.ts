@@ -77,6 +77,31 @@ export const guests = pgTable(
   (t) => [uniqueIndex("guests_token").on(t.token), index("guests_event").on(t.tenantId, t.eventId)],
 );
 
+/** Ticket types (FR-6.7): free or paid, a quantity, a sales window and a limit per order. */
+export const ticketTypes = pgTable(
+  "ticket_types",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 80 }).notNull(),
+    /** 0 for a free ticket */
+    priceMinor: minor("price_minor").notNull().default(0),
+    currency: char("currency", { length: 3 }).notNull(),
+    quantity: integer("quantity").notNull(),
+    sold: integer("sold").notNull().default(0),
+    /** Reserved by checkouts in progress */
+    held: integer("held").notNull().default(0),
+    salesStart: at("sales_start"),
+    salesEnd: at("sales_end"),
+    perOrderLimit: smallint("per_order_limit").notNull().default(10),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ticket_types_event").on(t.tenantId, t.eventId)],
+);
+
 /** Agenda sessions (FR-6.3): placed by day, time and place on the event's timeline. */
 export const agendaItems = pgTable(
   "agenda_items",
