@@ -321,6 +321,13 @@ When you **send** an invoice, the client also gets it by email (if you have thei
 
 **Vendor bills to pay.** **Finance** also lists every vendor bill that isn't fully paid, oldest due date first. The boxes at the top show how much you owe by how late it is: not due yet, 1–30, 31–60, 61–90, and over 90 days late. Late amounts are in red. You can pay a bill from here too.
 
+**Ledger.** At the bottom of **Finance**, the ledger lists all your money, newest first:
+- **Money in** (green): every payment a client made on an invoice, with the invoice number and transaction ID.
+- **Money out** (red): every expense and vendor bill payment.
+- The boxes on top show money in, money out and the **net** (in minus out).
+
+Filter by dates, event, client or method (cash, bank, bKash, Nagad). Filtering by client shows only that client's payments. Click **Export CSV** to download what you see, for your accountant or a spreadsheet.
+
 ## 15. What your client sees
 
 Your client never needs an account. Everything is on the private link you send with the quote.

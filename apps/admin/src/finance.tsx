@@ -5,6 +5,7 @@ import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { VendorBills } from "./bills";
+import { Ledger } from "./ledger";
 import { backdrop, btn, field, input, panelBox, primaryBtn, StagePill } from "./ui";
 
 type Status = "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -75,6 +76,7 @@ export function FinancePage() {
       </header>
       <PaymentChecks />
       <VendorBills />
+      <Ledger />
       <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {["", "overdue", "sent", "partially_paid", "paid", "draft", "void"].map((s) => (
           <button

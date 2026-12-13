@@ -373,6 +373,82 @@ describe.runIf(() => available)("event expenses (FR-11.1)", () => {
   });
 });
 
+describe.runIf(() => available)("payments ledger (FR-10.8)", () => {
+  it("lists money in and out with filters, and money in equals the invoice payments", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const eventId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: as, ...(payload ? { payload } : {}) });
+    const invoice = async (clientName: string) => {
+      const inv = (
+        await call("POST", "/invoices", {
+          clientName,
+          title: "Wedding deposit",
+          dueDate: "2027-01-31",
+          lines: [{ description: "Deposit", qtyMilli: 1000, unitPriceMinor: 10_000_000, vatBp: 0 }],
+        })
+      ).json();
+      await call("POST", `/invoices/${inv.id}/send`);
+      return inv.id as string;
+    };
+    const farhana = await invoice("Farhana Akter");
+    const acme = await invoice("Acme Ltd");
+    const pay = (id: string, amountMinor: number, method: string, paidOn: string) =>
+      call("POST", `/invoices/${id}/payments`, { amountMinor, method, paidOn, reference: "TX1" });
+    await pay(farhana, 3_000_000, "bkash", "2026-12-01");
+    await pay(farhana, 2_000_000, "bank", "2026-12-10");
+    await pay(acme, 4_000_000, "cash", "2026-12-05");
+    await call("POST", "/expenses", {
+      eventId,
+      description: "Stage lights",
+      paidTo: "Light House",
+      amountMinor: 1_500_000,
+      method: "cash",
+      paidOn: "2026-12-06",
+    });
+
+    const ledger = async (q = "") => (await call("GET", `/ledger${q}`)).json();
+    const all = await ledger();
+    expect(
+      all.entries.map((e: { direction: string; date: string; amountMinor: number }) => [
+        e.direction,
+        e.date,
+        e.amountMinor,
+      ]),
+    ).toEqual([
+      ["in", "2026-12-10", 2_000_000],
+      ["out", "2026-12-06", 1_500_000],
+      ["in", "2026-12-05", 4_000_000],
+      ["in", "2026-12-01", 3_000_000],
+    ]);
+    expect(all.entries[0]).toMatchObject({ party: "Farhana Akter", method: "bank", reference: "TX1" });
+    expect(all.entries[0].detail).toMatch(/^INV-\d{4}-0001 · Wedding deposit$/);
+    expect(all.entries[1]).toMatchObject({ party: "Light House", detail: "Stage lights", eventId });
+    // Money in is exactly what the invoices say was paid.
+    const { rows } = await pool.query("SELECT sum(paid_minor)::int AS paid FROM invoices WHERE tenant_id = $1", [
+      tenantId,
+    ]);
+    expect(all.totals).toEqual([
+      { currency: "BDT", inMinor: rows[0].paid, outMinor: 1_500_000, netMinor: rows[0].paid - 1_500_000 },
+    ]);
+
+    expect((await ledger("?client=farhana")).totals[0]).toMatchObject({ inMinor: 5_000_000, outMinor: 0 });
+    expect((await ledger("?method=cash")).totals[0]).toMatchObject({ inMinor: 4_000_000, outMinor: 1_500_000 });
+    expect((await ledger("?from=2026-12-05&to=2026-12-06")).entries).toHaveLength(2);
+    expect((await ledger(`?eventId=${eventId}`)).entries.map((e: { direction: string }) => e.direction)).toEqual([
+      "out",
+    ]);
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await app.inject({ method: "GET", url: "/v1/ledger", headers: other })).json()).toEqual({
+      entries: [],
+      totals: [],
+    });
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("vendor bill payments (FR-7.5)", () => {
   it("records each bill payment once as the event's expense, which can't be deleted here", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

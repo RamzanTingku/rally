@@ -424,7 +424,7 @@ export const epics = [
       ]),
       story("Refunds, ledger and reconciliation", "As a finance user, I want refunds, a ledger and a daily check against the gateway, so that every payment is accounted for.", [
         t("Refunds within refund terms", "H", ["api", "payments"], "FR-10.7, TDD §10.4", "Can't refund more than was paid", { pts: 3 }),
-        t("Payments ledger", "H", ["api", "admin"], "FR-10.8, TDD §12.4", "Ledger totals equal payments minus refunds", { pts: 3 }),
+        t("Payments ledger", "H", ["api", "admin"], "FR-10.8, TDD §12.4", "Ledger totals equal payments minus refunds", { pts: 3, done: true }),
         t("Daily reconciliation job and mismatch list", "M", ["api", "jobs", "payments"], "FR-10.9", "Missing payment listed next morning with one-click import", { pts: 3 }),
         t("Webhook and payment metrics: received, processed on time, rejected, lag, payments, reconciliation mismatches", "H", ["api", "payments", "monitoring"], "TDD §23.4, ops/datadog/dashboards/webhooks-payments.json", "Webhooks and payments dashboard fills; webhook-on-time SLO has data", { pts: 2 }),
       ]),
