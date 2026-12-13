@@ -230,7 +230,7 @@ export const epics = [
     ]),
     feature("Team and permissions", "Invites, several roles per person, editable and custom roles, and event-level assignment.", [
       story("Invite the team with the right roles", "As an agency owner, I want to invite staff with roles and limit them to their events, so that each person sees only what they need.", [
-        t("Team invites by email or WhatsApp with roles and 7-day expiry", "H", ["api", "admin"], "FR-2.3", "Invite can carry several roles; expired and revoked invites show a clear message", { pts: 3 }),
+        t("Team invites by email or WhatsApp with roles and 7-day expiry", "H", ["api", "admin"], "FR-2.3", "Invite can carry several roles; expired and revoked invites show a clear message", { pts: 3, done: true }),
         t("Several roles per member: permissions are the union of their roles", "H", ["api", "security"], "FR-2.4, FR-2.10, TDD §6.2, §17.2", "A Planner + Finance member can do both; removing a role takes effect on the next request", { pts: 2 }),
         t("Roles and access editor: edit built-in roles, create custom roles, Owner-only permissions locked", "H", ["api", "admin", "security"], "FR-2.10, SRS §3.2, TDD §17.2", "Admin can't grant a permission they don't have; a role in use can't be deleted; the last Owner can't be removed; every change audited", { pts: 5 }),
         t("Team screen: members, roles, event access, suspend and remove", "M", ["admin"], "FR-2.3, FR-2.5, FR-2.10", "Matches docs/design/screens/admin/Team.dc.html", { pts: 3 }),

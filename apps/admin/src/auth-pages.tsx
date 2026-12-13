@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "./api";
-import { useI18n } from "./i18n";
+import { useI18n, type MessageKey } from "./i18n";
 import { DEMO_SESSION, useSession } from "./session";
 
 /** Split layout from the design (admin/SignIn): brand panel on the left, the form on the right. */
@@ -297,6 +297,74 @@ export function ResetPasswordPage() {
             hint={t("auth.passwordHint")}
           />
           <Submit busy={form.busy}>{t("reset.submit")}</Submit>
+        </form>
+      )}
+    </AuthLayout>
+  );
+}
+
+/** Joining an agency from an emailed invitation (FR-2.4). */
+export function JoinPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { token } = useSearch({ strict: false }) as { token?: string };
+  const [invite, setInvite] = useState<{ email: string; role: string; hasAccount: boolean } | null>(null);
+  const [bad, setBad] = useState(false);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    api<{ email: string; role: string; hasAccount: boolean }>(`/public/invites/${encodeURIComponent(token ?? "")}`)
+      .then(setInvite)
+      .catch(() => setBad(true));
+  }, [token]);
+  const form = useForm(async () => {
+    await api(`/public/invites/${encodeURIComponent(token ?? "")}/accept`, {
+      body: invite?.hasAccount ? { password } : { name, password },
+    });
+    setDone(true);
+  });
+  return (
+    <AuthLayout>
+      <h1 style={h1}>{t("join.title")}</h1>
+      {bad ? (
+        <Alert>{t("join.bad")}</Alert>
+      ) : !invite ? (
+        <p>…</p>
+      ) : done ? (
+        <>
+          <Alert tone="ok">{t("join.done")}</Alert>
+          <button type="button" style={primary} onClick={() => void navigate({ to: "/sign-in" })}>
+            {t("signIn.submit")}
+          </button>
+        </>
+      ) : (
+        <form onSubmit={form.onSubmit} style={stack}>
+          <p style={{ margin: 0 }}>
+            {t("join.as")
+              .replace("{email}", invite.email)
+              .replace("{role}", t(`team.role.${invite.role}` as MessageKey))}
+          </p>
+          {form.error && <Alert>{form.error}</Alert>}
+          {!invite.hasAccount && (
+            <Field
+              label={t("auth.name")}
+              value={name}
+              onChange={setName}
+              autoComplete="name"
+              error={form.fields.name}
+            />
+          )}
+          <Field
+            label={invite.hasAccount ? t("auth.password") : t("auth.newPassword")}
+            type="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete={invite.hasAccount ? "current-password" : "new-password"}
+            error={form.fields.password}
+            {...(invite.hasAccount ? {} : { hint: t("auth.passwordHint") })}
+          />
+          <Submit busy={form.busy}>{t("join.submit")}</Submit>
         </form>
       )}
     </AuthLayout>

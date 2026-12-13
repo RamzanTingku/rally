@@ -1024,3 +1024,54 @@ describe("clients (FR-4.1)", () => {
     expect(within(dialog).getByText(/INV-2026-0002/)).toBeTruthy();
   });
 });
+
+describe("team (FR-2.4)", () => {
+  it("lists members and invites someone by email with a role", async () => {
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/team": () => ({
+        status: 200,
+        body: {
+          myRole: "owner",
+          members: [{ userId: "u_1", name: "Ayesha Rahman", email: "ayesha@example.test", role: "owner", you: true }],
+          invites: [],
+        },
+      }),
+      "/team/invites": () => ({
+        status: 201,
+        body: { id: "i_1", email: "rina@example.test", role: "finance", expiresAt: "2026-12-20T00:00:00.000Z" },
+      }),
+    });
+    render(<App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Ayesha Rahman")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "rina@example.test" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "finance" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/team/invites")?.body).toEqual({
+        email: "rina@example.test",
+        role: "finance",
+      }),
+    );
+  });
+
+  it("joins from the emailed link with a name and password", async () => {
+    const calls = fakeApi({
+      "/public/invites/tok123456789012345678901": () => ({
+        status: 200,
+        body: { email: "rina@example.test", role: "planner", hasAccount: false },
+      }),
+      "/public/invites/tok123456789012345678901/accept": () => ({ status: 200, body: { email: "rina@example.test" } }),
+    });
+    render(<App history={at("/join?token=tok123456789012345678901")} />);
+    expect(await screen.findByText(/joining as Planner with rina@example.test/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Rina" } });
+    fireEvent.change(screen.getByLabelText(/New password/), { target: { value: "a-long-password-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join the team" }));
+    expect(await screen.findByText(/You're in/)).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith("/accept"))?.body).toEqual({
+      name: "Rina",
+      password: "a-long-password-9",
+    });
+  });
+});

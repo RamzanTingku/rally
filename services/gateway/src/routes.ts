@@ -46,7 +46,8 @@ export const ROUTES: Route[] = [
   { path: "/tenant", service: "tenancy", access: "user" },
   { path: "/public/agencies", service: "tenancy", access: "public" },
   { path: "/billing", service: "tenancy", access: "user" },
-  { path: "/team", service: "tenancy", access: "user" },
+  { path: "/team", service: "identity", access: "user" },
+  { path: "/public/invites", service: "identity", access: "public" },
   { path: "/platform", service: "tenancy", access: "user" },
   // leads
   { path: "/forms", service: "leads", access: "user" },

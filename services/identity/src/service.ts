@@ -7,6 +7,7 @@ import { authRoutes } from "./routes.js";
 import { accounts } from "./auth/accounts.js";
 import { hibpCheck, noBreachCheck } from "./auth/passwords.js";
 import { mailerFromEnv } from "./mail.js";
+import { teamRoutes } from "./team.js";
 
 /**
  * Users, sign-in, two-step email codes, sessions, team, roles and permissions (FR-2).
@@ -45,13 +46,10 @@ export const service = defineService({
       env.BREACHED_PASSWORD_CHECK === "off"
         ? noBreachCheck
         : hibpCheck({ onError: (e) => logger.warn({ err: e }, "breached-password check unavailable; skipped") });
-    const acc = accounts({
-      store,
-      tokens,
-      breached,
-      mail: mailerFromEnv(env, logger),
-      appUrl: (env.WEB_ADMIN_URL ?? "http://localhost:5173").replace(/\/+$/, ""),
-    });
+    const mail = mailerFromEnv(env, logger);
+    const appUrl = (env.WEB_ADMIN_URL ?? "http://localhost:5173").replace(/\/+$/, "");
+    const acc = accounts({ store, tokens, breached, mail, appUrl });
     authRoutes(v1, { tokens, store, accounts: acc });
+    teamRoutes(v1, { pool, mail, appUrl, breached });
   },
 });
