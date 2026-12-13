@@ -1199,3 +1199,70 @@ describe("vendors (FR-7.1)", () => {
     );
   });
 });
+
+describe("dashboard work row (FR-14.1)", () => {
+  it("shows upcoming events, money owed with overdue invoices, and tasks due", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads": () => ({ status: 200, body: { leads: [] } }),
+      "/events": () => ({
+        status: 200,
+        body: { events: [{ id: "e_1", name: "Rahman wedding", startDate: "2099-02-14", status: "confirmed" }] },
+      }),
+      "/invoices": () => ({
+        status: 200,
+        body: {
+          invoices: [
+            {
+              id: "i_1",
+              number: "INV-2026-0003",
+              clientName: "Rahman",
+              status: "sent",
+              overdue: true,
+              balanceMinor: 5_000_000,
+              currency: "BDT",
+            },
+            {
+              id: "i_2",
+              number: "INV-2026-0004",
+              clientName: "Acme",
+              status: "partially_paid",
+              overdue: false,
+              balanceMinor: 2_500_000,
+              currency: "BDT",
+            },
+            {
+              id: "i_3",
+              number: "INV-2026-0005",
+              clientName: "Acme",
+              status: "paid",
+              overdue: false,
+              balanceMinor: 0,
+              currency: "BDT",
+            },
+          ],
+        },
+      }),
+      "/events/tasks/due": () => ({
+        status: 200,
+        body: {
+          tasks: [
+            {
+              id: "t_1",
+              eventId: "e_1",
+              eventName: "Rahman wedding",
+              title: "Confirm the venue booking",
+              dueDate: "2026-12-01",
+              done: false,
+            },
+          ],
+        },
+      }),
+    });
+    render(<App history={at("/")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Rahman wedding")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("dash-owed").textContent).toContain("75,000.00"));
+    expect(screen.getByTestId("dash-overdue").textContent).toBe("Overdue invoices: 1");
+    expect(await screen.findByText("Confirm the venue booking")).toBeTruthy();
+  });
+});

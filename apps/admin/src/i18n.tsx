@@ -373,6 +373,13 @@ const en = {
   "exp.add": "Add expense",
   "exp.delete": "Delete expense",
   "exp.deleteAsk": "Delete this expense?",
+  "dash.upcoming": "Upcoming events",
+  "dash.noEvents": "No events coming up.",
+  "dash.owed": "Clients owe you",
+  "dash.overdue": "Overdue invoices: {n}",
+  "dash.toFinance": "Open Finance →",
+  "dash.tasks": "Tasks due this week",
+  "dash.noTasks": "Nothing due this week.",
 } as const;
 
 type Key = keyof typeof en;
@@ -748,6 +755,13 @@ const bn: Record<Key, string> = {
   "exp.add": "খরচ যোগ করুন",
   "exp.delete": "খরচ মুছুন",
   "exp.deleteAsk": "এই খরচটি মুছবেন?",
+  "dash.upcoming": "আসন্ন ইভেন্ট",
+  "dash.noEvents": "সামনে কোনো ইভেন্ট নেই।",
+  "dash.owed": "ক্লায়েন্টদের কাছে পাওনা",
+  "dash.overdue": "সময় পেরোনো ইনভয়েস: {n}",
+  "dash.toFinance": "ফিন্যান্স খুলুন →",
+  "dash.tasks": "এ সপ্তাহের কাজ",
+  "dash.noTasks": "এ সপ্তাহে কিছু বাকি নেই।",
 };
 
 export type Lang = "en" | "bn";
