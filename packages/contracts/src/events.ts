@@ -260,6 +260,24 @@ export const expenseRecorded = defineEvent({
   data: z.object({ expenseId: id, eventId: id, spent: money }),
 });
 
+export const billPaid = defineEvent({
+  type: "bill.paid",
+  version: 1,
+  source: "events",
+  description: "The agency paid (part of) a vendor bill (FR-7.5); the money service records it as the event's expense.",
+  data: z.object({
+    billId: id,
+    paymentId: id,
+    eventId: id,
+    vendorName: z.string(),
+    description: z.string(),
+    amount: money,
+    method: z.string(),
+    paidOn: z.string(),
+    paidBy: id,
+  }),
+});
+
 export const invoicePaid = defineEvent({
   type: "invoice.paid",
   version: 1,
@@ -325,6 +343,7 @@ export const EVENTS = [
   paymentSucceeded,
   invoicePaid,
   expenseRecorded,
+  billPaid,
   paymentSubscriptionPaid,
   messageDelivered,
 ] as const;

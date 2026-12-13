@@ -3,6 +3,7 @@ import { eventRoutes } from "./event-routes.js";
 import { taskRoutes } from "./tasks.js";
 import { vendorRoutes } from "./vendors.js";
 import { guestRoutes } from "./guests.js";
+import { billRoutes } from "./bills.js";
 import { alertOnSpend, confirmOnDeposit, createFromQuote } from "./handlers.js";
 
 /**
@@ -20,6 +21,7 @@ export const service = defineService({
     taskRoutes(v1, { pool });
     vendorRoutes(v1, { pool });
     guestRoutes(v1, { pool });
+    billRoutes(v1, { pool });
   },
   handlers: [createFromQuote, confirmOnDeposit, alertOnSpend],
 });

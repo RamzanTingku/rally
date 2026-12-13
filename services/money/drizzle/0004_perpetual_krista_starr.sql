@@ -1,0 +1,1 @@
+ALTER TABLE "expenses" ADD COLUMN "bill_payment_id" char(26);

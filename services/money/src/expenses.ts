@@ -21,6 +21,8 @@ const Expense = z.object({
   currency: z.string(),
   method: z.string(),
   paidOn: z.string(),
+  /** Paid against a vendor bill (FR-7.5): change it on the bill, not here */
+  fromBill: z.boolean(),
 });
 type Row = Record<string, unknown>;
 const toExpense = (r: Row) => ({
@@ -32,6 +34,7 @@ const toExpense = (r: Row) => ({
   currency: String(r.currency).trim(),
   method: String(r.method),
   paidOn: day(r.paid_on),
+  fromBill: r.bill_payment_id != null,
 });
 
 /** Event expenses (FR-11.1): what the agency paid out for an event, and the total for its profit. */
@@ -92,7 +95,7 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       const b = req.body;
       const id = ulid();
       await recordExpense(pool(), { id, tenantId, ...b, recordedBy: userId });
-      return reply.code(201).send({ id, ...b });
+      return reply.code(201).send({ id, ...b, fromBill: false });
     },
   );
 
@@ -108,8 +111,19 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
     },
     async (req, reply) => {
       const { tenantId } = member(req);
-      const r = await pool().query("DELETE FROM expenses WHERE tenant_id = $1 AND id = $2", [tenantId, req.params.id]);
-      if (!r.rowCount) throw new AppError("not-found", "No such expense");
+      const r = await pool().query<{ bill_payment_id: string | null }>(
+        "DELETE FROM expenses WHERE tenant_id = $1 AND id = $2 AND bill_payment_id IS NULL RETURNING id",
+        [tenantId, req.params.id],
+      );
+      if (!r.rowCount) {
+        const bill = await pool().query("SELECT 1 FROM expenses WHERE tenant_id = $1 AND id = $2", [
+          tenantId,
+          req.params.id,
+        ]);
+        if (bill.rowCount)
+          throw new AppError("conflict", "This was paid against a vendor bill, so it can't be deleted here");
+        throw new AppError("not-found", "No such expense");
+      }
       return reply.code(204).send(null);
     },
   );

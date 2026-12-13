@@ -77,6 +77,44 @@ export const guests = pgTable(
   (t) => [uniqueIndex("guests_token").on(t.token), index("guests_event").on(t.tenantId, t.eventId)],
 );
 
+/** Vendor bills, i.e. payables (FR-7.5): what a booked vendor charges, paid in one or more parts. */
+export const vendorBills = pgTable(
+  "vendor_bills",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    bookingId: char("booking_id", { length: 26 })
+      .notNull()
+      .references(() => vendorBookings.id),
+    /** The vendor's own invoice number */
+    reference: varchar("reference", { length: 60 }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    paidMinor: bigint("paid_minor", { mode: "number" }).notNull().default(0),
+    currency: char("currency", { length: 3 }).notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("vendor_bills_due").on(t.tenantId, t.dueDate)],
+);
+
+export const billPayments = pgTable(
+  "bill_payments",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    billId: char("bill_id", { length: 26 })
+      .notNull()
+      .references(() => vendorBills.id, { onDelete: "cascade" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** cash, bank, bkash or nagad */
+    method: varchar("method", { length: 12 }).notNull(),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    paidBy: char("paid_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("bill_payments_bill").on(t.tenantId, t.billId)],
+);
+
 /** Budget warnings (FR-11.3): one row per event and threshold, written the first time spending reaches it. */
 export const budgetAlerts = pgTable(
   "budget_alerts",

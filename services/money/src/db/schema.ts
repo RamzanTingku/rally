@@ -137,6 +137,8 @@ export const expenses = pgTable(
     method: varchar("method", { length: 12 }).notNull(),
     paidOn: date("paid_on", { mode: "string" }).notNull(),
     recordedBy: char("recorded_by", { length: 26 }).notNull(),
+    /** Set when the expense is a vendor bill payment (FR-7.5); it is then changed on the bill, not here */
+    billPaymentId: char("bill_payment_id", { length: 26 }),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("expenses_event").on(t.tenantId, t.eventId)],

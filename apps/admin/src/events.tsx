@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
 import { EventVendors } from "./vendors";
+import { EventBills } from "./bills";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
@@ -277,6 +278,7 @@ export function EventPage() {
       <Checklist eventId={eventId} />
       <EventGuests eventId={eventId} eventName={e.name} />
       <EventVendors eventId={eventId} currency={e.currency} />
+      <EventBills eventId={eventId} currency={e.currency} />
       <Expenses eventId={eventId} currency={e.currency} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>

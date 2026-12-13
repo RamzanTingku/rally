@@ -921,6 +921,70 @@ describe("invoices (FR-10.2)", () => {
   });
 });
 
+describe("vendor bills (FR-7.5)", () => {
+  it("shows what is owed by age, highlights late bills and pays part of one", async () => {
+    const bill = {
+      id: "b_1",
+      bookingId: "k_1",
+      eventId: "e_1",
+      eventName: "Office dinner",
+      vendorName: "Dhaka Kitchen",
+      what: "Dinner for 80",
+      reference: "DK-17",
+      amountMinor: 5_000_000,
+      paidMinor: 3_000_000,
+      balanceMinor: 2_000_000,
+      currency: "BDT",
+      dueDate: "2026-11-03",
+      status: "overdue",
+      daysLate: 40,
+      payments: [{ amountMinor: 3_000_000, method: "bkash", paidOn: "2026-12-01" }],
+    };
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/invoices": () => ({ status: 200, body: { invoices: [] } }),
+      "/invoices/claims": () => ({ status: 200, body: { claims: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+      "/bills": () => ({
+        status: 200,
+        body: {
+          bills: [bill],
+          aging: [
+            {
+              currency: "BDT",
+              notYetDue: 0,
+              late1to30: 0,
+              late31to60: 2_000_000,
+              late61to90: 0,
+              lateOver90: 0,
+              totalMinor: 2_000_000,
+            },
+          ],
+        },
+      }),
+      "/bills/b_1/payments": () => ({ status: 201, body: { id: "p_1" } }),
+    });
+    render(<App history={at("/finance")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const aging = await screen.findByTestId("aging-BDT");
+    expect(aging.textContent).toContain("31–60 days late");
+    expect(aging.textContent).toContain("20,000.00");
+    const row = screen.getByTestId("bill-b_1");
+    expect(row.textContent).toContain("40 days late");
+    expect(row.textContent).toContain("Office dinner");
+    expect(calls.find((c) => c.path === "/bills")?.query).toBe("open=1");
+    fireEvent.click(within(row).getByRole("button", { name: "Pay" }));
+    fireEvent.change(within(row).getByLabelText("Amount to pay: Dhaka Kitchen"), { target: { value: "15000" } });
+    fireEvent.change(within(row).getByLabelText("Paid by"), { target: { value: "bank" } });
+    fireEvent.click(within(row).getByRole("button", { name: "Record payment" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/bills/b_1/payments")?.body).toMatchObject({
+        amountMinor: 1_500_000,
+        method: "bank",
+      }),
+    );
+  });
+});
+
 describe("events (FR-6.1)", () => {
   it("shows an event made from a quote, its money and invoices, and moves its status", async () => {
     let status = "confirmed";

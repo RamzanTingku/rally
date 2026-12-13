@@ -274,6 +274,11 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 - Their answer shows on the event straight away, with the totals at the top: how many people are coming, and how many said Yes, Maybe, No or haven't answered yet.
 - If a guest tells you by phone, change their answer yourself in the list. Click **✕** to remove a guest.
 
+**Vendor bills.** When a booked vendor sends their bill, add it under **Vendor bills**: choose the booking (the amount fills in from the agreed price), set the due date, and type the vendor's bill number if it has one. Click **Add bill**.
+- To pay, click **Pay** on the bill. Type how much you're paying now (all of it or part), how you paid and the date, then click **Record payment**. The bill shows what is paid and what is **still owed**.
+- Each payment is added to the event's **Expenses** for you, so don't record it there again. A bill payment can't be deleted from the expenses list.
+- A bill that is past its due date and not fully paid shows in **red**, with how many days late it is.
+
 **Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
 
 **The money tiles** at the top of the event:
@@ -304,6 +309,8 @@ Clients often pay by bKash, Nagad or bank transfer. Rally lets them tell you, an
 A report never changes what the client owes until you verify it. Planners can't verify payments; finance and owners can.
 
 When you **send** an invoice, the client also gets it by email (if you have their email). Unpaid invoices remind the client by email 1, 3 and 7 days after the due date, and stop as soon as the invoice is paid.
+
+**Vendor bills to pay.** **Finance** also lists every vendor bill that isn't fully paid, oldest due date first. The boxes at the top show how much you owe by how late it is: not due yet, 1–30, 31–60, 61–90, and over 90 days late. Late amounts are in red. You can pay a bill from here too.
 
 ## 15. What your client sees
 
