@@ -5,7 +5,14 @@
   },
   "form": {
     "title": "{form}",
-    "intro": "An enquiry form by {agency}. The form itself arrives with the forms tickets."
+    "intro": "Tell {agency} about your event and they'll get back to you, usually on WhatsApp.",
+    "offline": "Forms need the Rally API (set RALLY_API_URL).",
+    "send": "Send enquiry",
+    "sending": "Sending…",
+    "sent": "Thank you! Your enquiry is in.",
+    "sentBody": "{agency} will contact you soon."
   },
-  "lang": { "switch": "বাংলা" }
+  "lang": {
+    "switch": "বাংলা"
+  }
 }

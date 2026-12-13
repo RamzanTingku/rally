@@ -9,6 +9,7 @@ export interface Session {
   /** The agency's name; empty until the user has created or joined one. */
   agency: string;
   tenantId?: string;
+  agencySlug?: string;
   trialEndsAt?: string | null;
   accessToken: string;
 }
@@ -30,7 +31,7 @@ const Ctx = createContext<SessionState | null>(null);
 async function withAgency(base: Omit<Session, "agency">): Promise<Session> {
   if (!base.tenantId) return { ...base, agency: "" };
   const a = await api<Agency>("/tenant", { token: base.accessToken });
-  return { ...base, agency: a.name, trialEndsAt: a.trialEndsAt };
+  return { ...base, agency: a.name, agencySlug: a.slug, trialEndsAt: a.trialEndsAt };
 }
 
 /** Builds the session from fresh tokens, moving into the user's first agency if the token has none yet. */

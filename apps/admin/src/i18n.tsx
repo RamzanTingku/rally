@@ -64,6 +64,19 @@ const en = {
   "agency.currency": "Base currency",
   "agency.submit": "Start my trial",
   "trial.endsOn": "Pro trial · ends {date}",
+  "inbox.lead": "Every enquiry from your forms, newest first.",
+  "inbox.share": "Your enquiry form",
+  "inbox.copy": "Copy link",
+  "inbox.copied": "Copied",
+  "inbox.whatsapp": "Share on WhatsApp",
+  "inbox.empty": "No enquiries yet. Share your form link to get the first one.",
+  "inbox.when": "Received",
+  "inbox.who": "Contact",
+  "inbox.what": "Event",
+  "inbox.stage": "Stage",
+  "inbox.guests": "guests",
+  "inbox.new": "New",
+  "inbox.failed": "The inbox didn’t load. Retrying…",
 } as const;
 
 type Key = keyof typeof en;
@@ -131,6 +144,19 @@ const bn: Record<Key, string> = {
   "agency.currency": "মূল মুদ্রা",
   "agency.submit": "ট্রায়াল শুরু করুন",
   "trial.endsOn": "Pro ট্রায়াল · শেষ {date}",
+  "inbox.lead": "আপনার ফর্ম থেকে আসা সব জিজ্ঞাসা, নতুনগুলো আগে।",
+  "inbox.share": "আপনার জিজ্ঞাসা ফর্ম",
+  "inbox.copy": "লিংক কপি করুন",
+  "inbox.copied": "কপি হয়েছে",
+  "inbox.whatsapp": "WhatsApp-এ শেয়ার করুন",
+  "inbox.empty": "এখনও কোনো জিজ্ঞাসা নেই। প্রথমটি পেতে ফর্মের লিংক শেয়ার করুন।",
+  "inbox.when": "পাওয়া গেছে",
+  "inbox.who": "যোগাযোগ",
+  "inbox.what": "ইভেন্ট",
+  "inbox.stage": "ধাপ",
+  "inbox.guests": "অতিথি",
+  "inbox.new": "নতুন",
+  "inbox.failed": "ইনবক্স লোড হয়নি। আবার চেষ্টা করা হচ্ছে…",
 };
 
 export type Lang = "en" | "bn";

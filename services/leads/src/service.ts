@@ -1,4 +1,7 @@
-import { defineService } from "@rally/service-kit";
+import { tenantCreated } from "@rally/contracts";
+import { defineService, on } from "@rally/service-kit";
+import { createDefaultForm } from "./db/store.js";
+import { leadRoutes } from "./routes.js";
 
 /**
  * Forms, submissions, the inbox, and the WhatsApp and Facebook channels (FR-3).
@@ -9,6 +12,8 @@ export const service = defineService({
   port: 4103,
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
-  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
-  routes: () => {},
+  // A new agency gets its enquiry form straight away, so it has something to share on day one.
+  handlers: [on(tenantCreated, async (event, db) => createDefaultForm(db, event.data.tenantId))],
+  // Every route sits under /v1 behind the gateway's context token.
+  routes: (v1, { pool }) => leadRoutes(v1, { pool }),
 });

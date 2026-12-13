@@ -89,6 +89,14 @@ describe.runIf(() => available)("agency sign-up (FR-1.1)", () => {
     });
     expect(current.json()).toMatchObject({ id: t.id, trialEndsAt: t.trialEndsAt });
     expect((await app.inject({ method: "GET", url: "/v1/tenant", headers: asUser })).statusCode).toBe(404);
+
+    // The portal finds it by its address, without signing in.
+    const pub = await app.inject({ method: "GET", url: `/v1/public/agencies/${slug}`, headers: contextHeaders() });
+    expect(pub.json()).toEqual({ tenantId: t.id, slug, name: "Alpha Events", hosts: [] });
+    expect(
+      (await app.inject({ method: "GET", url: "/v1/public/agencies/nobody-here", headers: contextHeaders() }))
+        .statusCode,
+    ).toBe(404);
     expect(
       (await app.inject({ method: "POST", url: "/v1/tenant", headers: contextHeaders(), payload: body })).statusCode,
     ).toBe(401);

@@ -1,5 +1,18 @@
 {
-  "storefront": { "title": "{agency}", "intro": "{agency}-এর ট্রিপ ও ইভেন্ট। অফারগুলো স্টোরফ্রন্ট টিকেটের সাথে আসবে।" },
-  "form": { "title": "{form}", "intro": "{agency}-এর একটি এনকোয়ারি ফর্ম। ফর্মটি ফর্ম টিকেটের সাথে আসবে।" },
-  "lang": { "switch": "English" }
+  "storefront": {
+    "title": "{agency}",
+    "intro": "{agency}-এর ট্রিপ ও ইভেন্ট। অফারগুলো স্টোরফ্রন্ট টিকেটের সাথে আসবে।"
+  },
+  "form": {
+    "title": "{form}",
+    "intro": "আপনার ইভেন্টের কথা {agency}-কে জানান; সাধারণত WhatsApp-এ উত্তর দেবে।",
+    "offline": "ফর্মের জন্য Rally API লাগবে (RALLY_API_URL)।",
+    "send": "জিজ্ঞাসা পাঠান",
+    "sending": "পাঠানো হচ্ছে…",
+    "sent": "ধন্যবাদ! আপনার জিজ্ঞাসা পৌঁছেছে।",
+    "sentBody": "{agency} শীঘ্রই আপনার সাথে যোগাযোগ করবে।"
+  },
+  "lang": {
+    "switch": "English"
+  }
 }

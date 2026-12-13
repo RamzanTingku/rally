@@ -273,7 +273,7 @@ export const epics = [
         t("Spam protection: Turnstile, honeypot, rate limits", "H", ["api", "portal", "security"], "FR-3.6", "Floods blocked; normal users never challenged"),
       ]),
       story("Every submission becomes a lead", "As a planner, I want each submission turned into a lead with consent recorded, so that nothing is copied by hand.", [
-        t("Submission pipeline: validate, normalise phone, upsert contact, create lead, record consent", "H", ["api"], "TDD §14.2", "Same person in different phone formats becomes one contact"),
+        t("Submission pipeline: validate, normalise phone, upsert contact, create lead, record consent", "H", ["api"], "TDD §14.2", "Same person in different phone formats becomes one contact", { done: true }),
       ]),
     ]),
     feature("Leads inbox and pipeline", "Inbox, notifications, pipeline board, lead detail and clean-up tools.", [
