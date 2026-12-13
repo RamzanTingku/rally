@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@rally/shared": "workspace:*",
     "@rally/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",

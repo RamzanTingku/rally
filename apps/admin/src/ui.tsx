@@ -64,3 +64,35 @@ export function StagePill({ stage, label }: { stage: string; label: string }) {
     </span>
   );
 }
+
+/** Shared control styles, so dialogs and forms look the same everywhere. */
+export const btn = {
+  padding: "6px 12px",
+  borderRadius: 8,
+  border: "1.5px solid #d8d5cc",
+  background: "#fff",
+  font: "inherit",
+  cursor: "pointer",
+} as const;
+export const primaryBtn = { ...btn, background: "var(--color-blue)", color: "#fff", border: 0 } as const;
+export const backdrop = {
+  backdropFilter: "blur(2px)",
+  zIndex: 30,
+  position: "fixed",
+  inset: 0,
+  background: "rgba(0,0,0,.35)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 12,
+} as const;
+export const panelBox = {
+  background: "#fff",
+  borderRadius: 16,
+  padding: 28,
+  boxShadow: "var(--shadow-2)",
+  maxHeight: "calc(100vh - 24px)",
+  overflowY: "auto",
+} as const;
+export const field = { display: "flex", flexDirection: "column", gap: 6, fontWeight: 600, fontSize: 13 } as const;
+export const input = { height: 38, padding: "0 10px", font: "inherit", fontWeight: 400 } as const;

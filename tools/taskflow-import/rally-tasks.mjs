@@ -363,7 +363,7 @@ export const epics = [
     feature("Clients and quotes", "Clients, catalogue, quote builder, PDFs and conversion to events.", [
       story("Client records and catalogue", "As a planner, I want clients and a priced catalogue in one place, so that quotes take minutes, not hours.", [
         t("Clients module", "H", ["api", "admin"], "FR-4.1", "Client page shows lifetime revenue and history", { pts: 3 }),
-        t("Catalogue items and packages", "H", ["api", "admin"], "FR-4.2", "Price changes don't alter sent quotes", { pts: 3 }),
+        t("Catalogue items and packages", "H", ["api", "admin"], "FR-4.2", "Price changes don't alter sent quotes", { pts: 3, done: true }),
         t("Convert lead to client with draft quote, or to guest", "H", ["api", "admin"], "FR-3.16", "Converted records carry the form answers", { pts: 2 }),
       ]),
       story("Build and send quotes", "As a planner, I want to build a priced quote and send it as a PDF or WhatsApp link, so that the client can say yes the same day.", [

@@ -454,3 +454,68 @@ describe("notes and reminders", () => {
     );
   });
 });
+
+describe("catalogue", () => {
+  it("lists items with margin, adds an item priced by markup, and builds a package", async () => {
+    const items = [
+      {
+        id: "i_1",
+        name: "Kacchi dinner",
+        description: null,
+        category: "Catering",
+        unit: "per_guest",
+        currency: "BDT",
+        priceMinor: 125_000,
+        costMinor: 90_000,
+        vendorName: "Star Caterers",
+        archived: false,
+      },
+    ];
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/catalog": () => ({ status: 200, body: { items, packages: [] } }),
+      "/catalog/items": () => ({ status: 201, body: { id: "i_2" } }),
+      "/catalog/packages": () => ({ status: 201, body: { id: "p_1" } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/catalogue")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Kacchi dinner")).toBeTruthy();
+    expect(screen.getByText("28.0%")).toBeTruthy(); // (1250 − 900) / 1250
+    expect(screen.getByText("Catering · Star Caterers")).toBeTruthy();
+
+    // Add an item: ৳55,000 cost with a 25% markup sells for ৳68,750.
+    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add item" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "Stage décor" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Your cost/ }), { target: { value: "55,000" } });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /markup/ }));
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Markup %" }), { target: { value: "25" } });
+    expect(within(dialog).getByText(/68,750/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/catalog/items")?.body).toMatchObject({
+        name: "Stage décor",
+        unit: "each",
+        currency: "BDT",
+        costMinor: 5_500_000,
+        priceMinor: 6_875_000,
+      }),
+    );
+
+    // A package from the catalogue's items.
+    fireEvent.click(screen.getByRole("button", { name: "Add package" }));
+    const pkg = await screen.findByRole("dialog", { name: "Add package" });
+    fireEvent.change(within(pkg).getByRole("textbox", { name: "Name" }), { target: { value: "Wedding dinner" } });
+    fireEvent.change(within(pkg).getByRole("combobox", { name: "Item" }), { target: { value: "i_1" } });
+    expect(within(pkg).getByText(/per guest/, { selector: "strong" })).toBeTruthy();
+    fireEvent.click(within(pkg).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/catalog/packages")?.body).toEqual({
+        name: "Wedding dinner",
+        category: null,
+        currency: "BDT",
+        parts: [{ itemId: "i_1", qtyMilli: 1000 }],
+      }),
+    );
+  });
+});
