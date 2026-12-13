@@ -624,7 +624,7 @@ export const epics = [
     feature("Accessibility and language", "axe checks, screen readers and the Bangla pass.", [
       story("Usable with a screen reader and in Bangla", "As a user, I want the admin to work with a screen reader and in Bangla, so that nobody on the team is left out.", [
         t("Accessibility pass: axe checks and a screen-reader run", "H", ["admin", "portal", "testing"], "NFR-08", "No serious or critical axe violations", { pts: 3 }),
-        t("Bangla translation pass and missing-key check in CI", "H", ["admin", "portal"], "NFR-10", "Every key exists in en and bn", { pts: 3 }),
+        t("Bangla translation pass and missing-key check in CI", "H", ["admin", "portal"], "NFR-10", "Every key exists in en and bn", { pts: 3, done: true }),
       ]),
     ]),
   ]),
