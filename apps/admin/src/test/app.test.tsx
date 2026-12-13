@@ -949,6 +949,27 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/events/e_1/tasks/t_1": () => ({ status: 200, body: {} }),
+      "/events/e_1/bookings": () => ({
+        status: 200,
+        body: {
+          bookings: [
+            {
+              id: "b_1",
+              vendorId: "v_1",
+              vendorName: "Dhaka Kitchen",
+              category: "catering",
+              phone: null,
+              service: "Dinner for 250",
+              amountMinor: 20_000_000,
+              status: "confirmed",
+              quality: null,
+              onTime: null,
+            },
+          ],
+          totalMinor: 20_000_000,
+        },
+      }),
+      "/bookings/b_1": () => ({ status: 204, body: null }),
       "/expenses": (body) =>
         body
           ? { status: 201, body: {} }
@@ -994,6 +1015,9 @@ describe("events (FR-6.1)", () => {
       }),
     );
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
+    // FR-7.6: rate a confirmed vendor; the first score fills both until the other is picked.
+    fireEvent.change(await screen.findByLabelText("Work: Dhaka Kitchen"), { target: { value: "4" } });
+    await waitFor(() => expect(calls.find((c) => c.path === "/bookings/b_1")?.body).toEqual({ quality: 4, onTime: 4 }));
     fireEvent.click(screen.getByRole("button", { name: "Start (Live)" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/status")?.body).toEqual({ status: "live" }));
     expect(await screen.findByRole("button", { name: "Mark completed" })).toBeTruthy();
@@ -1190,6 +1214,8 @@ describe("vendors (FR-7.1)", () => {
                     email: null,
                     notes: null,
                     bookings: 3,
+                    rating: 4.5,
+                    ratings: 2,
                   },
                 ],
               },
@@ -1198,6 +1224,8 @@ describe("vendors (FR-7.1)", () => {
     render(<App history={at("/vendors")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     expect(await screen.findByText("Dhaka Kitchen")).toBeTruthy();
     expect(screen.getByText("3 bookings")).toBeTruthy();
+    // FR-7.6: the average rating shows in the directory.
+    expect(screen.getByTestId("rating-v_1").textContent).toBe("★ 4.5 · 2 ratings");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Bloom Decor" } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "decor" } });
     fireEvent.click(screen.getByRole("button", { name: "Add vendor" }));

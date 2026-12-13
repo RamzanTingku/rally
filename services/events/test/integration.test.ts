@@ -271,6 +271,23 @@ describe.runIf(() => available)("vendors and bookings (FR-7.1, FR-7.2)", () => {
     expect(list.bookings[0].status).toBe("confirmed");
     expect((await call("GET", "/vendors?category=catering")).json().vendors[0].bookings).toBe(1);
 
+    // FR-7.6: rate the vendor after the event; the directory shows the average of both scores.
+    expect((await call("GET", "/vendors?category=catering")).json().vendors[0]).toMatchObject({
+      rating: null,
+      ratings: 0,
+    });
+    expect((await call("PUT", `/bookings/${b1.id}`, { quality: 5 })).statusCode).toBe(400);
+    expect((await call("PUT", `/bookings/${b1.id}`, { quality: 6, onTime: 4 })).statusCode).toBe(400);
+    expect((await call("PUT", `/bookings/${b1.id}`, { quality: 5, onTime: 4 })).statusCode).toBe(204);
+    expect((await call("GET", `/events/${eventId}/bookings`)).json().bookings[0]).toMatchObject({
+      quality: 5,
+      onTime: 4,
+    });
+    expect((await call("GET", "/vendors?category=catering")).json().vendors[0]).toMatchObject({
+      rating: 4.5,
+      ratings: 1,
+    });
+
     // Another agency's vendor can't be booked; an archived vendor leaves the directory.
     const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
     expect((await app.inject({ method: "GET", url: "/v1/vendors", headers: other })).json().vendors).toHaveLength(0);

@@ -41,6 +41,16 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "onTime": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "quality": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
                   "status": {
                     "enum": [
                       "requested",
@@ -61,7 +71,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Confirm or cancel a vendor booking, or change its price",
+        "summary": "Confirm or cancel a vendor booking, change its price, or rate the vendor after the event",
         "tags": [
           "events"
         ]
@@ -2039,10 +2049,34 @@
                           "id": {
                             "type": "string"
                           },
+                          "onTime": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
                               "null"
+                            ]
+                          },
+                          "quality": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           },
                           "service": {
@@ -2066,7 +2100,9 @@
                           "phone",
                           "service",
                           "amountMinor",
-                          "status"
+                          "status",
+                          "quality",
+                          "onTime"
                         ],
                         "type": "object"
                       },
@@ -2158,10 +2194,34 @@
                     "id": {
                       "type": "string"
                     },
+                    "onTime": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "phone": {
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "quality": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "service": {
@@ -2185,7 +2245,9 @@
                     "phone",
                     "service",
                     "amountMinor",
-                    "status"
+                    "status",
+                    "quality",
+                    "onTime"
                   ],
                   "type": "object"
                 }
@@ -8849,6 +8911,17 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "rating": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "ratings": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
                           }
                         },
                         "required": [
@@ -8858,7 +8931,9 @@
                           "phone",
                           "email",
                           "notes",
-                          "bookings"
+                          "bookings",
+                          "rating",
+                          "ratings"
                         ],
                         "type": "object"
                       },
@@ -8987,6 +9062,17 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "rating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ratings": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -8996,7 +9082,9 @@
                     "phone",
                     "email",
                     "notes",
-                    "bookings"
+                    "bookings",
+                    "rating",
+                    "ratings"
                   ],
                   "type": "object"
                 }

@@ -29,6 +29,13 @@
       "when": 1797164685009,
       "tag": "0003_tranquil_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797165269126,
+      "tag": "0004_flashy_leper_queen",
+      "breakpoints": true
     }
   ]
 }
