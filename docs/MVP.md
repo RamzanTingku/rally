@@ -15,7 +15,7 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 5. Quotes | Build a quote, send the link, client accepts or asks for changes, versions | Built |
 | 6. Print | Print or save a quote or an invoice as PDF from the browser | Built |
 | 7. Booking | Accepting makes the event and the 30/50/20 invoices; deposit paid confirms it | Built |
-| 8. Client page | The client sees the quote, progress and what to pay on one private link | Partly built |
+| 8. Client page | The client sees the quote, progress and what to pay on one private link | Built |
 | 9. Payments | Client sends a bKash, Nagad or bank transaction ID; the agency verifies it | Built |
 | 10. Invoices | Numbering, VAT, part payments, reminders by email | Built |
 | 11. Event work | Event checklist with due dates | To do |
