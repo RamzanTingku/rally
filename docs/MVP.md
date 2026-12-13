@@ -23,7 +23,7 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 13. Profit | Profit and loss per event: invoices minus costs | Built |
 | 14. Clients | Client page with lifetime revenue and history | Built |
 | 15. Dashboard | Pipeline, upcoming events, money owed, tasks due | Built |
-| 16. Demo data | One command fills a demo agency with realistic data | To do |
+| 16. Demo data | One command fills a demo agency with realistic data | Built |
 | 17. Documents | User manual in easy language, technical guide, tutorials | To do (tutorials on Sunday) |
 
 ## Not in the MVP (later)

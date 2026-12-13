@@ -700,7 +700,7 @@ export const epics = [
     ]),
     feature("Demo agency", "Seed data, demo mode and nightly reset.", [
       story("Try Rally with a realistic demo", "As a visitor, I want a ready-made demo agency I can sign into with one click, so that I see Rally working without setting anything up.", [
-        t("Demo agency 'Shaadi & Co. Events' with realistic seed data", "H", ["api", "demo"], "FR-14.5", "Every module has believable data", { pts: 3 }),
+        t("Demo agency 'Shaadi & Co. Events' with realistic seed data", "H", ["api", "demo"], "FR-14.5", "Every module has believable data", { pts: 3, done: true }),
         t("Demo mode: blocked outbound actions, one-click role sign-in, nightly reset", "H", ["api", "demo"], "FR-14.5, BRL-16", "Reset within 5 min; blocked actions explain why", { pts: 3 }),
       ]),
     ]),
