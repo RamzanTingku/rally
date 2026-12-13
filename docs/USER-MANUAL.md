@@ -103,6 +103,8 @@ Your enquiry form is a simple web page that anyone can open, with no sign-in. It
 
 At the bottom the client ticks a box to agree to be contacted. Rally saves the exact words they agreed to and the time, in case you ever need to show it.
 
+Under every form and quote there are links to Rally's **Privacy**, **Terms** and **Delete my data** pages, in English and Bangla. If a client asks you to delete their details, delete their enquiry; the **Delete my data** page tells them to ask you first.
+
 **To share your form:**
 
 1. Open **Inbox**. At the top you'll see the box **Your enquiry form** with your link.

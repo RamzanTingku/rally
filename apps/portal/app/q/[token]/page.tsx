@@ -6,6 +6,7 @@ import { reportPaid } from "./actions";
 import { formatMoney } from "@rally/shared";
 import { loadInvoices, loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
+import { LegalLinks } from "../../legal";
 import { acceptQuote, askForChanges } from "./actions";
 
 // A private link: never in search results, never cached.
@@ -277,7 +278,10 @@ export default async function QuotePage({
         )}
       </section>
       <p style={{ fontSize: 14, color: "var(--color-muted)" }}>{t("next")}</p>
-      <LanguageLink back={`/q/${token}`} />
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+        <LanguageLink back={`/q/${token}`} />
+        <LegalLinks />
+      </div>
     </main>
   );
 }

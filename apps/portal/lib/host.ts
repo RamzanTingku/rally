@@ -6,6 +6,9 @@ export function isPlatformHost(host: string, platformHosts: string[]): boolean {
   return platformHosts.some((p) => (p.startsWith("*.") ? h.endsWith(p.slice(1)) : h === p));
 }
 
+/** Pages that are the same on every host, an agency's own domain included (privacy, terms, data deletion). */
+const SHARED_PATHS = new Set(["/privacy", "/terms", "/data-deletion", "/lang"]);
+
 export const DEFAULT_PLATFORM_HOSTS = ["localhost", "127.0.0.1", "rally.app", "*.rally.app", "*.vercel.app"];
 
 /**
@@ -20,7 +23,7 @@ export async function rewriteForHost(
   platformHosts: string[] = DEFAULT_PLATFORM_HOSTS,
 ): Promise<string | null | "unknown"> {
   if (!host || isPlatformHost(host, platformHosts)) return null;
-  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") return null;
+  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico" || SHARED_PATHS.has(pathname)) return null;
   const agency = await dir.byHost(host.replace(/:\d+$/, ""));
   if (!agency) return "unknown";
   return `/${agency.slug}${pathname === "/" ? "" : pathname}`;
