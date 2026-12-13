@@ -466,7 +466,7 @@ export const epics = [
     ]),
     feature("Expenses and budgets", "Receipts, approvals, splits, budgets and reimbursements.", [
       story("Record and approve expenses", "As field staff, I want to log an expense with a photo and have it approved quickly, so that I get my money back.", [
-        t("Expenses with receipt photos", "H", ["api", "admin"], "FR-11.1", "Receipts compressed to ≤ 1 MB", { pts: 3 }),
+        t("Expenses with receipt photos", "H", ["api", "admin"], "FR-11.1", "Receipts compressed to ≤ 1 MB", { pts: 3, done: true }),
         t("Expense approval by role limits", "H", ["api"], "FR-11.2, BRL-07, TDD §10.10", "No self-approval above the limit", { pts: 2 }),
         t("Expense splits and rebillable items", "M", ["api"], "FR-11.5", "Splits add up exactly", { pts: 2 }),
       ]),
@@ -479,7 +479,7 @@ export const epics = [
     ]),
     feature("Profit per event", "P&L, close lock and multi-currency.", [
       story("Profit and loss per event", "As an agency owner, I want the profit of every event, in BDT or USD, so that I know which events are worth doing.", [
-        t("Event P&L and close lock", "H", ["api", "admin"], "FR-11.6, BRL-14", "Figures match the ledger; closing locks them", { pts: 3 }),
+        t("Event P&L and close lock", "H", ["api", "admin"], "FR-11.6, BRL-14", "Figures match the ledger; closing locks them", { pts: 3, done: true }),
         t("Multi-currency with daily FX job", "M", ["api", "jobs"], "FR-11.7, BRL-08", "Past documents never change with new rates", { pts: 3 }),
       ]),
     ]),

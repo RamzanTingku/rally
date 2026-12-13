@@ -361,6 +361,18 @@ const en = {
   "vendor.cat.transport": "Transport",
   "vendor.cat.printing": "Printing",
   "vendor.cat.other": "Other",
+  "ev.spent": "Spent so far",
+  "exp.title": "Expenses",
+  "exp.what": "Expense",
+  "exp.to": "Paid to",
+  "exp.amount": "Amount",
+  "exp.method": "Paid by",
+  "exp.cash": "Cash",
+  "exp.bank": "Bank",
+  "exp.date": "Date paid",
+  "exp.add": "Add expense",
+  "exp.delete": "Delete expense",
+  "exp.deleteAsk": "Delete this expense?",
 } as const;
 
 type Key = keyof typeof en;
@@ -724,6 +736,18 @@ const bn: Record<Key, string> = {
   "vendor.cat.transport": "পরিবহন",
   "vendor.cat.printing": "প্রিন্টিং",
   "vendor.cat.other": "অন্যান্য",
+  "ev.spent": "এ পর্যন্ত খরচ",
+  "exp.title": "খরচ",
+  "exp.what": "খরচের বিবরণ",
+  "exp.to": "কাকে দেওয়া",
+  "exp.amount": "পরিমাণ",
+  "exp.method": "কীভাবে",
+  "exp.cash": "নগদ",
+  "exp.bank": "ব্যাংক",
+  "exp.date": "তারিখ",
+  "exp.add": "খরচ যোগ করুন",
+  "exp.delete": "খরচ মুছুন",
+  "exp.deleteAsk": "এই খরচটি মুছবেন?",
 };
 
 export type Lang = "en" | "bn";

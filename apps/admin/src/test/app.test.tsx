@@ -945,6 +945,26 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/events/e_1/tasks/t_1": () => ({ status: 200, body: {} }),
+      "/expenses": (body) =>
+        body
+          ? { status: 201, body: {} }
+          : {
+              status: 200,
+              body: {
+                expenses: [
+                  {
+                    id: "x_1",
+                    description: "Catering advance",
+                    paidTo: "Dhaka Kitchen",
+                    amountMinor: 36_000_000,
+                    currency: "BDT",
+                    method: "bkash",
+                    paidOn: "2026-12-13",
+                  },
+                ],
+                totalMinor: 36_000_000,
+              },
+            },
     });
     render(<App history={at("/events/e_1")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     expect(await screen.findByRole("heading", { name: "Wedding reception" })).toBeTruthy();
@@ -952,7 +972,20 @@ describe("events (FR-6.1)", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "Confirm the venue booking" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/tasks/t_1")?.body).toEqual({ done: true }));
     expect((await screen.findByTestId("ev.collected")).textContent).toContain("145,762.50");
-    expect(screen.getByTestId("ev.margin").textContent).toContain("145,875.00");
+    // FR-11.5: spent more than the budget, so the profit is the price less what was spent.
+    await waitFor(() => expect(screen.getByTestId("ev.spent").textContent).toContain("360,000.00"));
+    expect(screen.getByTestId("ev.margin").textContent).toContain("125,875.00");
+    fireEvent.change(screen.getByLabelText("Expense"), { target: { value: "Stage lights" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "15000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/expenses" && c.body)?.body).toMatchObject({
+        eventId: "e_1",
+        description: "Stage lights",
+        amountMinor: 1_500_000,
+        method: "cash",
+      }),
+    );
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start (Live)" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/status")?.body).toEqual({ status: "live" }));

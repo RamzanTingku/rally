@@ -331,3 +331,37 @@ describe.runIf(() => available)("payments reported by the client (FR-10.4)", () 
     await app.close();
   });
 });
+
+describe.runIf(() => available)("event expenses (FR-11.1)", () => {
+  it("records expenses for an event, totals them, and deletes a mistake", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const eventId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const add = (body: object) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/expenses",
+        headers: as,
+        payload: { eventId, method: "bkash", paidOn: "2026-12-13", ...body },
+      });
+    const a = (await add({ description: "Catering advance", paidTo: "Dhaka Kitchen", amountMinor: 8_000_000 })).json();
+    await add({ description: "Stage lights", amountMinor: 1_500_000, method: "cash" });
+    expect((await add({ description: "", amountMinor: 1 })).statusCode).toBe(400);
+    const list = async () =>
+      (await app.inject({ method: "GET", url: `/v1/expenses?eventId=${eventId}`, headers: as })).json();
+    expect((await list()).totalMinor).toBe(9_500_000);
+    expect((await list()).expenses[1]).toMatchObject({
+      description: "Catering advance",
+      paidTo: "Dhaka Kitchen",
+      currency: "BDT",
+    });
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect(
+      (await app.inject({ method: "GET", url: `/v1/expenses?eventId=${eventId}`, headers: other })).json().totalMinor,
+    ).toBe(0);
+    expect((await app.inject({ method: "DELETE", url: `/v1/expenses/${a.id}`, headers: as })).statusCode).toBe(204);
+    expect((await list()).totalMinor).toBe(1_500_000);
+    await app.close();
+  });
+});

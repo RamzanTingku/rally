@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { formatMoney } from "@rally/shared";
+import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
 import { EventVendors } from "./vendors";
 import type { Invoice } from "./finance";
@@ -102,6 +102,12 @@ export function EventPage() {
     queryFn: () => api<RallyEvent>(`/events/${eventId}`, { token }),
   });
   const quoteId = ev.data?.quoteId;
+  const expenses = useQuery({
+    queryKey: ["expenses", eventId],
+    queryFn: () => api<{ expenses: Expense[]; totalMinor: number }>(`/expenses?eventId=${eventId}`, { token }),
+    enabled: Boolean(token),
+  });
+  const spent = expenses.data?.totalMinor ?? 0;
   const invoices = useQuery({
     queryKey: ["invoices", "quote", quoteId],
     queryFn: () => api<{ invoices: Invoice[] }>(`/invoices?quoteId=${quoteId}`, { token }),
@@ -243,6 +249,7 @@ export function EventPage() {
       </section>
       <Checklist eventId={eventId} />
       <EventVendors eventId={eventId} currency={e.currency} />
+      <Expenses eventId={eventId} currency={e.currency} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("ev.waitingDeposit")}
@@ -253,7 +260,9 @@ export function EventPage() {
           ["ev.revenue", e.revenueMinor],
           ["ev.collected", paid],
           ["ev.budget", e.budgetMinor],
-          ["ev.margin", e.revenueMinor - e.budgetMinor],
+          ["ev.spent", spent],
+          // Profit and loss (FR-11.5): the price less the budget, or less what was spent once that's more.
+          ["ev.margin", e.revenueMinor - Math.max(e.budgetMinor, spent)],
         ].map(([k, v]) => (
           <div key={k as string} className="r-card" style={{ padding: 14 }}>
             <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{t(k as MessageKey)}</div>
@@ -382,6 +391,136 @@ function Checklist({ eventId }: { eventId: string }) {
         </button>
       </form>
       {save.error && <p style={{ color: "#b3261e" }}>{save.error.message}</p>}
+    </section>
+  );
+}
+
+type Expense = {
+  id: string;
+  description: string;
+  paidTo: string | null;
+  amountMinor: number;
+  currency: string;
+  method: string;
+  paidOn: string;
+};
+
+/** Money paid out for the event (FR-11.1). Its total feeds the event's profit. */
+function Expenses({ eventId, currency }: { eventId: string; currency: string }) {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const token = session?.accessToken ?? "";
+  const qc = useQueryClient();
+  const key = ["expenses", eventId];
+  const list = useQuery({
+    queryKey: key,
+    queryFn: () => api<{ expenses: Expense[]; totalMinor: number }>(`/expenses?eventId=${eventId}`, { token }),
+    enabled: Boolean(token),
+  });
+  const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
+  const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today };
+  const [f, setF] = useState(blank);
+  const done = () => void qc.invalidateQueries({ queryKey: key });
+  const add = useMutation({
+    mutationFn: () =>
+      api("/expenses", {
+        token,
+        body: {
+          eventId,
+          description: f.description,
+          paidTo: f.paidTo || null,
+          amountMinor: toMinor(f.amount || "0", currency),
+          currency,
+          method: f.method,
+          paidOn: f.paidOn,
+        },
+      }),
+    onSuccess: () => {
+      setF(blank);
+      done();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/expenses/${id}`, { token, method: "DELETE" }),
+    onSuccess: done,
+  });
+  const money = (m: number) => formatMoney(m, currency, lang);
+  return (
+    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-expenses">
+      <h2 id="ev-expenses" style={{ margin: "0 0 8px", fontSize: 17 }}>
+        {t("exp.title")} · {money(list.data?.totalMinor ?? 0)}
+      </h2>
+      {list.data?.expenses.map((x) => (
+        <div key={x.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "5px 0" }}>
+          <span style={{ flex: 1 }}>
+            {x.description}
+            {x.paidTo ? ` · ${x.paidTo}` : ""} <small>· {x.paidOn}</small>
+          </span>
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>{money(x.amountMinor)}</span>
+          <button
+            type="button"
+            style={btn}
+            aria-label={`${t("exp.delete")}: ${x.description}`}
+            onClick={() => window.confirm(t("exp.deleteAsk")) && remove.mutate(x.id)}
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <form
+        style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          if (f.description.trim() && f.amount) add.mutate();
+        }}
+      >
+        <input
+          aria-label={t("exp.what")}
+          placeholder={t("exp.what")}
+          maxLength={200}
+          value={f.description}
+          onChange={(ev) => setF({ ...f, description: ev.target.value })}
+          style={{ ...input, flex: "2 1 180px" }}
+        />
+        <input
+          aria-label={t("exp.to")}
+          placeholder={t("exp.to")}
+          maxLength={160}
+          value={f.paidTo}
+          onChange={(ev) => setF({ ...f, paidTo: ev.target.value })}
+          style={{ ...input, flex: "1 1 140px" }}
+        />
+        <input
+          aria-label={t("exp.amount")}
+          placeholder={t("exp.amount")}
+          inputMode="decimal"
+          value={f.amount}
+          onChange={(ev) => setF({ ...f, amount: ev.target.value })}
+          style={{ ...input, width: 120 }}
+        />
+        <select
+          aria-label={t("exp.method")}
+          value={f.method}
+          onChange={(ev) => setF({ ...f, method: ev.target.value })}
+          style={input}
+        >
+          <option value="cash">{t("exp.cash")}</option>
+          <option value="bkash">bKash</option>
+          <option value="nagad">Nagad</option>
+          <option value="bank">{t("exp.bank")}</option>
+        </select>
+        <input
+          type="date"
+          aria-label={t("exp.date")}
+          value={f.paidOn}
+          onChange={(ev) => setF({ ...f, paidOn: ev.target.value })}
+          style={input}
+        />
+        <button type="submit" style={btn} disabled={add.isPending}>
+          {t("exp.add")}
+        </button>
+      </form>
+      {(add.error ?? remove.error) && <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error)!.message}</p>}
     </section>
   );
 }

@@ -19,8 +19,8 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 9. Payments | Client sends a bKash, Nagad or bank transaction ID; the agency verifies it | Built |
 | 10. Invoices | Numbering, VAT, part payments, reminders by email | Built |
 | 11. Event work | Event checklist with due dates | Built |
-| 12. Vendors and costs | Vendor list, which vendors work an event, expenses per event | To do |
-| 13. Profit | Profit and loss per event: invoices minus costs | To do |
+| 12. Vendors and costs | Vendor list, which vendors work an event, expenses per event | Built |
+| 13. Profit | Profit and loss per event: invoices minus costs | Built |
 | 14. Clients | Client page with lifetime revenue and history | Built |
 | 15. Dashboard | Pipeline, upcoming events, money owed, tasks due | To do |
 | 16. Demo data | One command fills a demo agency with realistic data | To do |
