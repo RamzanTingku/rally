@@ -2487,6 +2487,251 @@
         ]
       }
     },
+    "/v1/expenses": {
+      "get": {
+        "operationId": "money_getExpenses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expenses": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "paidTo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventId",
+                          "description",
+                          "paidTo",
+                          "amountMinor",
+                          "currency",
+                          "method",
+                          "paidOn"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "totalMinor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "expenses",
+                    "totalMinor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "An event's expenses, newest first, with their total",
+        "tags": [
+          "money"
+        ]
+      },
+      "post": {
+        "operationId": "money_postExpenses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amountMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "currency": {
+                    "default": "BDT",
+                    "maxLength": 3,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "description": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "eventId": {
+                    "maxLength": 26,
+                    "minLength": 26,
+                    "type": "string"
+                  },
+                  "method": {
+                    "enum": [
+                      "cash",
+                      "bank",
+                      "bkash",
+                      "nagad"
+                    ],
+                    "type": "string"
+                  },
+                  "paidOn": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "paidTo": {
+                    "anyOf": [
+                      {
+                        "maxLength": 160,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "eventId",
+                  "description",
+                  "amountMinor",
+                  "method",
+                  "paidOn"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountMinor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "paidOn": {
+                      "type": "string"
+                    },
+                    "paidTo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "eventId",
+                    "description",
+                    "paidTo",
+                    "amountMinor",
+                    "currency",
+                    "method",
+                    "paidOn"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Record money paid out for an event",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/expenses/{id}": {
+      "delete": {
+        "operationId": "money_deleteExpensesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete an expense recorded by mistake",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/v1/forms": {
       "get": {
         "operationId": "leads_getForms",

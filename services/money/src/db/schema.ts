@@ -122,3 +122,22 @@ export const paymentClaims = pgTable(
   },
   (t) => [index("payment_claims_status").on(t.tenantId, t.status)],
 );
+
+/** Money spent on an event (FR-11.1): vendors paid, transport, materials. Feeds the event's profit (FR-11.5). */
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 }).notNull(),
+    description: varchar("description", { length: 200 }).notNull(),
+    paidTo: varchar("paid_to", { length: 160 }),
+    amountMinor: minor("amount_minor").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    method: varchar("method", { length: 12 }).notNull(),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    recordedBy: char("recorded_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("expenses_event").on(t.tenantId, t.eventId)],
+);

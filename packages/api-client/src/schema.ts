@@ -252,6 +252,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An event's expenses, newest first, with their total */
+        get: operations["money_getExpenses"];
+        put?: never;
+        /** Record money paid out for an event */
+        post: operations["money_postExpenses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an expense recorded by mistake */
+        delete: operations["money_deleteExpensesId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/forms": {
         parameters: {
             query?: never;
@@ -1599,6 +1634,104 @@ export interface operations {
             path: {
                 id: string;
                 taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    money_getExpenses: {
+        parameters: {
+            query: {
+                eventId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        expenses: {
+                            amountMinor: number;
+                            currency: string;
+                            description: string;
+                            eventId: string;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            paidTo: string | null;
+                        }[];
+                        totalMinor: number;
+                    };
+                };
+            };
+        };
+    };
+    money_postExpenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    /** @default BDT */
+                    currency?: string;
+                    description: string;
+                    eventId: string;
+                    /** @enum {string} */
+                    method: "cash" | "bank" | "bkash" | "nagad";
+                    /** Format: date */
+                    paidOn: string;
+                    paidTo?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        amountMinor: number;
+                        currency: string;
+                        description: string;
+                        eventId: string;
+                        id: string;
+                        method: string;
+                        paidOn: string;
+                        paidTo: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_deleteExpensesId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };
