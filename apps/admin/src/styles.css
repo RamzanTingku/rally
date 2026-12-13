@@ -1,0 +1,239 @@
+/* Admin polish layer: states and depth that inline styles can't express. Tokens come from @rally/ui. */
+:root {
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --shadow-2: 0 4px 10px rgba(16, 24, 40, 0.08), 0 12px 28px rgba(16, 24, 40, 0.1);
+  --line: #e7e4dc;
+  --surface-2: #f7f5f0;
+  --ring: 0 0 0 3px rgba(31, 79, 209, 0.25);
+}
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body {
+  font-size: 15px;
+  line-height: 1.45;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+a {
+  color: var(--color-blue);
+  text-underline-offset: 2px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+button,
+input,
+select,
+textarea {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button:not(:disabled):hover {
+  filter: brightness(0.97);
+}
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-color: var(--color-blue) !important;
+}
+input,
+select,
+textarea {
+  border-radius: 8px;
+  border: 1.5px solid #d8d5cc;
+  background: #fff;
+  color: inherit;
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #bdb9ad;
+}
+::placeholder {
+  color: #9a978e;
+}
+::selection {
+  background: rgba(31, 79, 209, 0.18);
+}
+
+/* Shell */
+.r-nav a,
+.r-nav button {
+  border-radius: 8px;
+  margin: 1px 10px;
+  width: calc(100% - 20px) !important;
+}
+.r-nav a:hover,
+.r-nav button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  filter: none;
+}
+.r-nav .r-group {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7f8791;
+  padding: 14px 22px 4px;
+}
+.r-nav::-webkit-scrollbar {
+  width: 0;
+}
+
+/* Page */
+.r-page {
+  padding: 32px 40px 48px;
+  max-width: 1480px;
+}
+.r-page > header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.r-page h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.r-page .r-sub {
+  color: var(--color-muted);
+  margin: 6px 0 0;
+}
+.r-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+/* Tables */
+.r-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.r-table thead th {
+  background: var(--surface-2);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6d6a62;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.r-table tbody tr {
+  transition: background 0.12s;
+}
+.r-table tbody tr:hover {
+  background: #fbfaf7;
+}
+.r-table tbody tr + tr td {
+  border-top: 1px solid var(--line);
+}
+
+/* Pipeline */
+.r-col {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.r-col.r-over {
+  background: #eef2fd;
+  border-color: #b9c8f3;
+}
+.r-lead {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-1);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.r-lead:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+.r-lead:active {
+  cursor: grabbing;
+}
+
+/* Panels and overlays */
+@keyframes r-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes r-pop {
+  from {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.r-drawer {
+  animation: r-slide 0.2s ease-out;
+}
+.r-pop {
+  animation: r-pop 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.r-phone {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.r-phone:hover {
+  color: var(--color-blue);
+  text-decoration: underline;
+}
+.r-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 9px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--color-blue);
+}

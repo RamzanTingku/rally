@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { operations, themeCss } from "@rally/ui";
 import { App } from "./app";
+import "./styles.css";
 
 // Admin is a staff tool: the "operations" theme (docs/design/README.md).
 const style = document.createElement("style");

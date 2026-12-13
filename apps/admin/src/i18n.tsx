@@ -108,6 +108,9 @@ const en = {
   "lead.setReminder": "Set reminder",
   "reminders.title": "Reminders",
   "reminders.done": "Done",
+  "nav.groupSell": "Sell",
+  "nav.groupPlan": "Plan",
+  "nav.groupRun": "Run the business",
 } as const;
 
 type Key = keyof typeof en;
@@ -219,6 +222,9 @@ const bn: Record<Key, string> = {
   "lead.setReminder": "রিমাইন্ডার দিন",
   "reminders.title": "রিমাইন্ডার",
   "reminders.done": "হয়েছে",
+  "nav.groupSell": "বিক্রি",
+  "nav.groupPlan": "পরিকল্পনা",
+  "nav.groupRun": "ব্যবসা চালানো",
 };
 
 export type Lang = "en" | "bn";
