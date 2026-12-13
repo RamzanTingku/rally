@@ -5,6 +5,7 @@ import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
 import { salesService } from "../src/service.js";
 import { memoryMailer } from "../src/mail.js";
+import { runValidity } from "../src/validity.js";
 
 const mailer = memoryMailer();
 const service = salesService({ mailer });
@@ -387,6 +388,55 @@ describe.runIf(() => available)("sending a quote (FR-4.5)", () => {
       { quoteId: id, number: 1, via: "email", leadId },
       { quoteId: id, number: 1, via: "whatsapp", leadId },
     ]);
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("quote expiry and reminder (FR-4.8)", () => {
+  it("reminds the client once while the quote is out, then expires it after its last day", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const id = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/quotes",
+        headers: as,
+        payload: {
+          clientName: "Rafiq Chowdhury",
+          clientEmail: "rafiq@example.test",
+          title: "50th birthday",
+          lines: [{ name: "Cake", unit: "each", qtyMilli: 1000, unitPriceMinor: 500_000, unitCostMinor: 300_000 }],
+        },
+      })
+    ).json().id;
+    const deps = { pool, mailer, portalUrl: "http://portal.test" };
+    const job = (kind: "remind" | "expire") => ({ kind, quoteId: id, tenantId });
+    const q = (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    const lastDay = new Date(`${q.validUntil}T00:00:00Z`);
+    const dhakaNoon = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000 + 6 * 3_600_000);
+
+    // A draft gets neither.
+    expect(await runValidity(deps, job("remind"), dhakaNoon(lastDay, -2))).toBe("skipped");
+    await app.inject({ method: "POST", url: `/v1/quotes/${id}/send`, headers: as, payload: { via: "link" } });
+
+    const before = mailer.sent.length;
+    expect(await runValidity(deps, job("remind"), dhakaNoon(lastDay, -2))).toBe("reminded");
+    expect(await runValidity(deps, job("remind"), dhakaNoon(lastDay, -2))).toBe("skipped"); // once only
+    expect(mailer.sent.length).toBe(before + 1);
+    expect(mailer.sent.at(-1)).toMatchObject({ to: "rafiq@example.test" });
+    expect(mailer.sent.at(-1)!.text).toMatch(/http:\/\/portal\.test\/q\/[\w-]{32}/);
+
+    // On its last day it is still valid; the day after, it expires.
+    expect(await runValidity(deps, job("expire"), dhakaNoon(lastDay, 0))).toBe("skipped");
+    expect(await runValidity(deps, job("expire"), dhakaNoon(lastDay, 1))).toBe("expired");
+    const after = (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    expect(after.status).toBe("expired");
+    // An expired quote can't be sent again (a new version is needed, BRL-03).
+    expect(
+      (await app.inject({ method: "POST", url: `/v1/quotes/${id}/send`, headers: as, payload: { via: "link" } }))
+        .statusCode,
+    ).toBe(409);
     await app.close();
   });
 });

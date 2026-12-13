@@ -1,7 +1,8 @@
-import { defineService } from "@rally/service-kit";
+import { defineService, type QueueDefinition } from "@rally/service-kit";
 import { catalogRoutes } from "./catalog-routes.js";
 import { quoteRoutes } from "./quote-routes.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
+import { validityQueue, validityRuntime } from "./validity.js";
 
 /**
  * Clients, catalogue, quotes, storefront offers and bookings, and the booking page (FR-4, FR-5, FR-15).
@@ -13,14 +14,15 @@ export const salesService = (opts: { mailer?: Mailer } = {}) =>
     port: 4104,
     database: true,
     migrations: new URL("../drizzle", import.meta.url),
+    // Reminders before a quote's last day, and expiry after it (FR-4.8).
+    queues: [validityQueue as QueueDefinition<never>],
     // Every route sits under /v1 behind the gateway's context token.
     routes: (v1, { pool, env, logger }) => {
+      const mailer = opts.mailer ?? mailerFromEnv(env, logger);
+      const portalUrl = (env.PORTAL_URL ?? "http://localhost:3001").replace(/\/+$/, "");
+      Object.assign(validityRuntime, { pool, mailer, portalUrl });
       catalogRoutes(v1, { pool });
-      quoteRoutes(v1, {
-        pool,
-        mailer: opts.mailer ?? mailerFromEnv(env, logger),
-        portalUrl: (env.PORTAL_URL ?? "http://localhost:3001").replace(/\/+$/, ""),
-      });
+      quoteRoutes(v1, { pool, mailer, portalUrl });
     },
   });
 
