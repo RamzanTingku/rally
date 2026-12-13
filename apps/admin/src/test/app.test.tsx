@@ -964,6 +964,29 @@ describe("vendor bills (FR-7.5)", () => {
       }),
       "/bills/b_1/payments": () => ({ status: 201, body: { id: "p_1" } }),
       "/events": () => ({ status: 200, body: { events: [{ id: "e_1", name: "Office dinner" }] } }),
+      "/team": () => ({
+        status: 200,
+        body: {
+          members: [
+            { userId: "u_rahim", name: "Rahim" },
+            { userId: "u_karim", name: "Karim" },
+          ],
+        },
+      }),
+      "/reimbursements": (body) =>
+        body
+          ? { status: 201, body: { id: "st_1" } }
+          : {
+              status: 200,
+              body: {
+                balances: [
+                  { party: "u_karim", balanceMinor: 200_000 },
+                  { party: "u_rahim", balanceMinor: -200_000 },
+                ],
+                suggested: [{ from: "u_rahim", to: "u_karim", amountMinor: 200_000 }],
+                history: [],
+              },
+            },
       "/ledger": () => ({
         status: 200,
         body: {
@@ -1012,6 +1035,19 @@ describe("vendor bills (FR-7.5)", () => {
     expect(screen.getByText("−৳15,000.00", { exact: false })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Method"), { target: { value: "cash" } });
     await waitFor(() => expect(calls.some((c) => c.path === "/ledger" && c.query === "method=cash")).toBe(true));
+    // FR-11.4: who is owed what, and one click records a suggested settle-up payment.
+    expect((await screen.findByTestId("reim-u_karim")).textContent).toBe("Karim is owed ৳2,000.00");
+    expect(screen.getByTestId("reim-u_rahim").textContent).toBe("Rahim owes ৳2,000.00");
+    expect(screen.getByText("Settle up in 1 payments")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/reimbursements" && c.body)?.body).toMatchObject({
+        from: "u_rahim",
+        to: "u_karim",
+        amountMinor: 200_000,
+        currency: "BDT",
+      }),
+    );
     fireEvent.click(within(row).getByRole("button", { name: "Pay" }));
     fireEvent.change(within(row).getByLabelText("Amount to pay: Dhaka Kitchen"), { target: { value: "15000" } });
     fireEvent.change(within(row).getByLabelText("Paid by"), { target: { value: "bank" } });

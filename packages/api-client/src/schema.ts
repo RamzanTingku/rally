@@ -1097,6 +1097,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reimbursements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is owed what (positive) or owes (negative), the fewest transfers to settle up, and past transfers */
+        get: operations["money_getReimbursements"];
+        put?: never;
+        /** Record money handed over between the agency and a member: an advance, a reimbursement, a settle-up */
+        post: operations["money_postReimbursements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reminders/due": {
         parameters: {
             query?: never;
@@ -2608,6 +2626,7 @@ export interface operations {
                             method: string;
                             mine: boolean;
                             paidOn: string;
+                            paidPersonally: boolean;
                             paidTo: string | null;
                             reviewComment: string | null;
                             /** @enum {string} */
@@ -2639,6 +2658,8 @@ export interface operations {
                     method: "cash" | "bank" | "bkash" | "nagad";
                     /** Format: date */
                     paidOn: string;
+                    /** @default false */
+                    paidPersonally?: boolean;
                     paidTo?: string | null;
                 };
             };
@@ -2661,6 +2682,7 @@ export interface operations {
                         method: string;
                         mine: boolean;
                         paidOn: string;
+                        paidPersonally: boolean;
                         paidTo: string | null;
                         reviewComment: string | null;
                         /** @enum {string} */
@@ -2688,6 +2710,8 @@ export interface operations {
                     method: "cash" | "bank" | "bkash" | "nagad";
                     /** Format: date */
                     paidOn: string;
+                    /** @default false */
+                    paidPersonally?: boolean;
                     paidTo?: string | null;
                 };
             };
@@ -4542,6 +4566,82 @@ export interface operations {
                             version: number;
                         };
                         whatsappUrl: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_getReimbursements: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balances: {
+                            balanceMinor: number;
+                            party: string;
+                        }[];
+                        history: {
+                            amountMinor: number;
+                            currency: string;
+                            from: string;
+                            id: string;
+                            note: string | null;
+                            paidOn: string;
+                            to: string;
+                        }[];
+                        suggested: {
+                            amountMinor: number;
+                            from: string;
+                            to: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    money_postReimbursements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    /** @default BDT */
+                    currency?: string;
+                    from: "agency" | string;
+                    note?: string | null;
+                    /** Format: date */
+                    paidOn: string;
+                    to: "agency" | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
                     };
                 };
             };

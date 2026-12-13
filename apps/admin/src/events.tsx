@@ -442,6 +442,7 @@ type Expense = {
   reviewComment?: string | null;
   mine?: boolean;
   canReview?: boolean;
+  paidPersonally?: boolean;
 };
 
 /** Money paid out for the event (FR-11.1). Its total feeds the event's profit. */
@@ -460,7 +461,7 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
     enabled: Boolean(token),
   });
   const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
-  const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today };
+  const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today, paidPersonally: false };
   const [f, setF] = useState(blank);
   // FR-11.2: the recorder fixes a rejected or waiting expense and sends it again.
   const [fixing, setFixing] = useState<string | null>(null);
@@ -482,6 +483,7 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           currency,
           method: f.method,
           paidOn: f.paidOn,
+          paidPersonally: f.paidPersonally,
         },
       }),
     onSuccess: () => {
@@ -519,6 +521,7 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           <span style={{ flex: 1 }}>
             {x.description}
             {x.paidTo ? ` · ${x.paidTo}` : ""} <small>· {x.paidOn}</small>
+            {x.paidPersonally && <small> · {t("exp.personal")}</small>}
             {x.status === "submitted" && (
               <b style={{ marginLeft: 8, fontSize: 12, color: "#a05a00" }}>{t("exp.waiting")}</b>
             )}
@@ -558,6 +561,7 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
                   amount: String(x.amountMinor / 100),
                   method: x.method,
                   paidOn: x.paidOn,
+                  paidPersonally: x.paidPersonally ?? false,
                 });
               }}
             >
@@ -623,6 +627,14 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           onChange={(ev) => setF({ ...f, paidOn: ev.target.value })}
           style={input}
         />
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+          <input
+            type="checkbox"
+            checked={f.paidPersonally}
+            onChange={(ev) => setF({ ...f, paidPersonally: ev.target.checked })}
+          />
+          {t("exp.paidMyself")}
+        </label>
         <button type="submit" style={btn} disabled={add.isPending}>
           {fixing ? t("exp.resend") : t("exp.add")}
         </button>

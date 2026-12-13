@@ -462,6 +462,59 @@ describe.runIf(() => available)("expense approval by role limits (FR-11.2, BRL-0
   });
 });
 
+describe.runIf(() => available)("reimbursements and settle-up (FR-11.4)", () => {
+  it("owes staff their own-money expenses once approved, and settles every balance to zero", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const [rahim, karim, finance] = [ulid(), ulid(), ulid()];
+    const as = (userId: string, role: string) => contextHeaders({ userId, tenantId, role });
+    const fin = as(finance, "finance");
+    const call = (h: Record<string, string>, method: "GET" | "POST", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const eventId = ulid();
+    const spend = (userId: string, amountMinor: number, paidPersonally = true) =>
+      call(as(userId, "planner"), "POST", "/expenses", {
+        eventId,
+        description: "Rickshaw and tea",
+        amountMinor,
+        method: "cash",
+        paidOn: "2026-12-13",
+        paidPersonally,
+      });
+    const state = async () => (await call(fin, "GET", "/reimbursements")).json();
+
+    expect((await spend(rahim, 300_000)).json()).toMatchObject({ status: "approved", paidPersonally: true });
+    await spend(karim, 200_000);
+    await spend(karim, 100_000, false); // the agency's own cash: nobody is owed it
+    const waiting = (await spend(karim, 2_500_000)).json(); // over the planner limit: not owed until approved
+    expect(waiting.status).toBe("submitted");
+    // The agency gave Rahim a ৳5,000 cash advance before the event.
+    const advance = { from: "agency", to: rahim, amountMinor: 500_000, note: "Cash advance", paidOn: "2026-12-12" };
+    expect((await call(as(rahim, "planner"), "POST", "/reimbursements", advance)).statusCode).toBe(403);
+    expect((await call(fin, "POST", "/reimbursements", advance)).statusCode).toBe(201);
+    expect((await call(fin, "POST", "/reimbursements", { ...advance, to: "agency" })).statusCode).toBe(400);
+
+    let s = await state();
+    // Rahim kept ৳2,000 of his advance and Karim is owed ৳2,000: the agency is square, so one transfer settles it.
+    expect(s.balances).toEqual([
+      { party: karim, balanceMinor: 200_000 },
+      { party: rahim, balanceMinor: -200_000 },
+    ]);
+    expect(s.suggested).toEqual([{ from: rahim, to: karim, amountMinor: 200_000 }]);
+    for (const t of s.suggested)
+      expect((await call(fin, "POST", "/reimbursements", { ...t, paidOn: "2026-12-14" })).statusCode).toBe(201);
+    s = await state();
+    expect([s.balances, s.suggested, s.history.length]).toEqual([[], [], 2]);
+
+    // Once approved, Karim's big expense is owed to him.
+    expect((await call(fin, "POST", `/expenses/${waiting.id}/approve`)).statusCode).toBe(204);
+    expect((await state()).suggested).toEqual([{ from: "agency", to: karim, amountMinor: 2_500_000 }]);
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid(), role: "owner" });
+    expect((await call(other, "GET", "/reimbursements")).json().balances).toEqual([]);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("payments ledger (FR-10.8)", () => {
   it("lists money in and out with filters, and money in equals the invoice payments", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

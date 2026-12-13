@@ -475,7 +475,7 @@ export const epics = [
         t("Budgets with 80% and 100% alerts", "H", ["api", "admin"], "FR-11.3", "One alert per threshold", { pts: 2, done: true }),
       ]),
       story("Reimburse staff", "As a finance user, I want to settle up staff who paid out of pocket, so that nobody is owed money after an event.", [
-        t("Reimbursements and settle-up", "M", ["api", "admin"], "FR-11.4", "Every balance settles to zero in ≤ n − 1 transfers", { pts: 3 }),
+        t("Reimbursements and settle-up", "M", ["api", "admin"], "FR-11.4", "Every balance settles to zero in ≤ n − 1 transfers", { pts: 3, done: true }),
       ]),
     ]),
     feature("Profit per event", "P&L, close lock and multi-currency.", [

@@ -335,6 +335,13 @@ When you **send** an invoice, the client also gets it by email (if you have thei
 
 **Vendor bills to pay.** **Finance** also lists every vendor bill that isn't fully paid, oldest due date first. The boxes at the top show how much you owe by how late it is: not due yet, 1–30, 31–60, 61–90, and over 90 days late. Late amounts are in red. You can pay a bill from here too.
 
+**Reimbursements.** When someone on your team pays for an expense with their own money, they tick **I paid this myself** when they record it. Once the expense is approved, the agency owes them that amount.
+- **Finance** shows who is owed money (green) and who owes money (red). Someone owes money when they still hold part of a cash advance.
+- Under **Settle up**, Rally suggests the fewest payments that clear everything. Pay one, then click **Mark as paid**.
+- To record any other payment, such as a cash advance before an event or a reimbursement, choose who paid, who got it, the amount and a note, then click **Record payment**.
+- **Past payments** lists what has been recorded.
+- Only finance and the owner can record payments.
+
 **Ledger.** At the bottom of **Finance**, the ledger lists all your money, newest first:
 - **Money in** (green): every payment a client made on an invoice, with the invoice number and transaction ID.
 - **Money out** (red): every expense and vendor bill payment.
