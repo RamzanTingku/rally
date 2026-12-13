@@ -7,6 +7,8 @@ import { testService } from "@rally/service-kit/testing";
 import { service } from "../src/service.js";
 import { sessionStore } from "../src/db/sessions.js";
 import { tokenService } from "../src/auth/tokens.js";
+import { accounts } from "../src/auth/accounts.js";
+import { memoryMailer } from "../src/mail.js";
 
 // Runs against the local Docker Postgres as the superuser, in a throwaway database. Skipped without it.
 const ADMIN = process.env.TEST_PG_URL ?? "postgres://rally:rally-root@127.0.0.1:5432/rally";
@@ -135,5 +137,73 @@ describe.runIf(() => available)("tokens and sessions (FR-2.7, TDD §17.1)", () =
       401,
     );
     await app.close();
+  });
+});
+
+describe.runIf(() => available)("email and password accounts (FR-2.1)", () => {
+  const setup = (now?: () => number) => {
+    const store = sessionStore(pool);
+    const mail = memoryMailer();
+    const acc = accounts({
+      store,
+      tokens: tokenService(store, keys.privateKey, now),
+      mail,
+      breached: async (p) => p === "password123",
+      appUrl: "http://admin.test",
+      ...(now ? { now } : {}),
+    });
+    const linkToken = () => /token=([\w-]+)/.exec(mail.sent.at(-1)!.text)![1]!;
+    return { acc, mail, linkToken };
+  };
+  const email = () => `${ulid().toLowerCase()}@example.com`;
+
+  it("registers, needs the emailed confirmation before sign-in, then signs in", async () => {
+    const { acc, mail, linkToken } = setup();
+    const e = email();
+    await acc.register({ email: e.toUpperCase(), password: "correct horse battery", name: "Dana" });
+    expect(mail.sent.at(-1)).toMatchObject({ to: e, subject: "Confirm your email for Rally" });
+    await expect(acc.login({ email: e, password: "correct horse battery" })).rejects.toThrow(/Confirm your email/);
+    const token = linkToken();
+    await acc.verifyEmail(token);
+    await expect(acc.verifyEmail(token)).rejects.toThrow(/not valid/); // single use
+    const pair = await acc.login({ email: e, password: "correct horse battery" });
+    expect(verifyAccessToken(pair.accessToken, keys.publicKey).userId).toHaveLength(26);
+    await expect(acc.login({ email: e, password: "wrong password!" })).rejects.toThrow(/Email or password is wrong/);
+    await expect(acc.login({ email: email(), password: "whatever123" })).rejects.toThrow(/Email or password is wrong/);
+  });
+
+  it("refuses short and breached passwords, and doesn't reveal existing accounts", async () => {
+    const { acc, mail } = setup();
+    await expect(acc.register({ email: email(), password: "short", name: "D" })).rejects.toThrow(/at least 8/);
+    await expect(acc.register({ email: email(), password: "password123", name: "D" })).rejects.toThrow(/breach/);
+    const e = email();
+    await acc.register({ email: e, password: "correct horse battery", name: "Dana" });
+    await acc.register({ email: e, password: "another good one", name: "Eve" }); // same answer, no error
+    expect(mail.sent.at(-1)).toMatchObject({ to: e, subject: "You already have a Rally account" });
+  });
+
+  it("resets with a single-use link that expires after 1 hour, and signs out everywhere", async () => {
+    let t = Date.now();
+    const { acc, linkToken } = setup(() => t);
+    const e = email();
+    await acc.register({ email: e, password: "correct horse battery", name: "Dana" });
+    await acc.verifyEmail(linkToken());
+    const before = await acc.login({ email: e, password: "correct horse battery" });
+
+    await acc.forgotPassword(e);
+    const reset = linkToken();
+    await acc.resetPassword(reset, "brand new secret phrase");
+    await expect(acc.resetPassword(reset, "and another one!")).rejects.toThrow(/not valid/);
+    await expect(tokenService(sessionStore(pool), keys.privateKey).refresh(before.refreshToken)).rejects.toThrow();
+    await expect(acc.login({ email: e, password: "correct horse battery" })).rejects.toThrow(/wrong/);
+    await acc.login({ email: e, password: "brand new secret phrase" });
+
+    // A link older than an hour no longer works (the database clock decides).
+    await acc.forgotPassword(e);
+    const late = linkToken();
+    await pool.query("UPDATE email_tokens SET expires_at = now() - interval '1 second' WHERE used_at IS NULL");
+    await expect(acc.resetPassword(late, "too late for this")).rejects.toThrow(/expired/);
+    t += 0;
+    await acc.forgotPassword(email()); // unknown email: no error
   });
 });

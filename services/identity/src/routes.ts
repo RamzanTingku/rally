@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { SessionStore } from "./db/sessions.js";
 import type { TokenService } from "./auth/tokens.js";
+import type { Accounts } from "./auth/accounts.js";
 
 const TokenPair = z.object({
   accessToken: z.string(),
@@ -28,8 +29,97 @@ function signedIn(req: { rallyContext?: { userId?: string; sessionId?: string } 
 }
 
 /** Tokens and sessions (FR-2.7, TDD §17.1). Sign-in routes that start sessions arrive with their tickets. */
-export function authRoutes(app: FastifyInstance, deps: { tokens: TokenService; store: SessionStore }): void {
+export function authRoutes(
+  app: FastifyInstance,
+  deps: { tokens: TokenService; store: SessionStore; accounts: Accounts },
+): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
+  const Email = z.email().max(254);
+  const Accepted = z.object({ message: z.string() });
+
+  v1.post(
+    "/auth/register",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Create an account; a confirmation link is emailed",
+        body: z.object({ email: Email, password: z.string(), name: z.string().trim().min(1).max(120) }),
+        response: { 202: Accepted },
+      },
+    },
+    async (req, reply) => {
+      await deps.accounts.register(req.body);
+      return reply.code(202).send({ message: "Check your email to confirm your address" });
+    },
+  );
+
+  v1.post(
+    "/auth/verify-email",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Confirm an email address from the emailed link",
+        body: z.object({ token: z.string().min(20).max(200) }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      await deps.accounts.verifyEmail(req.body.token);
+      return reply.code(204).send(null);
+    },
+  );
+
+  v1.post(
+    "/auth/login",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Sign in with email and password",
+        body: z.object({ email: Email, password: z.string().min(1).max(128) }),
+        response: { 200: TokenPair },
+      },
+    },
+    async (req) => {
+      const ua = req.headers["user-agent"];
+      const { accessToken, refreshToken, expiresIn } = await deps.accounts.login({
+        ...req.body,
+        ...(ua ? { userAgent: ua } : {}),
+      });
+      return { accessToken, refreshToken, expiresIn };
+    },
+  );
+
+  v1.post(
+    "/auth/password/forgot",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Email a password reset link",
+        body: z.object({ email: Email }),
+        response: { 202: Accepted },
+      },
+    },
+    async (req, reply) => {
+      await deps.accounts.forgotPassword(req.body.email);
+      return reply.code(202).send({ message: "If that email has an account, a reset link is on its way" });
+    },
+  );
+
+  v1.post(
+    "/auth/password/reset",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Choose a new password from a reset link",
+        body: z.object({ token: z.string().min(20).max(200), password: z.string() }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      await deps.accounts.resetPassword(req.body.token, req.body.password);
+      return reply.code(204).send(null);
+    },
+  );
 
   v1.post(
     "/auth/refresh",

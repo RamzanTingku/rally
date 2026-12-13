@@ -10,8 +10,29 @@ export const users = pgTable("users", {
   /** Stored lower-cased; unique across Rally. */
   email: varchar("email", { length: 254 }).notNull().unique(),
   name: varchar("name", { length: 120 }).notNull(),
+  /** argon2id (PHC string); null for users who only sign in with Google. */
+  passwordHash: varchar("password_hash", { length: 200 }),
+  emailVerifiedAt: at("email_verified_at"),
   createdAt: at("created_at").notNull().defaultNow(),
 });
+
+/** One-use links sent by email: verify the address (24 h) or reset the password (1 h). Hash only. */
+export const emailTokens = pgTable(
+  "email_tokens",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    userId: char("user_id", { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** verify-email or reset-password */
+    purpose: varchar("purpose", { length: 20 }).notNull(),
+    tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    expiresAt: at("expires_at").notNull(),
+    usedAt: at("used_at"),
+  },
+  (t) => [index("email_tokens_user").on(t.userId)],
+);
 
 /**
  * One sign-in on one device: the family of its refresh tokens (TDD §17.1). Revoking it signs that
