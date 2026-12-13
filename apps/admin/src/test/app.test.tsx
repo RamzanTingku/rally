@@ -1266,3 +1266,72 @@ describe("dashboard work row (FR-14.1)", () => {
     expect(await screen.findByText("Confirm the venue booking")).toBeTruthy();
   });
 });
+
+describe("my account (FR-2.6, FR-2.7)", () => {
+  it("saves the name and language, lists devices, signs out the others and changes the password", async () => {
+    let name = "Demo Planner";
+    let devices = [
+      {
+        id: "s_here",
+        current: true,
+        userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+        createdAt: "2026-12-01T10:00:00.000Z",
+        lastUsedAt: new Date().toISOString(),
+      },
+      {
+        id: "s_phone",
+        current: false,
+        userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+        createdAt: "2026-12-05T10:00:00.000Z",
+        lastUsedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      },
+    ];
+    const calls = fakeApi({
+      "/auth/me": (b) => {
+        if (b) name = (b as { name: string }).name;
+        return { status: 200, body: { id: "u_1", email: "dana@alpha.test", name, language: "en", memberships: [] } };
+      },
+      "/auth/sessions": () => ({ status: 200, body: { sessions: devices } }),
+      "/auth/sessions/sign-out-others": () => {
+        devices = devices.filter((d) => d.current);
+        return { status: 200, body: { signedOut: 1 } };
+      },
+      "/auth/password": (b) =>
+        (b as { currentPassword: string }).currentPassword === "old secret phrase"
+          ? { status: 204 }
+          : { status: 400, body: { status: 400, title: "Invalid request", detail: "Your current password is wrong" } },
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    vi.stubGlobal("confirm", () => true);
+    render(<App history={at("/account")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByRole("heading", { name: "My account" })).toBeTruthy();
+    const nameBox = await screen.findByLabelText("Name");
+    await waitFor(() => expect((nameBox as HTMLInputElement).value).toBe("Demo Planner"));
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("dana@alpha.test");
+
+    // Devices: this one, and a phone that can be signed out.
+    expect(await screen.findByText("Chrome on macOS")).toBeTruthy();
+    expect(screen.getByText("Chrome on Android")).toBeTruthy();
+    expect(screen.getByText("This device")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out everywhere else" }));
+    expect(await screen.findByText("Signed out of 1 other device.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Chrome on Android")).toBeNull());
+
+    // Rename and switch to Bangla: the sidebar shows the new name and the page is in Bangla.
+    fireEvent.change(nameBox, { target: { value: "Dana Rahman" } });
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "bn" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("heading", { name: "আমার অ্যাকাউন্ট" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Dana Rahman/ })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/auth/me" && c.body)?.body).toEqual({ name: "Dana Rahman", language: "bn" });
+
+    // Password: a wrong current one is refused, the right one goes through.
+    fireEvent.change(screen.getByLabelText("বর্তমান পাসওয়ার্ড"), { target: { value: "not it at all" } });
+    fireEvent.change(screen.getByLabelText(/নতুন পাসওয়ার্ড/), { target: { value: "a brand new phrase" } });
+    fireEvent.click(screen.getByRole("button", { name: "পাসওয়ার্ড বদলান" }));
+    expect(await screen.findByText("Your current password is wrong")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("বর্তমান পাসওয়ার্ড"), { target: { value: "old secret phrase" } });
+    fireEvent.click(screen.getByRole("button", { name: "পাসওয়ার্ড বদলান" }));
+    expect(await screen.findByText(/পাসওয়ার্ড বদলেছে/)).toBeTruthy();
+  });
+});

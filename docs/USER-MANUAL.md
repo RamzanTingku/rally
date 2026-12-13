@@ -204,6 +204,10 @@ Click a client to open their page: how much they've **paid you so far**, how muc
 - **Forgot your password?** On the sign-in page click **Forgot password?**, type your email and click **Email me a link**. The link works once and only for one hour. Choose a new password; for your safety you'll be signed out on every device, so sign in again.
 - **Staying signed in:** Rally keeps you signed in safely and renews your session in the background. If you sign out, you are signed out on that device.
 - **Several agencies:** if you are a member of more than one agency, you can switch between them; each agency's data is kept fully separate.
+- **My account** (bottom of the left menu, next to your name):
+  - **Profile:** change your name and pick English or বাংলা, then click **Save**. Rally remembers your language.
+  - **Signed in on:** every phone and computer signed in as you, with when it was last used. Click **Sign out** next to a device you don't recognise, or **Sign out everywhere else** to keep only the device you're using.
+  - **Password:** type your current password and a new one, then click **Change password**. Your other devices are signed out; this one stays signed in.
 
 ## 12. Your team and who can do what
 
