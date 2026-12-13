@@ -294,6 +294,34 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
   );
 
   v1.get(
+    "/leads/contacts",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Everyone who has enquired, latest first, with their enquiry counts",
+        description: "Feeds the admin's Clients page until the sales service owns clients and revenue (FR-4.1).",
+        querystring: z.object({ q: z.string().max(100).optional() }),
+        response: {
+          200: z.object({
+            clients: z.array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                phone: z.string(),
+                email: z.string().nullable(),
+                enquiries: z.number().int(),
+                won: z.number().int(),
+                lastEnquiryAt: z.iso.datetime(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => ({ clients: await store().listClients(inAgency(req), req.query.q) }),
+  );
+
+  v1.get(
     "/forms",
     {
       schema: {

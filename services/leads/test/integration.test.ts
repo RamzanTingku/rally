@@ -128,6 +128,13 @@ describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", ()
     });
     expect(inbox[0].answers).toMatchObject({ eventType: "holud" });
     expect(inbox[1].answers).toMatchObject({ guests: 350, eventDate: "2027-02-14" });
+    // Clients: one row per person, however many enquiries they sent.
+    const clients = (await app.inject({ method: "GET", url: "/v1/leads/contacts", headers: asOwner })).json().clients;
+    expect(clients).toHaveLength(1);
+    expect(clients[0]).toMatchObject({ name: "Farhana A.", enquiries: 2, won: 0 });
+    expect(
+      (await app.inject({ method: "GET", url: "/v1/leads/contacts?q=nobody", headers: asOwner })).json().clients,
+    ).toEqual([]);
     // Filters: stage, form and a search over name or phone digits.
     const find = async (query: string) =>
       (await app.inject({ method: "GET", url: `/v1/leads?${query}`, headers: asOwner })).json().leads.length;

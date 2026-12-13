@@ -18,6 +18,7 @@ import { SessionProvider, useSession, type Session } from "./session";
 import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
+import { ClientsPage } from "./clients";
 import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
@@ -100,7 +101,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
           ? InboxPage
           : item.path === "/pipeline"
             ? PipelinePage
-            : () => <Section item={item} />,
+            : item.path === "/clients"
+              ? ClientsPage
+              : () => <Section item={item} />,
   }),
 );
 

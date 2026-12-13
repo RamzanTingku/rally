@@ -34,6 +34,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leads/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everyone who has enquired, latest first, with their enquiry counts
+         * @description Feeds the admin's Clients page until the sales service owns clients and revenue (FR-4.1).
+         */
+        get: operations["leads_getLeadsContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads/{id}": {
         parameters: {
             query?: never;
@@ -302,6 +322,39 @@ export interface operations {
                             name: string;
                             phone: string;
                             stage: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_getLeadsContacts: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clients: {
+                            email: string | null;
+                            enquiries: number;
+                            id: string;
+                            /** Format: date-time */
+                            lastEnquiryAt: string;
+                            name: string;
+                            phone: string;
+                            won: number;
                         }[];
                     };
                 };

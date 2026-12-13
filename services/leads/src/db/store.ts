@@ -284,6 +284,37 @@ export function leadStore(pool: DbPool) {
       return rowCount === 1;
     },
 
+    /** Clients (FR-4.1): every contact with how many enquiries, the latest and whether any was won. */
+    async listClients(tenantId: string, q?: string) {
+      const digits = q?.replace(/\D/g, "") ?? "";
+      const { rows } = await pool.query<{
+        id: string;
+        name: string;
+        phone: string;
+        email: string | null;
+        enquiries: string;
+        won: string;
+        last_at: Date;
+      }>(
+        `SELECT c.id, c.name, c.phone, c.email, count(l.id) AS enquiries,
+                count(l.id) FILTER (WHERE l.stage = 'won') AS won, max(l.created_at) AS last_at
+           FROM contacts c JOIN leads l ON l.contact_id = c.id
+          WHERE c.tenant_id = $1
+            AND ($2::text IS NULL OR c.name ILIKE '%' || $2 || '%' OR ($3 <> '' AND c.phone LIKE '%' || ltrim($3, '0') || '%'))
+          GROUP BY c.id ORDER BY max(l.created_at) DESC LIMIT 500`,
+        [tenantId, q?.trim() || null, digits],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        phone: r.phone,
+        email: r.email,
+        enquiries: Number(r.enquiries),
+        won: Number(r.won),
+        lastEnquiryAt: r.last_at.toISOString(),
+      }));
+    },
+
     async timeline(tenantId: string, leadId: string): Promise<TimelineEntry[]> {
       const { rows } = await pool.query<{
         id: string;
