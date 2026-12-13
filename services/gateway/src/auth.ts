@@ -6,6 +6,8 @@ export interface Principal {
   userId: string;
   tenantId?: string;
   sessionId?: string;
+  /** The member's role in that agency: owner, planner or finance (FR-2.10). */
+  role?: string;
   permissions: string[];
 }
 
@@ -34,6 +36,7 @@ export function jwtVerifier(publicKey: KeyObject): AccessTokenVerifier {
       userId: c.userId,
       ...(c.tenantId ? { tenantId: c.tenantId } : {}),
       ...(c.sessionId ? { sessionId: c.sessionId } : {}),
+      ...(c.role ? { role: c.role } : {}),
       permissions: [],
     };
   };

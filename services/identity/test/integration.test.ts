@@ -407,3 +407,20 @@ describe.runIf(() => available)("team and invitations (FR-2.4)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("role in the access token (FR-2.10)", () => {
+  it("carries the member's role in the agency, and none without an agency", async () => {
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const userId = await newUser();
+    const tenantId = ulid();
+    await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'finance')", [
+      ulid(),
+      tenantId,
+      userId,
+    ]);
+    const s = await tokens.startSession(userId);
+    expect(verifyAccessToken(s.accessToken, keys.publicKey).role).toBeUndefined();
+    const switched = await tokens.switchTenant(userId, s.sessionId, tenantId);
+    expect(verifyAccessToken(switched.accessToken, keys.publicKey)).toMatchObject({ tenantId, role: "finance" });
+  });
+});

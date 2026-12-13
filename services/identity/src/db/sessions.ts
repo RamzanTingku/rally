@@ -10,6 +10,14 @@ export function sessionStore(pool: DbPool) {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
     },
 
+    async roleIn(userId: string, tenantId: string): Promise<string | undefined> {
+      const [m] = await db
+        .select({ role: memberships.role })
+        .from(memberships)
+        .where(and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId)));
+      return m?.role;
+    },
+
     async listMemberships(userId: string) {
       return db
         .select({ tenantId: memberships.tenantId, role: memberships.role })
