@@ -255,6 +255,14 @@ Open **Events** and click an event. Everything for that event is on one page.
 
 **Details.** Click **Edit date, venue and guests** to change them. Click the venue to open it in Google Maps.
 
+**Start from a template.** A new event with a date and no sessions yet can start from a template. Choose one under **Start from a template** and click **Use template**:
+- **Wedding:** three days (gaye holud, biye and bou-bhat), each with its sessions, such as the holud ceremony, the akd and dinner.
+- **Corporate:** one day.
+- **Conference:** two days.
+- **Tour:** three days.
+
+The template also adds tasks for each day, with due dates counted from that day. Every event already starts with its type's checklist; the template only adds the day-by-day extras. If the template has more days than the event, the event's end date moves to cover them. Afterwards, change, move or delete anything as usual.
+
 **Agenda.** Plan the day as sessions: what happens, when, where (for example *Main hall* or *Lobby*) and which team members work it.
 - Add a session with the form under the timeline. Each place gets its own column, and the day runs from top to bottom.
 - To move a session, drag it up or down. To change when it ends, drag its bottom edge. Times move in 15-minute steps. You can also click a session to change it in the form, or delete it.

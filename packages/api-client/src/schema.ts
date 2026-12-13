@@ -178,6 +178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/event-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The built-in event templates */
+        get: operations["events_getEventTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events": {
         parameters: {
             query?: never;
@@ -370,6 +387,23 @@ export interface paths {
         post?: never;
         /** Delete a task */
         delete: operations["events_deleteEventsIdTasksTaskId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a template's sessions and tasks to an event, counted from its start date */
+        post: operations["events_postEventsIdTemplate"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1715,6 +1749,34 @@ export interface operations {
             };
         };
     };
+    events_getEventTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        templates: {
+                            days: string[];
+                            id: string;
+                            name: string;
+                            sessions: number;
+                            tasks: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     events_getEvents: {
         parameters: {
             query?: {
@@ -2470,6 +2532,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    events_postEventsIdTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    template: "wedding" | "corporate" | "conference" | "tour";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        endDate: string;
+                        sessions: number;
+                        tasks: number;
+                    };
+                };
             };
         };
     };

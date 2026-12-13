@@ -1062,6 +1062,68 @@ describe("vendor bills (FR-7.5)", () => {
 });
 
 describe("events (FR-6.1)", () => {
+  it("starts an event with no sessions from a template (FR-6.2)", async () => {
+    let applied = false;
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/events/e_9": () => ({
+        status: 200,
+        body: {
+          id: "e_9",
+          quoteId: null,
+          leadId: null,
+          name: "Rina & Arif",
+          type: "wedding",
+          startDate: "2027-02-10",
+          venue: null,
+          clientName: "Rina",
+          clientPhone: null,
+          guests: 300,
+          status: "confirmed",
+          nextStatuses: [],
+          currency: "BDT",
+          revenueMinor: 0,
+          budgetMinor: 0,
+          budgetAlerts: [],
+        },
+      }),
+      "/events/e_9/agenda": () => ({ status: 200, body: { items: [], conflicts: 0 } }),
+      "/event-templates": () => ({
+        status: 200,
+        body: {
+          templates: [
+            {
+              id: "wedding",
+              name: "Wedding: holud, biye and bou-bhat",
+              days: ["Gaye holud", "Biye", "Bou-bhat"],
+              sessions: 11,
+              tasks: 7,
+            },
+            {
+              id: "tour",
+              name: "Tour: three days",
+              days: ["Departure", "Sightseeing", "Return"],
+              sessions: 8,
+              tasks: 3,
+            },
+          ],
+        },
+      }),
+      "/events/e_9/template": () => {
+        applied = true;
+        return { status: 201, body: { sessions: 11, tasks: 7, endDate: "2027-02-12" } };
+      },
+    });
+    render(<App history={at("/events/e_9")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const pick = await screen.findByLabelText("Start from a template");
+    await waitFor(() => expect(within(pick).getAllByRole("option")).toHaveLength(3));
+    fireEvent.change(pick, { target: { value: "wedding" } });
+    expect(screen.getByText("Adds Gaye holud, Biye, Bou-bhat: 11 sessions and 7 tasks")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
+    await waitFor(() => expect(applied).toBe(true));
+    expect(calls.find((c) => c.path === "/events/e_9/template")?.body).toEqual({ template: "wedding" });
+  });
+
   it("shows an event made from a quote, its money and invoices, and moves its status", async () => {
     let status = "confirmed";
     const ev = () => ({

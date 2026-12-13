@@ -106,6 +106,55 @@ describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
   });
 });
 
+describe.runIf(() => available)("event templates (FR-6.2)", () => {
+  it("the wedding template adds 3 days of sessions and tasks counted from each day", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const list = (await call("GET", "/event-templates")).json().templates;
+    expect(list.map((t: { id: string }) => t.id)).toEqual(["wedding", "corporate", "conference", "tour"]);
+    expect(list[0]).toMatchObject({ days: ["Gaye holud", "Biye", "Bou-bhat"], sessions: 11, tasks: 7 });
+
+    const undated = (await call("POST", "/events", { name: "Rina & Arif", type: "wedding", clientName: "Rina" })).json()
+      .id;
+    expect((await call("POST", `/events/${undated}/template`, { template: "wedding" })).json().detail).toBe(
+      "Set the event's start date first",
+    );
+    const ev = (
+      await call("POST", "/events", {
+        name: "Rina & Arif",
+        type: "wedding",
+        clientName: "Rina",
+        startDate: "2027-02-10",
+      })
+    ).json().id;
+    const r = await call("POST", `/events/${ev}/template`, { template: "wedding" });
+    expect([r.statusCode, r.json()]).toEqual([201, { sessions: 11, tasks: 7, endDate: "2027-02-12" }]);
+    expect((await call("POST", `/events/${ev}/template`, { template: "wedding" })).statusCode).toBe(409);
+    expect((await call("POST", `/events/${ev}/template`, { template: "party" })).statusCode).toBe(400);
+
+    const items = (await call("GET", `/events/${ev}/agenda`)).json().items as {
+      day: string;
+      title: string;
+      start: string;
+      conflicts: unknown[];
+    }[];
+    expect(new Set(items.map((i) => i.day))).toEqual(new Set(["2027-02-10", "2027-02-11", "2027-02-12"]));
+    expect(items.find((i) => i.title === "Wedding (akd)")).toMatchObject({ day: "2027-02-11", start: "18:30" });
+    expect(items.every((i) => i.conflicts.length === 0)).toBe(true);
+    const tasks = (await call("GET", `/events/${ev}/tasks`)).json().tasks as { title: string; dueDate: string }[];
+    expect(tasks).toHaveLength(6 + 7); // the wedding checklist every event starts with, plus the template's
+    expect(tasks.find((t) => t.title === "Send invitation cards")?.dueDate).toBe("2026-12-27"); // 45 days before the holud
+    expect(tasks.find((t) => t.title === "Final guest count for the biye dinner")?.dueDate).toBe("2027-02-08"); // 3 before the biye
+    expect(tasks.find((t) => t.title === "Check the reception stage décor")?.dueDate).toBe("2027-02-11");
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("POST", `/events/${ev}/template`, { template: "tour" }, other)).statusCode).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("ticket types (FR-6.7)", () => {
   it("stops sales at the quantity, outside the window and over the per-order limit", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
