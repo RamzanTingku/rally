@@ -278,7 +278,7 @@ export function invoiceStore(pool: DbPool) {
           },
           { tenantId },
         );
-        return "ok" as const;
+        return "issued" as const;
       });
     },
 
