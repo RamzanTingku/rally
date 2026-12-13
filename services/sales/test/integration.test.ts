@@ -361,6 +361,7 @@ describe.runIf(() => available)("sending a quote (FR-4.5)", () => {
     const view = await app.inject({ method: "GET", url: `/v1/public/quotes/${token}`, headers: pub });
     expect(view.statusCode).toBe(200);
     expect(view.json()).toMatchObject({
+      tenantId,
       number: 1,
       status: "sent",
       expired: false,

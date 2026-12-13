@@ -77,6 +77,7 @@ describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
     const shila = guests[0];
     const invite = (await call("GET", `/public/rsvp/${shila.token}`, undefined, pub)).json();
     expect(invite).toMatchObject({
+      tenantId,
       guestName: "Shila Akter",
       eventName: "Holud night",
       startDate: "2027-02-12",

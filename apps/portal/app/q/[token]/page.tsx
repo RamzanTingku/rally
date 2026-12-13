@@ -7,6 +7,8 @@ import { formatMoney } from "@rally/shared";
 import { loadInvoices, loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
+import { brandingFor, brandVars } from "../../../lib/branding";
+import { BrandFooter, BrandLogo } from "../../brand";
 import { acceptQuote, askForChanges } from "./actions";
 
 // A private link: never in search results, never cached.
@@ -24,6 +26,7 @@ export default async function QuotePage({
   const { done, error, paid } = await searchParams;
   const q = await loadQuote(token);
   if (!q) notFound();
+  const brand = await brandingFor(q.tenantId);
   const t = await getTranslations("quote");
   const invoices = q.quoteId ? await loadInvoices(q.quoteId) : [];
   // Booking progress for the client (FR-5.1): from the quote and its issued invoices.
@@ -41,7 +44,8 @@ export default async function QuotePage({
   const qty = (l: (typeof q.lines)[number]) =>
     l.unit === "per_guest" ? t("guests", { n: q.guests }) : `${l.qtyMilli / 1000} × ${money(l.unitPriceMinor)}`;
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px 18px 48px" }}>
+    <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px 18px 48px", ...brandVars(brand) }}>
+      <BrandLogo brand={brand} />
       <p style={{ margin: 0, color: "var(--color-muted)", fontWeight: 600 }}>
         {t("number", { n: String(q.number).padStart(4, "0") })}
         {q.revision > 1 ? ` · ${t("revision", { n: q.revision })}` : ""}
@@ -282,6 +286,7 @@ export default async function QuotePage({
         <LanguageLink back={`/q/${token}`} />
         <LegalLinks />
       </div>
+      <BrandFooter brand={brand} />
     </main>
   );
 }

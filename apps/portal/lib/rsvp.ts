@@ -1,5 +1,6 @@
 /** A guest's invitation as the events service serves it (GET /v1/public/rsvp/{token}, FR-6.6). */
 export interface Invitation {
+  tenantId: string;
   guestName: string;
   eventName: string;
   startDate: string | null;

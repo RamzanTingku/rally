@@ -1542,6 +1542,10 @@ describe("team (FR-2.4)", () => {
   it("lists members and invites someone by email with a role", async () => {
     const calls = fakeApi({
       ...AGENCY_ROUTES,
+      "/tenant/branding": (body) => ({
+        status: 200,
+        body: body ?? { color: "#ffd400", logoUrl: null, senderName: null, footer: "Gulshan 2, Dhaka" },
+      }),
       "/team": () => ({
         status: 200,
         body: {
@@ -1564,6 +1568,18 @@ describe("team (FR-2.4)", () => {
       expect(calls.find((c) => c.path === "/team/invites")?.body).toEqual({
         email: "rina@example.test",
         role: "finance",
+      }),
+    );
+    // FR-1.6: a light brand colour warns about contrast; a darker one saves without a warning.
+    expect((await screen.findByRole("alert")).textContent).toContain("WCAG AA needs 4.5:1");
+    expect(screen.getByTestId("brand-preview").textContent).toContain("Gulshan 2, Dhaka");
+    fireEvent.change(screen.getByLabelText("Colour code"), { target: { value: "#1f4e8c" } });
+    expect(screen.queryByText(/WCAG AA needs/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/tenant/branding" && c.body)?.body).toMatchObject({
+        color: "#1f4e8c",
+        footer: "Gulshan 2, Dhaka",
       }),
     );
   });

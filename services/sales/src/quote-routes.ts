@@ -139,6 +139,8 @@ const Id = z.object({ id: z.string().length(26) });
 
 /** What the client sees by link (FR-4.6): prices and totals, never cost or margin. */
 const ClientQuote = z.object({
+  /** The agency, so the page can show its branding (FR-1.6) */
+  tenantId: z.string(),
   number: z.number(),
   title: z.string(),
   clientName: z.string(),
@@ -388,6 +390,7 @@ export function quoteRoutes(
       const q = await store().openByToken(req.params.token);
       if (!q) throw new AppError("not-found", "This link doesn't work. Ask the agency for a new one.");
       return {
+        tenantId: q.tenantId.trim(),
         number: q.number,
         title: q.title,
         clientName: q.clientName,

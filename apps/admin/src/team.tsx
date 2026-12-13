@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
+import { BrandingSettings } from "./branding";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { btn, field, input, primaryBtn } from "./ui";
@@ -150,6 +151,7 @@ export function TeamPage() {
           ))}
         </tbody>
       </table>
+      <BrandingSettings />
     </main>
   );
 }

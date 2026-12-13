@@ -224,6 +224,8 @@ export function guestRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
   // The guest's own link: no sign-in, the token is the key (portal /r/{token}).
   const Token = z.object({ token: z.string().min(20).max(64) });
   const Invitation = z.object({
+    /** The agency, so the page can show its branding (FR-1.6) */
+    tenantId: z.string(),
     guestName: z.string(),
     eventName: z.string(),
     startDate: z.string().nullable(),
@@ -234,7 +236,7 @@ export function guestRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
   });
   const invitation = async (token: string) => {
     const { rows } = await pool().query<Row>(
-      `SELECT g.name AS guest_name, e.name AS event_name, to_char(e.start_date, 'YYYY-MM-DD') AS start_date,
+      `SELECT g.tenant_id, g.name AS guest_name, e.name AS event_name, to_char(e.start_date, 'YYYY-MM-DD') AS start_date,
               e.venue, g.rsvp, g.plus_ones, g.notes
        FROM guests g JOIN events e ON e.id = g.event_id AND e.tenant_id = g.tenant_id
        WHERE g.token = $1 AND e.status NOT IN ('cancelled', 'closed')`,
@@ -243,6 +245,7 @@ export function guestRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
     const r = rows[0];
     if (!r) throw new AppError("not-found", "This invitation link isn't valid any more");
     return {
+      tenantId: String(r.tenant_id).trim(),
       guestName: String(r.guest_name),
       eventName: String(r.event_name),
       startDate: (r.start_date as string | null) ?? null,

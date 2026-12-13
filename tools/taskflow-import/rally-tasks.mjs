@@ -251,7 +251,7 @@ export const epics = [
     ]),
     feature("White-label branding", "Logo, colours and the agency's own domain.", [
       story("Agency branding and custom domains", "As an agency owner, I want my logo, colours and domain on forms and the portal, so that clients see my brand, not Rally's.", [
-        t("Branding settings with contrast check", "M", ["admin", "portal"], "FR-1.6", "Brand shows on portal, forms, tickets and PDFs", { pts: 2 }),
+        t("Branding settings with contrast check", "M", ["admin", "portal"], "FR-1.6", "Brand shows on portal, forms, tickets and PDFs", { pts: 2, done: true }),
         t("Custom domains through the Vercel domains API", "M", ["api", "portal", "infra"], "FR-1.7, TDD §16", "Pending → Verified → Active with HTTPS", { pts: 3 }),
       ]),
     ]),

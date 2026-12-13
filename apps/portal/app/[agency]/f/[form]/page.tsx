@@ -6,6 +6,8 @@ import { loadForm } from "../../../../lib/forms";
 import { LanguageLink } from "../../../language-link";
 import { LegalLinks } from "../../../legal";
 import { EnquiryForm } from "./enquiry-form";
+import { brandingFor, brandVars } from "../../../../lib/branding";
+import { BrandFooter, BrandLogo } from "../../../brand";
 
 /** An agency's public form (TDD §19.2, FR-3.4): rendered on the server, small enough for in-app browsers. */
 export default async function FormPage({
@@ -17,7 +19,7 @@ export default async function FormPage({
 }) {
   const { agency: slug, form: formSlug } = await params;
   const agency = await agencyOr404(slug);
-  const form = await loadForm(agency.tenantId, formSlug);
+  const [form, brand] = await Promise.all([loadForm(agency.tenantId, formSlug), brandingFor(agency.tenantId)]);
   if (form === null) notFound();
   // A visitor who picked a language keeps it; anyone else sees the form in the agency's chosen language.
   const picked = (await cookies()).get("NEXT_LOCALE")?.value;
@@ -36,7 +38,11 @@ export default async function FormPage({
     Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v.slice(0, 200)]] : [])),
   );
   return (
-    <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 20px 48px" }} data-tenant={agency.tenantId}>
+    <main
+      style={{ maxWidth: 560, margin: "0 auto", padding: "24px 20px 48px", ...brandVars(brand) }}
+      data-tenant={agency.tenantId}
+    >
+      <BrandLogo brand={brand} />
       <p style={{ color: "var(--color-muted)", margin: 0, fontWeight: 600 }}>{agency.name}</p>
       <h1 style={{ fontFamily: "var(--font-heading)", margin: "4px 0 8px", fontSize: 30 }}>
         {form === "offline" ? formSlug : form.title}
@@ -87,6 +93,7 @@ export default async function FormPage({
         <LanguageLink back={`/${agency.slug}/f/${formSlug}`} />
         <LegalLinks />
       </div>
+      <BrandFooter brand={brand} />
     </main>
   );
 }

@@ -254,6 +254,21 @@ Until they join, the invitation shows in grey under your team, with the date the
 
 If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
 
+### Your branding
+
+Your clients see your agency, not Rally. The owner sets the branding in **Settings → Branding**:
+
+- **Brand colour.** Pick it, or type a code like `#1f4e8c`. Rally uses it for headings and buttons.
+  - If the colour is hard to read, a warning shows its contrast, for example "contrast is 1.4:1". Pages need at least 4.5:1. Pick a darker shade.
+  - Button text turns black or white, whichever reads better on your colour.
+- **Logo.** Paste an `https://` link to your logo image. Leave it empty to remove the logo.
+- **Emails come from.** The name clients see on emails from you. Empty means your agency name.
+- **Footer.** Your address and phone, shown at the bottom of every client page.
+
+The preview below the form shows how clients will see it. Press **Save branding**.
+
+Your branding shows on your booking page, enquiry forms, quote and invoice pages, and RSVP pages. Only the owner can change it.
+
 ## 13. Running an event: agenda, checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.
