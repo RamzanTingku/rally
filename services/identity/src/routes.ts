@@ -54,6 +54,14 @@ const Session = z.object({
   expiresAt: z.iso.datetime(),
 });
 
+const Me = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  language: z.string(),
+  memberships: z.array(z.object({ tenantId: z.string(), role: z.string() })),
+});
+
 function signedIn(req: { rallyContext?: { userId?: string; sessionId?: string } }) {
   const userId = req.rallyContext?.userId;
   if (!userId) throw new AppError("unauthenticated", "Sign in first");
@@ -182,12 +190,7 @@ export function authRoutes(
         tags: ["identity"],
         summary: "Who is signed in",
         response: {
-          200: z.object({
-            id: z.string(),
-            email: z.string(),
-            name: z.string(),
-            memberships: z.array(z.object({ tenantId: z.string(), role: z.string() })),
-          }),
+          200: Me,
         },
       },
     },
@@ -196,6 +199,54 @@ export function authRoutes(
       const user = await deps.store.findUserById(me.userId);
       if (!user) throw new AppError("unauthenticated", "Sign in first");
       return { ...user, memberships: await deps.store.listMemberships(me.userId) };
+    },
+  );
+
+  v1.patch(
+    "/auth/me",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Change your name or language (My account)",
+        body: z.object({
+          name: z.string().trim().min(1).max(120).optional(),
+          language: z.enum(["en", "bn"]).optional(),
+        }),
+        response: { 200: Me },
+      },
+    },
+    async (req) => {
+      const me = signedIn(req);
+      await deps.store.updateProfile(me.userId, {
+        ...(req.body.name !== undefined ? { name: req.body.name } : {}),
+        ...(req.body.language !== undefined ? { language: req.body.language } : {}),
+      });
+      const user = await deps.store.findUserById(me.userId);
+      if (!user) throw new AppError("unauthenticated", "Sign in first");
+      return { ...user, memberships: await deps.store.listMemberships(me.userId) };
+    },
+  );
+
+  v1.post(
+    "/auth/password",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Change your password; signs out every other device",
+        body: z.object({ currentPassword: z.string().min(1).max(128), newPassword: z.string().max(128) }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      const me = signedIn(req);
+      if (!me.sessionId) throw new AppError("unauthenticated", "Sign in first");
+      await deps.accounts.changePassword({
+        userId: me.userId,
+        sessionId: me.sessionId,
+        current: req.body.currentPassword,
+        next: req.body.newPassword,
+      });
+      return reply.code(204).send(null);
     },
   );
 
@@ -239,6 +290,22 @@ export function authRoutes(
           expiresAt: s.expiresAt.toISOString(),
         })),
       };
+    },
+  );
+
+  v1.post(
+    "/auth/sessions/sign-out-others",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Sign out every device except this one",
+        response: { 200: z.object({ signedOut: z.number().int() }) },
+      },
+    },
+    async (req) => {
+      const me = signedIn(req);
+      if (!me.sessionId) throw new AppError("unauthenticated", "Sign in first");
+      return { signedOut: await deps.store.revokeOtherSessions(me.userId, me.sessionId, "revoked-by-user") };
     },
   );
 

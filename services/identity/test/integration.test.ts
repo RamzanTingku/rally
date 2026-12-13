@@ -237,6 +237,78 @@ describe.runIf(() => available)("email and password accounts (FR-2.1)", () => {
   });
 });
 
+describe.runIf(() => available)("my account: profile, password and devices (FR-2.6, FR-2.7)", () => {
+  it("changes name and language, and signs out every other device on request", async () => {
+    const env = { ACCESS_TOKEN_SIGNING_KEY: b64(keys.privateKey, "pkcs8") };
+    const { app, contextHeaders } = await testService(service, { env, pool });
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const userId = await newUser();
+    const laptop = await tokens.startSession(userId, { userAgent: "Chrome" });
+    const phone = await tokens.startSession(userId, { userAgent: "Rally iPhone" });
+    const tablet = await tokens.startSession(userId, { userAgent: "Safari" });
+    const asLaptop = contextHeaders({ userId, sessionId: laptop.sessionId });
+
+    const me = await app.inject({ method: "GET", url: "/v1/auth/me", headers: asLaptop });
+    expect(me.json()).toMatchObject({ name: "Dana", language: "en" });
+    const saved = await app.inject({
+      method: "PATCH",
+      url: "/v1/auth/me",
+      headers: asLaptop,
+      payload: { name: "  Dana Rahman ", language: "bn" },
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({ name: "Dana Rahman", language: "bn" });
+    const bad = await app.inject({
+      method: "PATCH",
+      url: "/v1/auth/me",
+      headers: asLaptop,
+      payload: { language: "fr" },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(
+      (await app.inject({ method: "PATCH", url: "/v1/auth/me", headers: contextHeaders(), payload: { name: "X" } }))
+        .statusCode,
+    ).toBe(401);
+
+    const out = await app.inject({ method: "POST", url: "/v1/auth/sessions/sign-out-others", headers: asLaptop });
+    expect(out.json()).toEqual({ signedOut: 2 });
+    await expect(tokens.refresh(phone.refreshToken)).rejects.toThrow(/not valid/);
+    await expect(tokens.refresh(tablet.refreshToken)).rejects.toThrow(/not valid/);
+    const left = (await app.inject({ method: "GET", url: "/v1/auth/sessions", headers: asLaptop })).json().sessions;
+    expect(left.map((s: { id: string }) => s.id)).toEqual([laptop.sessionId]);
+    await app.close();
+  });
+
+  it("changes the password only with the current one, keeps this device and signs out the others", async () => {
+    const store = sessionStore(pool);
+    const tokens = tokenService(store, keys.privateKey);
+    const mail = memoryMailer();
+    const acc = accounts({
+      store,
+      tokens,
+      mail,
+      breached: async (p) => p === "password123",
+      appUrl: "http://admin.test",
+    });
+    const e = `${ulid().toLowerCase()}@example.com`;
+    await acc.register({ email: e, password: "correct horse battery", name: "Dana" });
+    await acc.verifyEmail(/token=([\w-]+)/.exec(mail.sent.at(-1)!.text)![1]!);
+    const here = await acc.login({ email: e, password: "correct horse battery" });
+    const there = await acc.login({ email: e, password: "correct horse battery" });
+    const userId = verifyAccessToken(here.accessToken, keys.publicKey).userId!;
+    const change = (current: string, next: string) =>
+      acc.changePassword({ userId, sessionId: here.sessionId, current, next });
+
+    await expect(change("not my password", "a brand new phrase")).rejects.toThrow(/current password is wrong/);
+    await expect(change("correct horse battery", "password123")).rejects.toThrow(/breach/);
+    await change("correct horse battery", "a brand new phrase");
+    await expect(tokens.refresh(there.refreshToken)).rejects.toThrow(/not valid/);
+    await tokens.refresh(here.refreshToken); // this device stays signed in
+    await expect(acc.login({ email: e, password: "correct horse battery" })).rejects.toThrow(/wrong/);
+    await acc.login({ email: e, password: "a brand new phrase" });
+  });
+});
+
 describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (TDD §17.1)", () => {
   it("sets the cookie instead of returning the refresh token, refreshes from it, and clears it on logout", async () => {
     const env = { ACCESS_TOKEN_SIGNING_KEY: b64(keys.privateKey, "pkcs8"), BREACHED_PASSWORD_CHECK: "off" };
@@ -286,6 +358,7 @@ describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (T
       id: userId,
       email: e,
       name: "Nadia",
+      language: "en",
       memberships: [],
     });
     const out = await app.inject({

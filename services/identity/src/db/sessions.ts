@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
 import { emailTokens, memberships, refreshTokens, sessions, users } from "./schema.js";
 
@@ -43,10 +43,26 @@ export function sessionStore(pool: DbPool) {
 
     async findUserById(id: string) {
       const [row] = await db
-        .select({ id: users.id, email: users.email, name: users.name })
+        .select({ id: users.id, email: users.email, name: users.name, language: users.language })
         .from(users)
         .where(eq(users.id, id));
       return row;
+    },
+
+    async passwordHashOf(userId: string): Promise<string | null | undefined> {
+      const [row] = await db.select({ h: users.passwordHash }).from(users).where(eq(users.id, userId));
+      return row?.h;
+    },
+
+    async updateProfile(userId: string, p: { name?: string; language?: string }): Promise<void> {
+      if (p.name === undefined && p.language === undefined) return;
+      await db
+        .update(users)
+        .set({
+          ...(p.name !== undefined ? { name: p.name } : {}),
+          ...(p.language !== undefined ? { language: p.language } : {}),
+        })
+        .where(eq(users.id, userId));
     },
 
     async findUserByEmail(email: string) {
@@ -98,6 +114,16 @@ export function sessionStore(pool: DbPool) {
 
     async setPassword(userId: string, passwordHash: string): Promise<void> {
       await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+    },
+
+    /** Signs the user out on every device but one (My account → "Sign out everywhere else"). Returns how many. */
+    async revokeOtherSessions(userId: string, keepSessionId: string, reason: string): Promise<number> {
+      const rows = await db
+        .update(sessions)
+        .set({ revokedAt: sql`now()`, revokedReason: reason })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.id, keepSessionId)))
+        .returning({ id: sessions.id });
+      return rows.length;
     },
 
     /** Signs a user out everywhere (after a password reset). */

@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   /** argon2id (PHC string); null for users who only sign in with Google. */
   passwordHash: varchar("password_hash", { length: 200 }),
   emailVerifiedAt: at("email_verified_at"),
+  /** The language the user picked on My account: en or bn. Emails will follow it. */
+  language: varchar("language", { length: 5 }).notNull().default("en"),
   createdAt: at("created_at").notNull().defaultNow(),
 });
 

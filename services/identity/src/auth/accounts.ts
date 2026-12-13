@@ -89,6 +89,21 @@ export function accounts(d: AccountDeps) {
       return d.tokens.startSession(user.id, input.userAgent ? { userAgent: input.userAgent } : {});
     },
 
+    /**
+     * Changes the password from My account (FR-2.6): the current one must be right. Every other device is
+     * signed out, so anyone who knew the old password loses access; this device stays signed in.
+     */
+    async changePassword(input: { userId: string; sessionId: string; current: string; next: string }): Promise<void> {
+      const stored = await d.store.passwordHashOf(input.userId);
+      if (!(await checkPassword(stored, input.current)))
+        throw new AppError("validation", "Your current password is wrong", {
+          errors: [{ path: "currentPassword", message: "Your current password is wrong" }],
+        });
+      await assertGoodPassword(input.next, d.breached);
+      await d.store.setPassword(input.userId, await hashPassword(input.next));
+      await d.store.revokeOtherSessions(input.userId, input.sessionId, "password-changed");
+    },
+
     /** Always answers the same way, whether or not the email has an account. */
     async forgotPassword(email: string): Promise<void> {
       const user = await d.store.findUserByEmail(email);

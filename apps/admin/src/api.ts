@@ -39,6 +39,7 @@ export interface Me {
   id: string;
   email: string;
   name: string;
+  language?: string;
   memberships: { tenantId: string; role: string }[];
 }
 export interface Agency {
