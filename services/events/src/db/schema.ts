@@ -72,3 +72,41 @@ export const eventTasks = pgTable(
   },
   (t) => [index("event_tasks_event").on(t.tenantId, t.eventId)],
 );
+
+/** The agency's vendors (FR-7.1): caterers, decorators, photographers, transport and the rest. */
+export const vendors = pgTable(
+  "vendors",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    name: varchar("name", { length: 160 }).notNull(),
+    category: varchar("category", { length: 30 }).notNull(),
+    phone: varchar("phone", { length: 20 }),
+    email: varchar("email", { length: 254 }),
+    notes: text("notes"),
+    archivedAt: at("archived_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("vendors_tenant").on(t.tenantId)],
+);
+
+/** A vendor booked for an event (FR-7.2): what for, the agreed price, and whether they confirmed. */
+export const vendorBookings = pgTable(
+  "vendor_bookings",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    vendorId: char("vendor_id", { length: 26 })
+      .notNull()
+      .references(() => vendors.id),
+    service: varchar("service", { length: 200 }).notNull(),
+    amountMinor: minor("amount_minor").notNull(),
+    /** requested, confirmed or cancelled */
+    status: varchar("status", { length: 10 }).notNull().default("requested"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("vendor_bookings_event").on(t.tenantId, t.eventId)],
+);

@@ -157,3 +157,68 @@ describe.runIf(() => available)("event checklist (FR-6.4)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("vendors and bookings (FR-7.1, FR-7.2)", () => {
+  it("adds vendors, books them for an event, confirms and cancels; totals leave out cancelled", async () => {
+    const { eventStore } = await import("../src/db/events.js");
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: as, ...(payload ? { payload } : {}) });
+    const eventId = (await eventStore(pool).create(tenantId, {
+      name: "Corporate gala",
+      type: "corporate",
+      startDate: "2027-04-01",
+      endDate: null,
+      venue: null,
+      clientName: "Acme",
+      clientPhone: null,
+      clientEmail: null,
+      guests: 200,
+      notes: null,
+      currency: "BDT",
+    }))!;
+    const cater = (
+      await call("POST", "/vendors", { name: "Dhaka Kitchen", category: "catering", phone: "01711000000" })
+    ).json();
+    const decor = (await call("POST", "/vendors", { name: "Bloom Decor", category: "decor" })).json();
+    expect((await call("GET", "/vendors")).json().vendors.map((v: { name: string }) => v.name)).toEqual([
+      "Bloom Decor",
+      "Dhaka Kitchen",
+    ]);
+
+    const b1 = (
+      await call("POST", `/events/${eventId}/bookings`, {
+        vendorId: cater.id,
+        service: "Dinner for 200",
+        amountMinor: 20_000_000,
+      })
+    ).json();
+    const b2 = (
+      await call("POST", `/events/${eventId}/bookings`, {
+        vendorId: decor.id,
+        service: "Stage",
+        amountMinor: 5_000_000,
+      })
+    ).json();
+    expect(b1).toMatchObject({ vendorName: "Dhaka Kitchen", status: "requested", amountMinor: 20_000_000 });
+    expect((await call("PUT", `/bookings/${b1.id}`, { status: "confirmed" })).statusCode).toBe(204);
+    expect((await call("PUT", `/bookings/${b2.id}`, { status: "cancelled" })).statusCode).toBe(204);
+    const list = (await call("GET", `/events/${eventId}/bookings`)).json();
+    expect(list.totalMinor).toBe(20_000_000);
+    expect(list.bookings[0].status).toBe("confirmed");
+    expect((await call("GET", "/vendors?category=catering")).json().vendors[0].bookings).toBe(1);
+
+    // Another agency's vendor can't be booked; an archived vendor leaves the directory.
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await app.inject({ method: "GET", url: "/v1/vendors", headers: other })).json().vendors).toHaveLength(0);
+    await call("DELETE", `/vendors/${decor.id}`);
+    expect((await call("GET", "/vendors")).json().vendors).toHaveLength(1);
+    expect(
+      (await call("POST", `/events/${eventId}/bookings`, { vendorId: decor.id, service: "x", amountMinor: 1 }))
+        .statusCode,
+    ).toBe(404);
+    await app.close();
+  });
+});

@@ -20,6 +20,7 @@ import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
 import { ClientsPage } from "./clients";
 import { TeamPage } from "./team";
+import { VendorsPage } from "./vendors";
 import { CataloguePage } from "./catalogue";
 import { FinancePage } from "./finance";
 import { EventPage, EventsPage } from "./events";
@@ -120,7 +121,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
                       ? EventsPage
                       : item.path === "/settings"
                         ? TeamPage
-                        : () => <Section item={item} />,
+                        : item.path === "/vendors"
+                          ? VendorsPage
+                          : () => <Section item={item} />,
   }),
 );
 

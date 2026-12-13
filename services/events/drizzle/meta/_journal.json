@@ -15,6 +15,13 @@
       "when": 1797162164676,
       "tag": "0001_regular_captain_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797162326647,
+      "tag": "0002_sticky_lake",
+      "breakpoints": true
     }
   ]
 }

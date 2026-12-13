@@ -4,12 +4,24 @@ import { AppError } from "@rally/service-kit";
  * Role limits for the MVP (FR-2.10, SRS §3.2), applied at the gateway before a request reaches a service.
  * Everyone may read their agency's data; what each role may change is listed here. Owners may change
  * everything (team changes are checked again in identity).
- *   planner: sells and plans (enquiries, quotes, catalogue, events) but doesn't touch invoices or payments
- *   finance: runs invoices and payments, and sees the rest without changing it
+ *   planner: sells and plans (enquiries, quotes, catalogue, events, vendors, costs) but doesn't touch invoices
+ *   finance: runs invoices, payments and costs, and sees the rest without changing it
  */
 const CHANGES: Record<string, string[]> = {
-  planner: ["/leads", "/reminders", "/forms", "/clients", "/catalog", "/quotes", "/events", "/auth"],
-  finance: ["/invoices", "/auth"],
+  planner: [
+    "/leads",
+    "/reminders",
+    "/forms",
+    "/clients",
+    "/catalog",
+    "/quotes",
+    "/events",
+    "/vendors",
+    "/bookings",
+    "/expenses",
+    "/auth",
+  ],
+  finance: ["/invoices", "/expenses", "/auth"],
 };
 const READ = new Set(["GET", "HEAD", "OPTIONS"]);
 
