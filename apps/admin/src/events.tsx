@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { formatMoney } from "@rally/shared";
 import { api } from "./api";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
-import { btn, primaryBtn, StagePill } from "./ui";
+import { btn, field, input, primaryBtn, StagePill } from "./ui";
 
 type Status = "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
 interface RallyEvent {
@@ -18,6 +19,10 @@ interface RallyEvent {
   venue: string | null;
   clientName: string;
   clientPhone: string | null;
+  clientEmail?: string | null;
+  endDate?: string | null;
+  notes?: string | null;
+  version?: number;
   guests: number;
   status: Status;
   nextStatuses: Status[];
@@ -108,6 +113,34 @@ export function EventPage() {
       void qc.invalidateQueries({ queryKey: ["events"] });
     },
   });
+  const [edit, setEdit] = useState<{ startDate: string; venue: string; guests: string } | null>(null);
+  const save = useMutation({
+    mutationFn: (f: { startDate: string; venue: string; guests: string }) => {
+      const cur = ev.data!;
+      return api<RallyEvent>(`/events/${eventId}`, {
+        token,
+        method: "PUT",
+        body: {
+          name: cur.name,
+          type: cur.type,
+          startDate: f.startDate || null,
+          endDate: f.startDate || null,
+          venue: f.venue || null,
+          clientName: cur.clientName,
+          clientPhone: cur.clientPhone,
+          clientEmail: cur.clientEmail ?? null,
+          guests: Number(f.guests) || 0,
+          notes: cur.notes ?? null,
+          version: cur.version,
+        },
+      });
+    },
+    onSuccess: (r) => {
+      qc.setQueryData(["event", eventId], r);
+      void qc.invalidateQueries({ queryKey: ["events"] });
+      setEdit(null);
+    },
+  });
   const e = ev.data;
   if (!e) return <main className="r-page">…</main>;
   const money = (m: number) => formatMoney(m, e.currency, lang);
@@ -140,6 +173,73 @@ export function EventPage() {
           ))}
         </div>
       </header>
+      <section className="r-card" style={{ padding: 14 }}>
+        {edit ? (
+          <form
+            style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr auto", gap: 10, alignItems: "end" }}
+            onSubmit={(x) => {
+              x.preventDefault();
+              save.mutate(edit);
+            }}
+          >
+            <label style={field}>
+              {t("ev.date")}
+              <input
+                type="date"
+                value={edit.startDate}
+                onChange={(x) => setEdit({ ...edit, startDate: x.target.value })}
+                style={input}
+              />
+            </label>
+            <label style={field}>
+              {t("ev.venue")}
+              <input
+                value={edit.venue}
+                maxLength={200}
+                onChange={(x) => setEdit({ ...edit, venue: x.target.value })}
+                style={input}
+              />
+            </label>
+            <label style={field}>
+              {t("ev.guests")}
+              <input
+                inputMode="numeric"
+                value={edit.guests}
+                onChange={(x) => setEdit({ ...edit, guests: x.target.value })}
+                style={input}
+              />
+            </label>
+            <button type="submit" style={primaryBtn} disabled={save.isPending}>
+              {t("cat.save")}
+            </button>
+          </form>
+        ) : (
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <span>
+              📍{" "}
+              {e.venue ? (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.venue)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {e.venue}
+                </a>
+              ) : (
+                t("ev.noVenue")
+              )}
+            </span>
+            <button
+              type="button"
+              style={btn}
+              onClick={() => setEdit({ startDate: e.startDate ?? "", venue: e.venue ?? "", guests: String(e.guests) })}
+            >
+              {t("ev.edit")}
+            </button>
+          </div>
+        )}
+        {save.error && <p style={{ color: "#b3261e", margin: "8px 0 0" }}>{save.error.message}</p>}
+      </section>
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("ev.waitingDeposit")}

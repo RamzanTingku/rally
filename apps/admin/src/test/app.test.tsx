@@ -933,6 +933,16 @@ describe("events (FR-6.1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start (Live)" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/events/e_1/status")?.body).toEqual({ status: "live" }));
     expect(await screen.findByRole("button", { name: "Mark completed" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit date, venue and guests" }));
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Bashundhara Convention Hall" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/events/e_1" && c.body)?.body).toMatchObject({
+        venue: "Bashundhara Convention Hall",
+        startDate: "2027-02-14",
+        guests: 250,
+      }),
+    );
   });
 });
 

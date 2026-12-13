@@ -302,6 +302,11 @@ const en = {
   "ev.toFinance": "Record a payment in Finance",
   "ev.toQuote": "See the accepted quote",
   "clients.lifetime": "Paid to you so far:",
+  "ev.date": "Date",
+  "ev.venue": "Venue",
+  "ev.guests": "Guests",
+  "ev.noVenue": "No venue yet",
+  "ev.edit": "Edit date, venue and guests",
 } as const;
 
 type Key = keyof typeof en;
@@ -606,6 +611,11 @@ const bn: Record<Key, string> = {
   "ev.toFinance": "ফাইন্যান্সে পরিশোধ লিখুন",
   "ev.toQuote": "গৃহীত কোটেশন দেখুন",
   "clients.lifetime": "এ পর্যন্ত পরিশোধ করেছেন:",
+  "ev.date": "তারিখ",
+  "ev.venue": "ভেন্যু",
+  "ev.guests": "অতিথি",
+  "ev.noVenue": "ভেন্যু এখনো ঠিক হয়নি",
+  "ev.edit": "তারিখ, ভেন্যু ও অতিথি বদলান",
 };
 
 export type Lang = "en" | "bn";
