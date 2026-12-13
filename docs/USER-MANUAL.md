@@ -2,7 +2,7 @@
 
 This manual explains how to use Rally, step by step, in plain language. It is for the people who run an event agency: owners, planners and sales staff. You don't need any technical knowledge.
 
-> **What is ready today.** Rally is being built in phases. This manual covers what works now: sign-up, your agency, the enquiry form, the Inbox, the Pipeline, notes and reminders, the Dashboard, the Catalogue, Quotes, Events and Finance. Menu items marked "This screen arrives with its feature tickets" are not built yet; [section 12](#12-from-quote-to-paid-booking-step-by-step-tutorials) walks you through a booking from quote to payment and lists what comes next.
+> **What is ready today.** Rally is being built in phases. This manual covers what works now: sign-up, your agency, the enquiry form, the Inbox, the Pipeline, notes and reminders, the Dashboard, the Catalogue, Quotes, Events and Finance. Menu items marked "This screen arrives with its feature tickets" are not built yet; [section 17](#17-from-quote-to-paid-booking-step-by-step-tutorials) walks you through a booking from quote to payment and lists what comes next.
 
 ## Contents
 
@@ -17,9 +17,14 @@ This manual explains how to use Rally, step by step, in plain language. It is fo
 9. [Notes and reminders](#9-notes-and-reminders)
 10. [The Dashboard and Clients](#10-the-dashboard-and-clients)
 11. [Your password and signing in](#11-your-password-and-signing-in)
-12. [From quote to paid booking: step-by-step tutorials](#12-from-quote-to-paid-booking-step-by-step-tutorials)
-13. [Common questions](#13-common-questions)
-14. [Try it with the demo agency](#14-try-it-with-the-demo-agency)
+12. [Your team and who can do what](#12-your-team-and-who-can-do-what)
+13. [Running an event: checklist, vendors and expenses](#13-running-an-event-checklist-vendors-and-expenses)
+14. [Money: payments clients report, and profit](#14-money-payments-clients-report-and-profit)
+15. [What your client sees](#15-what-your-client-sees)
+16. [Print or save as PDF](#16-print-or-save-as-pdf)
+17. [From quote to paid booking: step-by-step tutorials](#17-from-quote-to-paid-booking-step-by-step-tutorials)
+18. [Common questions](#18-common-questions)
+19. [Try it with the demo agency](#19-try-it-with-the-demo-agency)
 
 ---
 
@@ -178,6 +183,9 @@ The first page after you sign in. It greets you by name and shows:
 - **Won** and **Win rate:** how many enquiries you turned into bookings.
 - **Waiting for a reply:** enquiries still in "New", with how many hours each has been waiting. Reply to these first. When the list is empty you'll see **All caught up. Nothing is waiting.**
 - **Pipeline:** how many enquiries are in each stage.
+- **Upcoming events:** your next five events by date. Click one to open it.
+- **Clients owe you:** the total your clients still have to pay on invoices you've sent, how many invoices are **overdue**, and which ones.
+- **Tasks due this week:** checklist tasks from all your events that are due in the next 7 days or already late (late ones are red).
 
 ### Clients
 
@@ -187,7 +195,9 @@ The first page after you sign in. It greets you by name and shows:
 - how many **enquiries** they've sent and how many you **won**
 - the date of their **last enquiry**
 
-Use the search box to find someone by name or phone. The **Revenue** column fills in once quotes and invoices arrive in Rally.
+Use the search box to find someone by name or phone. The **Revenue** column shows how much each client has paid you in total.
+
+Click a client to open their page: how much they've **paid you so far**, how much they **still owe**, and all their **quotes**, **events** and **invoices**. Rally knows it's the same person when the phone number matches, even if it was written differently (`017…` or `+88017…`).
 
 ## 11. Your password and signing in
 
@@ -195,7 +205,86 @@ Use the search box to find someone by name or phone. The **Revenue** column fill
 - **Staying signed in:** Rally keeps you signed in safely and renews your session in the background. If you sign out, you are signed out on that device.
 - **Several agencies:** if you are a member of more than one agency, you can switch between them; each agency's data is kept fully separate.
 
-## 12. From quote to paid booking: step-by-step tutorials
+## 12. Your team and who can do what
+
+Rally works best when everyone in your agency has their own sign-in. Go to **Settings** to see your team.
+
+**Invite someone**
+1. Type their **email**, choose their **role** and click **Send invitation**.
+2. They get an email with a link. The link works **once** and for **7 days**.
+3. They open the link, type their name and choose a password, then sign in. (If they already use Rally with that email, they just type their existing password.)
+
+Until they join, the invitation shows in grey under your team, with the date the link stops working. You can **Cancel invitation**.
+
+**The three roles**
+
+| Role | Can see | Can change |
+|---|---|---|
+| **Owner** | everything | everything, including the team |
+| **Planner** | everything | enquiries, quotes, catalogue, events, checklists, vendors and expenses |
+| **Finance** | everything | invoices, payments and expenses |
+
+If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
+
+## 13. Running an event: checklist, vendors and expenses
+
+Open **Events** and click an event. Everything for that event is on one page.
+
+**Details.** Click **Edit date, venue and guests** to change them. Click the venue to open it in Google Maps.
+
+**Checklist.** Every new event starts with a ready-made list for its type (a wedding has six tasks, from "Confirm the venue booking" two months before to "Collect the final payment" after the day). Due dates are counted from the event date, so if the date moves, the tasks move too.
+- Tick a task when it's done.
+- Add your own task at the bottom, with a date if you like.
+- Late tasks show their date in **red**, and they also appear on the Dashboard.
+
+**Vendors for this event.** First add your vendors once on the **Vendors** page (name, type, phone, email). Then on the event:
+1. Choose a vendor, write what they're doing for this event and the agreed price, and click **Book**.
+2. Change the status as you go: **Asked** → **Confirmed**, or **Cancelled**.
+The heading shows the total of the agreed prices (cancelled ones are left out).
+
+**Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
+
+**The money tiles** at the top of the event:
+- **Client pays:** the quote total.
+- **Collected:** what the client has paid so far.
+- **Budget (cost):** the costs from the quote.
+- **Spent so far:** your expenses total.
+- **Expected profit:** what the client pays minus the budget, or minus what you actually spent if that's more. If you overspend, you see it here straight away.
+
+## 14. Money: payments clients report, and profit
+
+Clients often pay by bKash, Nagad or bank transfer. Rally lets them tell you, and you check before it counts.
+
+1. On their page, the client clicks **I've paid this** under an invoice, chooses how they paid, and types the **transaction ID**, the amount and the date.
+2. In **Finance**, a box called **Payments to check** shows every report waiting for you.
+3. Find the transaction ID in your bKash, Nagad or bank statement.
+   - If the money is there, click **Verify: money arrived**. Rally records the payment on the invoice. If it was the deposit, the event becomes **Confirmed**.
+   - If it isn't, click **Reject** and write why (for example "Not in our bKash statement").
+
+A report never changes what the client owes until you verify it. Planners can't verify payments; finance and owners can.
+
+When you **send** an invoice, the client also gets it by email (if you have their email). Unpaid invoices remind the client by email 1, 3 and 7 days after the due date, and stop as soon as the invoice is paid.
+
+## 15. What your client sees
+
+Your client never needs an account. Everything is on the private link you send with the quote.
+
+- **The quote**, with every line and the total, and buttons to **accept** it or **ask for changes**.
+- **Your booking:** four steps that tick as the booking moves on: **Quote accepted**, **Deposit paid**, **Fully paid**, **Event day**.
+- **The next thing to do**, in one line: check and accept the quote, or pay a named invoice by its date, or "nothing to pay right now".
+- **Payments:** every invoice you've sent, what's paid and what's left, and the **I've paid this** form.
+- A **Print or save as PDF** button.
+
+The page works in English and Bangla.
+
+## 16. Print or save as PDF
+
+- **A quote:** open the client's link and click **🖨 Print or save as PDF**. The print leaves out the buttons and forms.
+- **An invoice:** in **Finance**, open the invoice and click **🖨 Print or save as PDF**. Only the invoice is printed.
+
+In the print window, choose **Save as PDF** as the printer to get a PDF file you can send on WhatsApp.
+
+## 17. From quote to paid booking: step-by-step tutorials
 
 These five tutorials follow one booking from start to finish. Do them in order the first time; each takes a few minutes.
 
@@ -285,9 +374,9 @@ The client sees the sent invoices on their quote link, under **Payments**.
 
 ### Still to come
 
-Online payment by card or SSLCommerz, PDF quotes, approval for low-margin quotes, vendors and expenses, event agendas and tasks, guest tickets and check-in, the storefront, marketing and the mobile app. They arrive in that rough order.
+Going live on the internet, online payment by card or SSLCommerz, WhatsApp and Facebook, receipt photos and expense approvals, guest lists, tickets and check-in, the storefront, marketing and the mobile app.
 
-## 13. Common questions
+## 18. Common questions
 
 **Can other agencies see my enquiries?**
 No. Every piece of data belongs to one agency, and Rally checks this on every request.
@@ -307,9 +396,9 @@ Yes. Every screen fits phones from small Android sizes up to desktop.
 **What happens when my trial ends?**
 Plans and billing are on the way. Until then the trial badge shows the end date.
 
-## 14. Try it with the demo agency
+## 19. Try it with the demo agency
 
-If someone has set up Rally on a computer for you (see the [technical guide](OPERATIONS.md)), there is a ready-made demo agency called **Alpha Events** with sample enquiries in every stage.
+If someone has set up Rally on a computer for you (see the [technical guide](OPERATIONS.md)), there is a ready-made demo agency called **Alpha Events** with sample enquiries in every stage, a booked wedding (deposit paid, vendors, expenses, a payment waiting to be checked) and a quote waiting for the client.
 
 - Sign in as `owner@alpha-events.test`. Ask whoever set it up for the password (it's kept in their `.env` file as `SEED_DEMO_PASSWORD`).
 - Try this short tour:
@@ -318,4 +407,6 @@ If someone has set up Rally on a computer for you (see the [technical guide](OPE
   3. Open the enquiry form link in another tab, send an enquiry, and watch it pop up in the Inbox.
   4. In the **Pipeline**, drag that new card to **Contacted**, add a note and set a reminder for two minutes from now.
   5. Open **Clients** and find the person you just made up.
-  6. Then follow the five tutorials in [section 12](#12-from-quote-to-paid-booking-step-by-step-tutorials) with that enquiry: make a quote, send it as a link, open the link in a private window to accept it, and record the deposit in **Finance**.
+  6. Open **Events** → **Wedding reception**: tick a checklist task, book the photographer, add an expense and watch **Expected profit**.
+  7. Open **Finance** and verify the payment waiting under **Payments to check**.
+  8. Then follow the five tutorials in [section 17](#17-from-quote-to-paid-booking-step-by-step-tutorials) with that enquiry: make a quote, send it as a link, open the link in a private window to accept it, and record the deposit in **Finance**.
