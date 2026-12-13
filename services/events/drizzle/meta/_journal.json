@@ -57,6 +57,13 @@
       "when": 1797179709715,
       "tag": "0007_mean_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797180417692,
+      "tag": "0008_exotic_vulture",
+      "breakpoints": true
     }
   ]
 }

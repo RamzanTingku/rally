@@ -269,6 +269,12 @@ Open **Events** and click an event. Everything for that event is on one page.
 - Add your own task at the bottom, with a date if you like.
 - Late tasks show their date in **red**, and they also appear on the Dashboard.
 
+**Tickets.** For events where people buy or claim tickets, add each ticket type: a name (for example *Early bird* or *Student*), the price (0 makes it free), how many there are, and how many one person can get in one order.
+- Leave **Sales start** and **Sales end** empty to sell straight away and until the tickets run out, or set them to open and close sales at a set time (Dhaka time).
+- Each type shows how many are sold and held (held means someone is in the middle of buying), and whether it is **On sale**, **Not on sale yet**, **Sales ended** or **Sold out**.
+- Sales stop on their own once all are taken or the end time passes.
+- Click **Edit** to change a type. You can't set the number below what is already sold or held. A type nobody has bought yet can be removed with **✕**.
+
 **Vendors for this event.** First add your vendors once on the **Vendors** page (name, type, phone, email). Then on the event:
 1. Choose a vendor, write what they're doing for this event and the agreed price, and click **Book**.
 2. Change the status as you go: **Asked** → **Confirmed**, or **Cancelled**.

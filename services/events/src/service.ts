@@ -5,6 +5,7 @@ import { vendorRoutes } from "./vendors.js";
 import { guestRoutes } from "./guests.js";
 import { billRoutes } from "./bills.js";
 import { agendaRoutes } from "./agenda.js";
+import { ticketRoutes } from "./tickets.js";
 import { alertOnSpend, confirmOnDeposit, createFromQuote } from "./handlers.js";
 
 /**
@@ -24,6 +25,7 @@ export const service = defineService({
     guestRoutes(v1, { pool });
     billRoutes(v1, { pool });
     agendaRoutes(v1, { pool });
+    ticketRoutes(v1, { pool });
   },
   handlers: [createFromQuote, confirmOnDeposit, alertOnSpend],
 });
