@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "db:services": "docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U rally -d rally < ops/postgres/init/10-service-schemas.sql",
     "keys:dev": "node tools/dev-keys.mjs",
+    "seed:demo": "node tools/seed-demo.mjs",
     "services:up": "docker compose --profile services up --build --wait",
     "db:check": "turbo db:check",
     "lint:deps": "node tools/lint-deps.mjs",
