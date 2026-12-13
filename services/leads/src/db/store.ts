@@ -36,7 +36,16 @@ export interface LeadListItem {
   answers: Record<string, unknown>;
   lostReason: string | null;
   createdAt: string;
+  /** When the agency first answered: moved the enquiry on from New, or sent a quote (FR-3.18). */
+  firstReplyAt: string | null;
 }
+
+/**
+ * What counts as the agency's first reply to an enquiry (FR-3.18): a team member moving it to another
+ * stage, or a quote going out. Notes are internal and don't count.
+ */
+const FIRST_REPLY = `(SELECT min(e.created_at) FROM lead_events e
+   WHERE e.lead_id = l.id AND ((e.kind = 'stage-changed' AND e.actor_user_id IS NOT NULL) OR e.kind = 'quote-sent'))`;
 
 /** Gives an agency its default enquiry form; does nothing if it already has one. */
 export async function createDefaultForm(db: Queryable | DbClient, tenantId: string): Promise<void> {
@@ -204,8 +213,10 @@ export function leadStore(pool: DbPool) {
         answers: Record<string, unknown>;
         lost_reason: string | null;
         created_at: Date;
+        first_reply_at: Date | null;
       }>(
-        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at
+        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at,
+                ${FIRST_REPLY} AS first_reply_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
          WHERE l.tenant_id = $1 AND ($3::char(26) IS NULL OR l.id = $3)
            AND ($4::text IS NULL OR l.stage = $4)
@@ -233,7 +244,34 @@ export function leadStore(pool: DbPool) {
         answers: r.answers,
         lostReason: r.lost_reason,
         createdAt: r.created_at.toISOString(),
+        firstReplyAt: r.first_reply_at?.toISOString() ?? null,
       }));
+    },
+
+    /**
+     * How fast the agency answers (FR-3.18): the median time to the first reply over enquiries of the
+     * last `days` days, how many were answered, and how many open ones still wait.
+     */
+    async replyTime(tenantId: string, days: number) {
+      const { rows } = await pool.query<{ median_s: number | null; replied: string; waiting: string }>(
+        `WITH f AS (
+           SELECT l.created_at, l.stage, ${FIRST_REPLY} AS replied_at
+           FROM leads l WHERE l.tenant_id = $1 AND l.created_at > now() - make_interval(days => $2)
+         )
+         SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM replied_at - created_at))
+                  FILTER (WHERE replied_at IS NOT NULL) AS median_s,
+                count(*) FILTER (WHERE replied_at IS NOT NULL) AS replied,
+                count(*) FILTER (WHERE replied_at IS NULL AND stage NOT IN ('won', 'lost')) AS waiting
+         FROM f`,
+        [tenantId, days],
+      );
+      const r = rows[0];
+      return {
+        days,
+        medianMinutes: r?.median_s == null ? null : Math.round(Number(r.median_s) / 60),
+        replied: Number(r?.replied ?? 0),
+        waiting: Number(r?.waiting ?? 0),
+      };
     },
 
     /**

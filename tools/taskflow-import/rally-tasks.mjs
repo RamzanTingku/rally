@@ -302,7 +302,7 @@ export const epics = [
       story("See and answer every enquiry in one place", "As a sales planner, I want all enquiries in one live inbox with alerts, so that no lead waits for a reply.", [
         t("Email and push notifications plus per-user preferences", "H", ["api"], "FR-13.1, FR-13.6", "Each message records channel, status and error", { pts: 5 }),
         t("Inbox: list, filters, saved views, real-time updates", "H", ["admin", "realtime"], "FR-3.11", "New submission appears within 3 s without a refresh", { pts: 3, done: true }),
-        t("Response-time indicator and 'Needs reply' list", "M", ["admin"], "FR-3.18", "Median first reply time on the dashboard", { pts: 2 }),
+        t("Response-time indicator and 'Needs reply' list", "M", ["admin"], "FR-3.18", "Median first reply time on the dashboard", { pts: 2, done: true }),
         v("Click through enquiry form → inbox: submit the public form on a phone and see it in the inbox", "H", ["portal", "admin"], "FR-3.4, FR-3.11", "The enquiry shows in the inbox within seconds with the right name, phone and answers", { pts: 1, hours: 0.5 }),
       ]),
       story("Move leads through the pipeline", "As a sales planner, I want a pipeline with notes and follow-ups, so that I always know the next step for each lead.", [

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
-import { Avatar, StagePill } from "./ui";
+import { Avatar, StagePill, WaitBadge } from "./ui";
 import { useSession } from "./session";
 
 export interface Lead {
@@ -16,7 +16,12 @@ export interface Lead {
   answers: { eventType?: string; eventDate?: string; guests?: number; message?: string };
   lostReason?: string | null;
   createdAt: string;
+  /** When the agency first answered; null while the enquiry waits (FR-3.18). */
+  firstReplyAt?: string | null;
 }
+
+/** Waiting for the agency's first reply: not answered yet, and not already won or lost. */
+export const waitingForReply = (l: Lead) => !l.firstReplyAt && l.stage !== "won" && l.stage !== "lost";
 
 const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
 
@@ -260,6 +265,11 @@ export function InboxPage() {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
+                    {waitingForReply(l) && (
+                      <div style={{ marginTop: 4 }}>
+                        <WaitBadge since={l.createdAt} label={t("reply.waiting")} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

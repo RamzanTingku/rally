@@ -5,9 +5,9 @@ import { api } from "./api";
 import type { RallyEvent, Task } from "./events";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
-import type { Lead } from "./inbox";
+import { EVENT_LABELS, waitingForReply, type Lead } from "./inbox";
 import { useSession } from "./session";
-import { Avatar, STAGE_COLOR, StagePill } from "./ui";
+import { Avatar, NEAR_WINDOW_MS, STAGE_COLOR, WaitBadge } from "./ui";
 
 const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
 const DAY = 86_400_000;
@@ -28,10 +28,27 @@ export function DashboardPage() {
   const open = all.filter((l) => l.stage !== "won" && l.stage !== "lost").length;
   const won = all.filter((l) => l.stage === "won").length;
   const closed = won + all.filter((l) => l.stage === "lost").length;
-  const waiting = all.filter((l) => l.stage === "new");
-  const tiles: [MessageKey, string, string][] = [
+  // Longest wait first: those are closest to WhatsApp's 24-hour window.
+  const waiting = all.filter(waitingForReply).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const nearWindow = waiting.filter((l) => now - Date.parse(l.createdAt) >= NEAR_WINDOW_MS).length;
+  const reply = useQuery({
+    queryKey: ["reply-time", session?.tenantId],
+    queryFn: () =>
+      api<{ medianMinutes: number | null; replied: number; waiting: number }>("/leads/reply-time?days=30", {
+        token: session?.accessToken ?? "",
+      }),
+    enabled: Boolean(session?.accessToken),
+  });
+  const median = reply.data?.medianMinutes;
+  const tiles: [MessageKey, string, string, string?][] = [
     ["dash.newThisWeek", String(thisWeek), "#2f5fe0"],
     ["dash.open", String(open), "#7a5ce0"],
+    [
+      "dash.firstReply",
+      median == null ? "—" : median < 60 ? `${median}m` : `${(median / 60).toFixed(median < 600 ? 1 : 0)}h`,
+      "#0f8a9a",
+      t("dash.firstReplySub").replace("{n}", String(waiting.length)).replace("{m}", String(nearWindow)),
+    ],
     ["dash.won", String(won), "#1e8e3e"],
     ["dash.winRate", closed ? `${Math.round((won / closed) * 100)}%` : "—", "#c27a07"],
   ];
@@ -46,13 +63,19 @@ export function DashboardPage() {
           </p>
         </div>
       </header>
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
-        {tiles.map(([label, value, color]) => (
-          <div key={label} className="r-card" style={{ padding: "18px 20px", borderTop: `3px solid ${color}` }}>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16 }}>
+        {tiles.map(([label, value, color, sub]) => (
+          <div
+            key={label}
+            className="r-card"
+            style={{ padding: "18px 20px", borderTop: `3px solid ${color}` }}
+            data-testid={label}
+          >
             <div style={{ fontSize: 13, color: "var(--color-muted)", fontWeight: 600 }}>{t(label)}</div>
             <div style={{ fontSize: 34, fontWeight: 750, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
               {value}
             </div>
+            {sub && <div style={{ fontSize: 12, color: "var(--color-muted)", marginTop: 2 }}>{sub}</div>}
           </div>
         ))}
       </section>
@@ -77,13 +100,10 @@ export function DashboardPage() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 650 }}>{l.name}</div>
                   <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                    {t("dash.waiting").replace(
-                      "{n}",
-                      String(Math.max(1, Math.round((now - Date.parse(l.createdAt)) / 3_600_000))),
-                    )}
+                    {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) || l.formTitle || l.phone}
                   </div>
                 </div>
-                <StagePill stage={l.stage} label={t(`stage.${l.stage}` as MessageKey)} />
+                <WaitBadge since={l.createdAt} label={t("reply.waiting")} />
               </div>
             ))
           )}
