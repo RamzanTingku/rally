@@ -23,3 +23,15 @@ export const tenants = pgTable("tenants", {
   ownerUserId: char("owner_user_id", { length: 26 }).notNull(),
   createdAt: at("created_at").notNull().defaultNow(),
 });
+
+/** Branding (FR-1.6): what clients see on the booking page, forms, emails, tickets and PDFs. */
+export const branding = pgTable("branding", {
+  tenantId: char("tenant_id", { length: 26 }).primaryKey(),
+  /** #rrggbb */
+  color: char("color", { length: 7 }),
+  logoUrl: varchar("logo_url", { length: 500 }),
+  /** The name emails come from */
+  senderName: varchar("sender_name", { length: 80 }),
+  footer: varchar("footer", { length: 300 }),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});

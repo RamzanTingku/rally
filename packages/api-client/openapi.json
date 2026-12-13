@@ -8484,6 +8484,76 @@
         ]
       }
     },
+    "/v1/public/branding/{tenantId}": {
+      "get": {
+        "operationId": "tenancy_getPublicBrandingTenantId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "footer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logoUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "senderName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "logoUrl",
+                    "senderName",
+                    "footer",
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "An agency's name and branding, for its client-facing pages",
+        "tags": [
+          "tenancy"
+        ]
+      }
+    },
     "/v1/public/forms/{tenantId}/{form}": {
       "get": {
         "description": "Answers for closed, full and not-yet-open forms too, with `state`, so the page can say why it takes no entries.",
@@ -9115,6 +9185,9 @@
                     "subtotalMinor": {
                       "type": "number"
                     },
+                    "tenantId": {
+                      "type": "string"
+                    },
                     "terms": {
                       "type": [
                         "string",
@@ -9138,6 +9211,7 @@
                     }
                   },
                   "required": [
+                    "tenantId",
                     "number",
                     "title",
                     "clientName",
@@ -9367,6 +9441,9 @@
                         "null"
                       ]
                     },
+                    "tenantId": {
+                      "type": "string"
+                    },
                     "venue": {
                       "type": [
                         "string",
@@ -9375,6 +9452,7 @@
                     }
                   },
                   "required": [
+                    "tenantId",
                     "guestName",
                     "eventName",
                     "startDate",
@@ -9488,6 +9566,9 @@
                         "null"
                       ]
                     },
+                    "tenantId": {
+                      "type": "string"
+                    },
                     "venue": {
                       "type": [
                         "string",
@@ -9496,6 +9577,7 @@
                     }
                   },
                   "required": [
+                    "tenantId",
                     "guestName",
                     "eventName",
                     "startDate",
@@ -11888,6 +11970,179 @@
           }
         },
         "summary": "Sign an agency up on a 14-day Pro trial",
+        "tags": [
+          "tenancy"
+        ]
+      }
+    },
+    "/v1/tenant/branding": {
+      "get": {
+        "operationId": "tenancy_getTenantBranding",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "footer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logoUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "senderName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "logoUrl",
+                    "senderName",
+                    "footer"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The agency's branding",
+        "tags": [
+          "tenancy"
+        ]
+      },
+      "put": {
+        "operationId": "tenancy_putTenantBranding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "color": {
+                    "anyOf": [
+                      {
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "footer": {
+                    "anyOf": [
+                      {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "logoUrl": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              ""
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "format": "uri",
+                            "maxLength": 500,
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "senderName": {
+                    "anyOf": [
+                      {
+                        "maxLength": 80,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "footer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logoUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "senderName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "logoUrl",
+                    "senderName",
+                    "footer"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change the agency's branding (owner only)",
         "tags": [
           "tenancy"
         ]

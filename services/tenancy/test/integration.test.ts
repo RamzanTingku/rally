@@ -33,6 +33,58 @@ afterAll(async () => {
   await pool?.end();
 });
 
+describe.runIf(() => available)("branding (FR-1.6)", () => {
+  it("lets the owner set the colour, logo, sender name and footer, and shows them on public pages", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const userId = ulid();
+    const slug = `brand-${ulid().slice(-6).toLowerCase()}`;
+    const body = { name: "Brand Events", slug, country: "bd", currency: "bdt", contactEmail: "owner@brand.test" };
+    const t = (
+      await app.inject({ method: "POST", url: "/v1/tenant", headers: contextHeaders({ userId }), payload: body })
+    ).json();
+    const tenantId = t.id ?? t.tenantId;
+    const owner = contextHeaders({ userId, tenantId, role: "owner" });
+    const planner = contextHeaders({ userId: ulid(), tenantId, role: "planner" });
+    const call = (h: Record<string, string>, method: "GET" | "PUT", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const pub = () => app.inject({ method: "GET", url: `/v1/public/branding/${tenantId}`, headers: contextHeaders() });
+
+    expect((await call(owner, "GET", "/tenant/branding")).json()).toEqual({
+      color: null,
+      logoUrl: null,
+      senderName: null,
+      footer: null,
+    });
+    const brand = {
+      color: "#1F4E8C",
+      logoUrl: "https://cdn.brand.test/logo.png",
+      senderName: "Brand Events Team",
+      footer: "Brand Events · Gulshan 2, Dhaka · 01711-000000",
+    };
+    expect((await call(planner, "PUT", "/tenant/branding", brand)).statusCode).toBe(403);
+    expect((await call(owner, "PUT", "/tenant/branding", { ...brand, color: "blue" })).statusCode).toBe(400);
+    expect(
+      (await call(owner, "PUT", "/tenant/branding", { ...brand, logoUrl: "http://x.test/a.png" })).statusCode,
+    ).toBe(400);
+    expect((await call(owner, "PUT", "/tenant/branding", brand)).json()).toEqual({ ...brand, color: "#1f4e8c" });
+    // Public pages get the name, colour, logo and footer, never the sender setting.
+    expect((await pub()).json()).toEqual({
+      name: "Brand Events",
+      color: "#1f4e8c",
+      logoUrl: "https://cdn.brand.test/logo.png",
+      senderName: null,
+      footer: "Brand Events · Gulshan 2, Dhaka · 01711-000000",
+    });
+    // Clearing a field takes it off.
+    await call(owner, "PUT", "/tenant/branding", { ...brand, logoUrl: "" });
+    expect((await pub()).json().logoUrl).toBeNull();
+    expect(
+      (await app.inject({ method: "GET", url: `/v1/public/branding/${ulid()}`, headers: contextHeaders() })).statusCode,
+    ).toBe(404);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("agency sign-up (FR-1.1)", () => {
   it("creates the agency on a 14-day Pro trial and announces it with its owner", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

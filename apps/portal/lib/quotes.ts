@@ -1,5 +1,6 @@
 /** A quote as the client sees it by its private link (FR-4.5, FR-4.6): prices, never cost or margin. */
 export interface ClientQuote {
+  tenantId: string;
   number: number;
   title: string;
   clientName: string;

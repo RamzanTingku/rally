@@ -124,8 +124,8 @@ const input = {
 } as const;
 const button = {
   height: 52,
-  background: "var(--color-blue, #1f4fd1)",
-  color: "#fff",
+  background: "var(--color-brand, var(--color-blue, #1f4fd1))",
+  color: "var(--color-on-brand, #fff)",
   border: 0,
   borderRadius: 10,
   font: "inherit",

@@ -948,6 +948,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/branding/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An agency's name and branding, for its client-facing pages */
+        get: operations["tenancy_getPublicBrandingTenantId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/forms/{tenantId}/{form}": {
         parameters: {
             query?: never;
@@ -1318,6 +1335,24 @@ export interface paths {
          * @description The signed-in user becomes the owner once identity has handled tenant.created.
          */
         post: operations["tenancy_postTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenant/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's branding */
+        get: operations["tenancy_getTenantBranding"];
+        /** Change the agency's branding (owner only) */
+        put: operations["tenancy_putTenantBranding"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4156,6 +4191,34 @@ export interface operations {
             };
         };
     };
+    tenancy_getPublicBrandingTenantId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        color: string | null;
+                        footer: string | null;
+                        logoUrl: string | null;
+                        name: string;
+                        senderName: string | null;
+                    };
+                };
+            };
+        };
+    };
     leads_getPublicFormsTenantIdForm: {
         parameters: {
             query?: never;
@@ -4366,6 +4429,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
                         subtotalMinor: number;
+                        tenantId: string;
                         terms: string | null;
                         title: string;
                         totalMinor: number;
@@ -4466,6 +4530,7 @@ export interface operations {
                         /** @enum {string} */
                         rsvp: "pending" | "yes" | "no" | "maybe";
                         startDate: string | null;
+                        tenantId: string;
                         venue: string | null;
                     };
                 };
@@ -4507,6 +4572,7 @@ export interface operations {
                         /** @enum {string} */
                         rsvp: "pending" | "yes" | "no" | "maybe";
                         startDate: string | null;
+                        tenantId: string;
                         venue: string | null;
                     };
                 };
@@ -5214,6 +5280,65 @@ export interface operations {
                         slug: string;
                         status: string;
                         trialEndsAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    tenancy_getTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        color: string | null;
+                        footer: string | null;
+                        logoUrl: string | null;
+                        senderName: string | null;
+                    };
+                };
+            };
+        };
+    };
+    tenancy_putTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    color?: string | null;
+                    footer?: string | null;
+                    logoUrl?: ("" | string) | null;
+                    senderName?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        color: string | null;
+                        footer: string | null;
+                        logoUrl: string | null;
+                        senderName: string | null;
                     };
                 };
             };

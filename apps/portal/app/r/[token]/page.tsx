@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { loadInvitation } from "../../../lib/rsvp";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
+import { brandingFor, brandVars } from "../../../lib/branding";
+import { BrandFooter, BrandLogo } from "../../brand";
 import { answer } from "./actions";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -20,6 +22,7 @@ export default async function RsvpPage({
   const q = await searchParams;
   const inv = await loadInvitation(token);
   if (!inv) notFound();
+  const brand = await brandingFor(inv.tenantId);
   const t = await getTranslations("rsvp");
   const lang = (await getLocale()) === "bn" ? "bn-BD" : "en-GB";
   const date = inv.startDate
@@ -34,7 +37,8 @@ export default async function RsvpPage({
     fontSize: 16,
   } as const;
   return (
-    <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 20px 48px" }}>
+    <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 20px 48px", ...brandVars(brand) }}>
+      <BrandLogo brand={brand} />
       <p style={{ color: "var(--color-muted)", margin: 0, fontWeight: 600 }}>{t("hello", { name: inv.guestName })}</p>
       <h1 style={{ fontFamily: "var(--font-heading)", margin: "4px 0 8px", fontSize: 30 }}>{inv.eventName}</h1>
       <p style={{ marginTop: 0, color: "var(--color-muted)" }}>{[date, inv.venue].filter(Boolean).join(" · ")}</p>
@@ -73,7 +77,7 @@ export default async function RsvpPage({
             borderRadius: "var(--radius-button)",
             border: 0,
             background: "var(--color-brand)",
-            color: "#fff",
+            color: "var(--color-on-brand, #fff)",
             font: "inherit",
             fontWeight: 700,
             fontSize: 17,
@@ -86,6 +90,7 @@ export default async function RsvpPage({
         <LanguageLink back={`/r/${token}`} />
         <LegalLinks />
       </div>
+      <BrandFooter brand={brand} />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { defineService } from "@rally/service-kit";
+import { brandingRoutes } from "./branding.js";
 import { tenantRoutes } from "./routes.js";
 
 /**
@@ -11,5 +12,8 @@ export const service = defineService({
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
   // Every route sits under /v1 behind the gateway's context token.
-  routes: (v1, { pool }) => tenantRoutes(v1, { pool }),
+  routes: (v1, { pool }) => {
+    tenantRoutes(v1, { pool });
+    brandingRoutes(v1, { pool });
+  },
 });
