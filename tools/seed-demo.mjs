@@ -159,8 +159,92 @@ if (catalog.items.length === 0) {
   );
 }
 
+// The rest of the MVP flow (docs/MVP.md), once: only while the agency has no quotes yet.
+// Vendors; Rafiq's wedding quoted, sent, accepted → event, invoices, deposit paid, vendors booked, costs, tasks;
+// Sadia's quote sent and waiting; a bKash payment reported by the client, waiting for the agency to check.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const quotesNow = must(await call("/quotes", { token }), "Quotes").quotes;
+let flow = "already there";
+if (quotesNow.length === 0) {
+  const vendorIds = {};
+  for (const [name, category, phone] of [
+    ["Star Kabab & Caterers", "catering", "01711000101"],
+    ["Bloom Décor", "decor", "01811000202"],
+    ["Lens Story", "photo", "01911000303"],
+    ["Green Line Rentals", "transport", "01611000404"],
+  ]) {
+    vendorIds[name] = must(await call("/vendors", { token, body: { name, category, phone } }), `Vendor ${name}`).id;
+  }
+  const lead = (name) => inbox.find((l) => l.name === name);
+  const quote = async (who, title, eventDate, guests, lines) => {
+    const l = lead(who);
+    return must(
+      await call("/quotes", {
+        token,
+        body: { clientName: who, clientPhone: l?.phone ?? null, title, eventDate, guests, leadId: l?.id ?? null, lines },
+      }),
+      `Quote for ${who}`,
+    );
+  };
+  const wedding = await quote("Rafiq Chowdhury", "Wedding reception", "2027-02-14", 250, [
+    { name: "Kacchi biryani dinner", unit: "per_guest", qtyMilli: 1000, unitPriceMinor: 125_000, unitCostMinor: 90_000 },
+    { name: "Stage and backdrop décor", unit: "each", qtyMilli: 1000, unitPriceMinor: 7_500_000, unitCostMinor: 5_500_000 },
+    { name: "Photographer", unit: "per_hour", qtyMilli: 6000, unitPriceMinor: 350_000, unitCostMinor: 200_000 },
+  ]);
+  const { link } = must(await call(`/quotes/${wedding.id}/send`, { token, body: { via: "link" } }), "Sending the wedding quote");
+  const share = link.split("/q/")[1];
+  must(await call(`/public/quotes/${share}/accept`, { body: { name: "Rafiq Chowdhury", agree: true } }), "Client accepts");
+  let event;
+  let invoices = [];
+  for (let i = 0; i < 40 && !(event && invoices.length === 3); i++) {
+    await wait(500);
+    event = must(await call("/events", { token }), "Events").events.find((e) => e.quoteId === wedding.id);
+    invoices = must(await call(`/invoices?quoteId=${wedding.id}`, { token }), "Invoices").invoices;
+  }
+  if (!event || invoices.length !== 3) throw new Error("The accepted quote didn't make its event and invoices; is the bundle running with Redis?");
+  const byDue = [...invoices].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const [deposit, second] = byDue;
+  must(
+    await call(`/invoices/${deposit.id}/payments`, {
+      token,
+      body: { amountMinor: deposit.balanceMinor, method: "bkash", paidOn: "2026-12-12", reference: "8N7A2KQ1" },
+    }),
+    "Deposit paid",
+  );
+  must(await call(`/invoices/${second.id}/send`, { token, body: {} }), "Second invoice sent");
+  must(
+    await call("/public/invoices/claims", {
+      body: { quote: wedding.id, number: second.number, method: "bkash", reference: "9QW3LM7X", amountMinor: 5_000_000, paidOn: "2026-12-13" },
+    }),
+    "Client reports a payment",
+  );
+  for (const [vendor, service, amountMinor, status] of [
+    ["Star Kabab & Caterers", "Dinner for 250", 22_500_000, "confirmed"],
+    ["Bloom Décor", "Stage and backdrop", 5_500_000, "confirmed"],
+    ["Lens Story", "Photographer, 6 hours", 1_200_000, "requested"],
+  ]) {
+    const b = must(await call(`/events/${event.id}/bookings`, { token, body: { vendorId: vendorIds[vendor], service, amountMinor } }), `Booking ${vendor}`);
+    if (status !== "requested") must(await call(`/bookings/${b.id}`, { method: "PUT", token, body: { status } }), "Booking status");
+  }
+  for (const [description, paidTo, amountMinor, method] of [
+    ["Catering advance", "Star Kabab & Caterers", 8_000_000, "bank"],
+    ["Décor advance", "Bloom Décor", 2_000_000, "bkash"],
+  ]) {
+    must(await call("/expenses", { token, body: { eventId: event.id, description, paidTo, amountMinor, currency: agency.currency, method, paidOn: "2026-12-12" } }), `Expense ${description}`);
+  }
+  const tasks = must(await call(`/events/${event.id}/tasks`, { token }), "Checklist").tasks;
+  for (const t of tasks.slice(0, 2)) must(await call(`/events/${event.id}/tasks/${t.id}`, { method: "PUT", token, body: { done: true } }), "Task done");
+  const offsite = await quote("Sadia Islam", "Company offsite", "2027-01-22", 80, [
+    { name: "Guest bus (40 seats)", unit: "per_day", qtyMilli: 2000, unitPriceMinor: 1_400_000, unitCostMinor: 1_000_000 },
+    { name: "Sound and lights", unit: "per_day", qtyMilli: 1000, unitPriceMinor: 3_500_000, unitCostMinor: 2_500_000 },
+  ]);
+  must(await call(`/quotes/${offsite.id}/send`, { token, body: { via: "link" } }), "Sending the offsite quote");
+  flow = `wedding booked (client page http://localhost:3001/q/${share}), offsite quote sent, 4 vendors`;
+}
+
 console.log(`Demo agency "${agency.name}" (${agency.slug}) on a ${agency.plan} trial until ${agency.trialEndsAt?.slice(0, 10)}`);
 console.log(`Inbox: ${existing === 0 ? people.length : existing} enquiries`);
 console.log(`Catalogue: ${catalog.items.length === 0 ? catalogItems.length : catalog.items.length} items`);
 console.log(`Sign in at http://localhost:5173 as ${EMAIL}; the password is SEED_DEMO_PASSWORD in .env`);
 console.log(`Public form: http://localhost:3001/${agency.slug}/f/enquiry`);
+console.log(`MVP flow: ${flow}`);
