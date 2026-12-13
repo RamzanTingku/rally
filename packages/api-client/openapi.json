@@ -824,6 +824,1930 @@
         ]
       }
     },
+    "/v1/invoices": {
+      "get": {
+        "operationId": "money_getInvoices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "sent",
+                "partially_paid",
+                "paid",
+                "void",
+                "overdue"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quoteId",
+            "required": false,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "invoices": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "balanceMinor": {
+                            "type": "number"
+                          },
+                          "clientEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "clientName": {
+                            "type": "string"
+                          },
+                          "clientPhone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "eventId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "issueDate": {
+                            "type": "string"
+                          },
+                          "notes": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "overdue": {
+                            "type": "boolean"
+                          },
+                          "paidMinor": {
+                            "type": "number"
+                          },
+                          "quoteId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sentAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "draft",
+                              "sent",
+                              "partially_paid",
+                              "paid",
+                              "void"
+                            ],
+                            "type": "string"
+                          },
+                          "subtotalMinor": {
+                            "type": "number"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "totalMinor": {
+                            "type": "number"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          },
+                          "version": {
+                            "type": "number"
+                          },
+                          "voidReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "voidedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "quoteId",
+                          "eventId",
+                          "clientName",
+                          "clientEmail",
+                          "clientPhone",
+                          "title",
+                          "currency",
+                          "issueDate",
+                          "dueDate",
+                          "status",
+                          "overdue",
+                          "subtotalMinor",
+                          "vatMinor",
+                          "totalMinor",
+                          "paidMinor",
+                          "balanceMinor",
+                          "notes",
+                          "sentAt",
+                          "voidedAt",
+                          "voidReason",
+                          "version",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "invoices"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The agency's invoices, newest first",
+        "tags": [
+          "money"
+        ]
+      },
+      "post": {
+        "operationId": "money_postInvoices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "maxLength": 254,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "currency": {
+                    "default": "BDT",
+                    "enum": [
+                      "BDT",
+                      "USD"
+                    ],
+                    "type": "string"
+                  },
+                  "dueDate": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "lines": {
+                    "items": {
+                      "properties": {
+                        "description": {
+                          "maxLength": 300,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "qtyMilli": {
+                          "maximum": 1000000000,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "unitPriceMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "vatBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "description",
+                        "qtyMilli",
+                        "unitPriceMinor",
+                        "vatBp"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "clientName",
+                  "title",
+                  "dueDate",
+                  "lines"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Make a draft invoice",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/invoices/{id}": {
+      "get": {
+        "operationId": "money_getInvoicesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "One invoice with its lines and payments",
+        "tags": [
+          "money"
+        ]
+      },
+      "put": {
+        "operationId": "money_putInvoicesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clientEmail": {
+                    "anyOf": [
+                      {
+                        "maxLength": 254,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clientName": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dueDate": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "lines": {
+                    "items": {
+                      "properties": {
+                        "description": {
+                          "maxLength": 300,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "qtyMilli": {
+                          "maximum": 1000000000,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "unitPriceMinor": {
+                          "maximum": 10000000000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "vatBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "description",
+                        "qtyMilli",
+                        "unitPriceMinor",
+                        "vatBp"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "clientName",
+                  "title",
+                  "dueDate",
+                  "lines",
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save a draft invoice",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/invoices/{id}/payments": {
+      "post": {
+        "operationId": "money_postInvoicesIdPayments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amountMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "method": {
+                    "enum": [
+                      "cash",
+                      "bank",
+                      "bkash",
+                      "nagad"
+                    ],
+                    "type": "string"
+                  },
+                  "paidOn": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "method",
+                  "paidOn"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Record money received: cash, bank transfer, bKash or Nagad",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/invoices/{id}/send": {
+      "post": {
+        "operationId": "money_postInvoicesIdSend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Issue the invoice to the client",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/invoices/{id}/void": {
+      "post": {
+        "operationId": "money_postInvoicesIdVoid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Void an invoice; it keeps its number and can't be paid",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/v1/leads": {
       "get": {
         "operationId": "leads_getLeads",
