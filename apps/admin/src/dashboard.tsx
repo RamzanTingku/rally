@@ -1,0 +1,118 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { api } from "./api";
+import { useI18n, type MessageKey } from "./i18n";
+import type { Lead } from "./inbox";
+import { useSession } from "./session";
+import { Avatar, STAGE_COLOR, StagePill } from "./ui";
+
+const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
+const DAY = 86_400_000;
+
+/** First slice of FR-14.1: what needs attention today, from the agency's enquiries. */
+export function DashboardPage() {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const leads = useQuery({
+    queryKey: ["leads", session?.tenantId, ""],
+    queryFn: () => api<{ leads: Lead[] }>("/leads", { token: session?.accessToken ?? "" }),
+    enabled: Boolean(session?.accessToken),
+  });
+  const all = leads.data?.leads ?? [];
+  const now = Date.now();
+  const thisWeek = all.filter((l) => now - Date.parse(l.createdAt) < 7 * DAY).length;
+  const open = all.filter((l) => l.stage !== "won" && l.stage !== "lost").length;
+  const won = all.filter((l) => l.stage === "won").length;
+  const closed = won + all.filter((l) => l.stage === "lost").length;
+  const waiting = all.filter((l) => l.stage === "new");
+  const tiles: [MessageKey, string, string][] = [
+    ["dash.newThisWeek", String(thisWeek), "#2f5fe0"],
+    ["dash.open", String(open), "#7a5ce0"],
+    ["dash.won", String(won), "#1e8e3e"],
+    ["dash.winRate", closed ? `${Math.round((won / closed) * 100)}%` : "—", "#c27a07"],
+  ];
+  return (
+    <main className="r-page">
+      <header>
+        <div>
+          <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.dashboard")}</h1>
+          <p className="r-sub">
+            {t("dash.hello").replace("{name}", session?.name?.split(" ")[0] ?? "")} ·{" "}
+            {new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+        </div>
+      </header>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+        {tiles.map(([label, value, color]) => (
+          <div key={label} className="r-card" style={{ padding: "18px 20px", borderTop: `3px solid ${color}` }}>
+            <div style={{ fontSize: 13, color: "var(--color-muted)", fontWeight: 600 }}>{t(label)}</div>
+            <div style={{ fontSize: 34, fontWeight: 750, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
+              {value}
+            </div>
+          </div>
+        ))}
+      </section>
+      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 16, marginTop: 16 }}>
+        <section className="r-card" style={{ padding: 20 }}>
+          <h2 style={{ fontSize: 16, margin: "0 0 12px" }}>{t("dash.needsReply")}</h2>
+          {waiting.length === 0 ? (
+            <p style={{ color: "var(--color-muted)", margin: 0 }}>{t("dash.allCaughtUp")}</p>
+          ) : (
+            waiting.slice(0, 6).map((l) => (
+              <div
+                key={l.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "10px 0",
+                  borderTop: "1px solid var(--line)",
+                }}
+              >
+                <Avatar name={l.name} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 650 }}>{l.name}</div>
+                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                    {t("dash.waiting").replace(
+                      "{n}",
+                      String(Math.max(1, Math.round((now - Date.parse(l.createdAt)) / 3_600_000))),
+                    )}
+                  </div>
+                </div>
+                <StagePill stage={l.stage} label={t(`stage.${l.stage}` as MessageKey)} />
+              </div>
+            ))
+          )}
+          <Link to={"/inbox" as "/"} style={{ display: "inline-block", marginTop: 12, fontWeight: 600 }}>
+            {t("dash.openInbox")} →
+          </Link>
+        </section>
+        <section className="r-card" style={{ padding: 20 }}>
+          <h2 style={{ fontSize: 16, margin: "0 0 16px" }}>{t("dash.pipeline")}</h2>
+          {STAGES.map((s) => {
+            const n = all.filter((l) => l.stage === s).length;
+            return (
+              <div key={s} style={{ marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 4 }}>
+                  <span>{t(`stage.${s}` as MessageKey)}</span>
+                  <b style={{ fontVariantNumeric: "tabular-nums" }}>{n}</b>
+                </div>
+                <div style={{ height: 8, borderRadius: 999, background: "var(--surface-2)" }}>
+                  <div
+                    style={{
+                      width: `${all.length ? (n / all.length) * 100 : 0}%`,
+                      height: "100%",
+                      borderRadius: 999,
+                      background: STAGE_COLOR[s],
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      </div>
+    </main>
+  );
+}
