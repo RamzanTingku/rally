@@ -286,6 +286,7 @@ export function leadStore(pool: DbPool) {
                 ${FIRST_REPLY} AS first_reply_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
          WHERE l.tenant_id = $1 AND ($3::char(26) IS NULL OR l.id = $3)
+           AND (l.merged_into IS NULL OR $3::char(26) IS NOT NULL)
            AND ($4::text IS NULL OR l.stage = $4)
            AND ($5::char(26) IS NULL OR l.form_id = $5)
            AND ($6::text IS NULL OR c.name ILIKE '%' || $6 || '%' OR ($7 <> '' AND c.phone LIKE '%' || ltrim($7, '0') || '%'))
@@ -324,6 +325,7 @@ export function leadStore(pool: DbPool) {
         `WITH f AS (
            SELECT l.created_at, l.stage, ${FIRST_REPLY} AS replied_at
            FROM leads l WHERE l.tenant_id = $1 AND l.created_at > now() - make_interval(days => $2)
+             AND l.merged_into IS NULL
          )
          SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM replied_at - created_at))
                   FILTER (WHERE replied_at IS NOT NULL) AS median_s,
@@ -377,6 +379,114 @@ export function leadStore(pool: DbPool) {
           ],
         );
         return from;
+      });
+    },
+
+    /**
+     * Possible duplicates of a lead (FR-3.14): other enquiries from the same contact (phones are stored in E.164,
+     * so 017… and +88017… are one contact) or with the same email.
+     */
+    async duplicates(tenantId: string, id: string) {
+      const { rows } = await pool.query<{
+        id: string;
+        name: string;
+        phone: string;
+        email: string | null;
+        stage: string;
+        channel: string;
+        created_at: Date;
+        same_contact: boolean;
+      }>(
+        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, l.created_at, l.contact_id = me.contact_id AS same_contact
+         FROM leads me JOIN contacts mc ON mc.id = me.contact_id
+         JOIN leads l ON l.tenant_id = me.tenant_id AND l.id <> me.id AND l.merged_into IS NULL
+         JOIN contacts c ON c.id = l.contact_id
+         WHERE me.tenant_id = $1 AND me.id = $2
+           AND (l.contact_id = me.contact_id OR (mc.email IS NOT NULL AND lower(c.email) = lower(mc.email)))
+         ORDER BY l.created_at DESC LIMIT 20`,
+        [tenantId, id],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        phone: r.phone,
+        email: r.email,
+        stage: r.stage,
+        channel: r.channel,
+        createdAt: r.created_at.toISOString(),
+        reason: r.same_contact ? ("same-phone" as const) : ("same-email" as const),
+      }));
+    },
+
+    /**
+     * Merges one lead into another (FR-3.14), in one transaction. Every timeline entry, reminder and mention moves
+     * to the kept lead, which also records what the merged one was; the merged lead is hidden from lists.
+     */
+    async merge(
+      tenantId: string,
+      keepId: string,
+      dropId: string,
+      actorUserId: string,
+    ): Promise<"ok" | "not-found" | "merged"> {
+      return withTransaction(pool, async (tx) => {
+        const { rows } = await tx.query<{
+          id: string;
+          contact_id: string;
+          merged_into: string | null;
+          channel: string;
+          stage: string;
+          answers: unknown;
+          created_at: Date;
+        }>(
+          `SELECT id, contact_id, merged_into, channel, stage, answers, created_at FROM leads
+           WHERE tenant_id = $1 AND id IN ($2, $3) ORDER BY id FOR UPDATE`,
+          [tenantId, keepId, dropId],
+        );
+        const keep = rows.find((r) => r.id === keepId);
+        const drop = rows.find((r) => r.id === dropId);
+        if (!keep || !drop) return "not-found";
+        if (keep.merged_into || drop.merged_into) return "merged";
+        for (const table of ["lead_events", "reminders", "mentions"])
+          await tx.query(`UPDATE ${table} SET lead_id = $3 WHERE tenant_id = $1 AND lead_id = $2`, [
+            tenantId,
+            dropId,
+            keepId,
+          ]);
+        const { rows: who } = await tx.query<{ name: string; phone: string; email: string | null }>(
+          "SELECT name, phone, email FROM contacts WHERE tenant_id = $1 AND id = $2",
+          [tenantId, drop.contact_id],
+        );
+        if (drop.contact_id !== keep.contact_id)
+          await tx.query(`UPDATE contacts SET email = COALESCE(email, $3) WHERE tenant_id = $1 AND id = $2`, [
+            tenantId,
+            keep.contact_id,
+            who[0]?.email ?? null,
+          ]);
+        await tx.query("UPDATE leads SET merged_into = $3 WHERE tenant_id = $1 AND id = $2", [
+          tenantId,
+          dropId,
+          keepId,
+        ]);
+        await tx.query(
+          `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'merged', $4, $5)`,
+          [
+            ulid(),
+            tenantId,
+            keepId,
+            JSON.stringify({
+              fromLeadId: dropId,
+              name: who[0]?.name,
+              phone: who[0]?.phone,
+              email: who[0]?.email,
+              channel: drop.channel,
+              stage: drop.stage,
+              answers: drop.answers,
+              submittedAt: drop.created_at.toISOString(),
+            }),
+            actorUserId,
+          ],
+        );
+        return "ok";
       });
     },
 
@@ -503,7 +613,7 @@ export function leadStore(pool: DbPool) {
       }>(
         `SELECT c.id, c.name, c.phone, c.email, count(l.id) AS enquiries,
                 count(l.id) FILTER (WHERE l.stage = 'won') AS won, max(l.created_at) AS last_at
-           FROM contacts c JOIN leads l ON l.contact_id = c.id
+           FROM contacts c JOIN leads l ON l.contact_id = c.id AND l.merged_into IS NULL
           WHERE c.tenant_id = $1
             AND ($2::text IS NULL OR c.name ILIKE '%' || $2 || '%' OR ($3 <> '' AND c.phone LIKE '%' || ltrim($3, '0') || '%'))
           GROUP BY c.id ORDER BY max(l.created_at) DESC LIMIT 500`,

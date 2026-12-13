@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type DragEvent } from "react";
 import { api, ApiError } from "./api";
+import { Duplicates } from "./duplicates";
 import { NewQuoteDialog, quoteNumber } from "./quotes";
 import { useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { useI18n, type MessageKey } from "./i18n";
@@ -28,6 +29,7 @@ interface TimelineEntry {
     revision?: number;
     comment?: string;
     name?: string;
+    phone?: string;
   };
   createdAt: string;
 }
@@ -396,6 +398,7 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
             )}
           </dl>
           <FollowUp leadId={id} />
+          <Duplicates leadId={id} />
           <h3 style={{ fontSize: 15 }}>{t("pipeline.timeline")}</h3>
           <ol
             className="r-timeline"
@@ -435,6 +438,10 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
                         <div style={{ color: "var(--color-muted)", whiteSpace: "pre-line" }}>“{e.data.comment}”</div>
                       )}
                     </>
+                  ) : e.kind === "merged" ? (
+                    `🔗 ${t("dup.mergedIn")
+                      .replace("{name}", e.data.name ?? "")
+                      .replace("{phone}", e.data.phone ?? "")}`
                   ) : e.kind === "reminder-set" ? (
                     `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
                   ) : (
