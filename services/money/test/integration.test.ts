@@ -260,3 +260,74 @@ describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("payments reported by the client (FR-10.4)", () => {
+  it("the client reports a bKash payment; verifying records it, rejecting doesn't", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const inv = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/invoices",
+        headers: as,
+        payload: {
+          clientName: "Nusrat",
+          title: "Deposit (30%): Holud",
+          dueDate: "2027-01-10",
+          lines: [{ description: "Deposit", qtyMilli: 1000, unitPriceMinor: 3_000_000, vatBp: 0 }],
+        },
+      })
+    ).json();
+    const quote = ulid();
+    await pool.query("UPDATE invoices SET quote_id = $2 WHERE id = $1", [inv.id, quote]);
+    const report = (body: object) =>
+      app.inject({ method: "POST", url: "/v1/public/invoices/claims", headers: contextHeaders(), payload: body });
+    const claim = {
+      quote,
+      number: inv.number,
+      method: "bkash",
+      reference: "TXN8K2J9Q",
+      amountMinor: 1_000_000,
+      paidOn: "2026-12-13",
+    };
+    expect((await report(claim)).statusCode).toBe(404); // a draft can't be paid yet
+    await app.inject({ method: "POST", url: `/v1/invoices/${inv.id}/send`, headers: as });
+    expect((await report({ ...claim, quote: ulid() })).statusCode).toBe(404); // another quote's link
+    expect((await report({ ...claim, amountMinor: 9_000_000 })).statusCode).toBe(400);
+    const first = (await report(claim)).json().id;
+    const second = (await report({ ...claim, reference: "WRONG123" })).json().id;
+
+    const pending = (await app.inject({ method: "GET", url: "/v1/invoices/claims?status=pending", headers: as })).json()
+      .claims;
+    expect(pending).toHaveLength(2);
+    expect(pending[1]).toMatchObject({
+      invoiceNumber: inv.number,
+      clientName: "Nusrat",
+      method: "bkash",
+      reference: "TXN8K2J9Q",
+      paidOn: "2026-12-13",
+    });
+
+    expect(
+      (await app.inject({ method: "POST", url: `/v1/invoices/claims/${first}/verify`, headers: as })).statusCode,
+    ).toBe(204);
+    expect(
+      (await app.inject({ method: "POST", url: `/v1/invoices/claims/${first}/verify`, headers: as })).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/v1/invoices/claims/${second}/reject`,
+          headers: as,
+          payload: { note: "Not in our bKash statement" },
+        })
+      ).statusCode,
+    ).toBe(204);
+    const after = (await app.inject({ method: "GET", url: `/v1/invoices/${inv.id}`, headers: as })).json();
+    expect(after).toMatchObject({ status: "partially_paid", paidMinor: 1_000_000 });
+    expect(after.payments[0]).toMatchObject({ method: "bkash", reference: "TXN8K2J9Q" });
+    await app.close();
+  });
+});

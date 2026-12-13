@@ -81,6 +81,26 @@ export interface ClientInvoice {
   balanceMinor: number;
 }
 
+/** Tells the agency about a payment made by bKash, Nagad, bank or cash (FR-10.4). The agency verifies it. */
+export async function reportPayment(body: {
+  quote: string;
+  number: string;
+  method: string;
+  reference: string;
+  amountMinor: number;
+  paidOn: string;
+}): Promise<"ok" | "invalid" | "failed"> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return "failed";
+  const res = await fetch(`${base}/v1/public/invoices/claims`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.ok) return "ok";
+  return res.status === 400 || res.status === 404 ? "invalid" : "failed";
+}
+
 /** The accepted quote's issued invoices (FR-5.3). Empty when there are none yet or the API is away. */
 export async function loadInvoices(quoteId: string): Promise<ClientInvoice[]> {
   const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");

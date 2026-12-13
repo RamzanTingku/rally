@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PrintButton } from "./print-button";
+import { reportPaid } from "./actions";
 import { formatMoney } from "@rally/shared";
 import { loadInvoices, loadQuote } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
@@ -16,10 +17,10 @@ export default async function QuotePage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ done?: string; error?: string }>;
+  searchParams: Promise<{ done?: string; error?: string; paid?: string }>;
 }) {
   const { token } = await params;
-  const { done, error } = await searchParams;
+  const { done, error, paid } = await searchParams;
   const q = await loadQuote(token);
   if (!q) notFound();
   const t = await getTranslations("quote");
@@ -124,6 +125,19 @@ export default async function QuotePage({
           <h2 id="pay" style={{ fontSize: 18 }}>
             {t("payTitle")}
           </h2>
+          {paid && (
+            <p
+              role={paid === "ok" ? "status" : "alert"}
+              style={{
+                ...notice,
+                ...(paid === "ok"
+                  ? { background: "#eaf6ee", borderColor: "#a9d8b8" }
+                  : { background: "#fdeceb", borderColor: "#f0b7b2" }),
+              }}
+            >
+              {t(paid === "ok" ? "paidThanks" : paid === "invalid" ? "paidInvalid" : "error.failed")}
+            </p>
+          )}
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {invoices.map((i) => (
               <li key={i.number} style={row}>
@@ -135,6 +149,52 @@ export default async function QuotePage({
                   </div>
                 </div>
                 <div style={amount}>{i.status === "paid" ? `✓ ${money(i.totalMinor)}` : money(i.balanceMinor)}</div>
+                {i.status !== "paid" && q.quoteId && (
+                  <details className="no-print" style={{ flexBasis: "100%" }}>
+                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>{t("paidIt")}</summary>
+                    <form
+                      action={reportPaid.bind(null, token, q.quoteId, i.number)}
+                      style={{ display: "grid", gap: 8, marginTop: 8 }}
+                    >
+                      <label style={{ display: "grid", gap: 4 }}>
+                        {t("paidHow")}
+                        <select name="method" defaultValue="bkash" style={field}>
+                          <option value="bkash">bKash</option>
+                          <option value="nagad">Nagad</option>
+                          <option value="bank">{t("paidBank")}</option>
+                          <option value="cash">{t("paidCash")}</option>
+                        </select>
+                      </label>
+                      <label style={{ display: "grid", gap: 4 }}>
+                        {t("paidRef")}
+                        <input name="reference" required minLength={3} maxLength={120} style={field} />
+                      </label>
+                      <label style={{ display: "grid", gap: 4 }}>
+                        {t("paidAmount")}
+                        <input
+                          name="amount"
+                          inputMode="decimal"
+                          required
+                          defaultValue={(i.balanceMinor / 100).toFixed(2)}
+                          style={field}
+                        />
+                      </label>
+                      <label style={{ display: "grid", gap: 4 }}>
+                        {t("paidOn")}
+                        <input
+                          name="paidOn"
+                          type="date"
+                          required
+                          defaultValue={new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10)}
+                          style={field}
+                        />
+                      </label>
+                      <button type="submit" style={{ ...field, fontWeight: 600, cursor: "pointer" }}>
+                        {t("paidSend")}
+                      </button>
+                    </form>
+                  </details>
+                )}
               </li>
             ))}
           </ul>
@@ -191,6 +251,7 @@ export default async function QuotePage({
 
 const row = {
   display: "flex",
+  flexWrap: "wrap",
   justifyContent: "space-between",
   gap: 16,
   padding: "10px 0",
@@ -233,3 +294,5 @@ const primary = {
   cursor: "pointer",
 } as const;
 const secondary = { ...primary, background: "#fff", color: "#1f1d1a", border: "1px solid #cfc9bb" } as const;
+
+const field = { font: "inherit", padding: "8px 10px", borderRadius: 8, border: "1px solid #c9c4ba" } as const;

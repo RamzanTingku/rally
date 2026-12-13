@@ -326,6 +326,12 @@ const en = {
   "team.role.owner": "Owner",
   "team.role.planner": "Planner",
   "team.role.finance": "Finance",
+  "claims.title": "Payments to check",
+  "claims.sub":
+    "Clients said they paid. Find each transaction ID in your bKash, Nagad or bank statement, then verify it.",
+  "claims.verify": "Verify: money arrived",
+  "claims.reject": "Reject",
+  "claims.why": "Why are you rejecting it? The reason is saved with the report.",
 } as const;
 
 type Key = keyof typeof en;
@@ -654,6 +660,12 @@ const bn: Record<Key, string> = {
   "team.role.owner": "মালিক",
   "team.role.planner": "প্ল্যানার",
   "team.role.finance": "হিসাব",
+  "claims.title": "যাচাই করার পেমেন্ট",
+  "claims.sub":
+    "ক্লায়েন্ট জানিয়েছেন তারা পরিশোধ করেছেন। প্রতিটি ট্রানজেকশন আইডি আপনার বিকাশ, নগদ বা ব্যাংক স্টেটমেন্টে মিলিয়ে যাচাই করুন।",
+  "claims.verify": "যাচাই: টাকা এসেছে",
+  "claims.reject": "বাতিল",
+  "claims.why": "কেন বাতিল করছেন? কারণটি রিপোর্টের সাথে সংরক্ষিত থাকবে।",
 };
 
 export type Lang = "en" | "bn";

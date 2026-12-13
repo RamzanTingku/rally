@@ -55,6 +55,16 @@
     "dueOn": "due {date}",
     "overdue": "overdue",
     "howToPay": "Pay by bKash, Nagad, bank transfer or cash as your planner told you, then send them the transaction ID. It shows here as paid once they record it.",
-    "print": "Print or save as PDF"
+    "print": "Print or save as PDF",
+    "paidIt": "I've paid this",
+    "paidHow": "How did you pay?",
+    "paidBank": "Bank transfer",
+    "paidCash": "Cash",
+    "paidRef": "Transaction ID or receipt number",
+    "paidAmount": "Amount (BDT)",
+    "paidOn": "Date paid",
+    "paidSend": "Send to the agency",
+    "paidThanks": "Thank you! The agency will check the payment and mark the invoice paid.",
+    "paidInvalid": "Please check the transaction ID, amount and date. The amount can't be more than what's left to pay."
   }
 }
