@@ -28,6 +28,18 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
     signAccessToken({ userId, sessionId, ...(tenantId ? { tenantId } : {}) }, signingKey, now());
 
   return {
+    /** A new access token for the same session, now acting in one of the user's agencies. */
+    async switchTenant(
+      userId: string,
+      sessionId: string,
+      tenantId: string,
+    ): Promise<{ accessToken: string; expiresIn: number }> {
+      if (!(await store.setSessionTenant(sessionId, userId, tenantId))) {
+        throw new AppError("forbidden", "You are not a member of that agency");
+      }
+      return { accessToken: access(userId, sessionId, tenantId), expiresIn: ACCESS_TOKEN_TTL_SECONDS };
+    },
+
     /** Starts a session after a successful sign-in (password, Google or email code tickets). */
     async startSession(userId: string, opts: { tenantId?: string; userAgent?: string } = {}): Promise<TokenPair> {
       const sessionId = ulid();

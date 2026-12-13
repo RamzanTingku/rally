@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, refreshTokens, type Me, type Tokens } from "./api";
+import { api, refreshTokens, tokenTenant, type Agency, type Me, type Tokens } from "./api";
 
 /** Who is signed in. The access token stays in memory only; the refresh token is an HTTP-only cookie (TDD §17.1). */
 export interface Session {
   userId: string;
   name: string;
   email?: string;
+  /** The agency's name; empty until the user has created or joined one. */
   agency: string;
+  tenantId?: string;
+  trialEndsAt?: string | null;
   accessToken: string;
 }
 
@@ -18,13 +21,30 @@ interface SessionState {
   /** Signs in with email and password. */
   login: (email: string, password: string) => Promise<void>;
   signOut: () => void;
+  /** After creating an agency: waits until the user is its owner, then acts in it. */
+  enterAgency: (tenantId: string) => Promise<void>;
 }
 
 const Ctx = createContext<SessionState | null>(null);
 
+async function withAgency(base: Omit<Session, "agency">): Promise<Session> {
+  if (!base.tenantId) return { ...base, agency: "" };
+  const a = await api<Agency>("/tenant", { token: base.accessToken });
+  return { ...base, agency: a.name, trialEndsAt: a.trialEndsAt };
+}
+
+/** Builds the session from fresh tokens, moving into the user's first agency if the token has none yet. */
 async function sessionFrom(tokens: Tokens): Promise<Session> {
   const me = await api<Me>("/auth/me", { token: tokens.accessToken });
-  return { userId: me.id, name: me.name, email: me.email, agency: "", accessToken: tokens.accessToken };
+  let accessToken = tokens.accessToken;
+  let tenantId = tokenTenant(accessToken);
+  const first = me.memberships[0]?.tenantId;
+  if (!tenantId && first) {
+    accessToken = (await api<Tokens>("/auth/switch-agency", { body: { tenantId: first }, token: accessToken }))
+      .accessToken;
+    tenantId = first;
+  }
+  return withAgency({ userId: me.id, name: me.name, email: me.email, accessToken, ...(tenantId ? { tenantId } : {}) });
 }
 
 export function SessionProvider({ children, initial }: { children: ReactNode; initial?: Session | null }) {
@@ -66,9 +86,27 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
     if (token) void api("/auth/logout", { body: {}, token }).catch(() => undefined);
   }, [session?.accessToken]);
 
+  const enterAgency = useCallback(
+    async (tenantId: string) => {
+      if (!session) return;
+      // identity makes the owner when it handles tenant.created, a moment after the agency exists.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const t = await api<Tokens>("/auth/switch-agency", { body: { tenantId }, token: session.accessToken });
+          setSession(await withAgency({ ...session, accessToken: t.accessToken, tenantId }));
+          return;
+        } catch (e) {
+          if (attempt >= 20) throw e;
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      }
+    },
+    [session],
+  );
+
   const value = useMemo(
-    () => ({ session, restoring, signIn: setSession, login, signOut }),
-    [session, restoring, login, signOut],
+    () => ({ session, restoring, signIn: setSession, login, signOut, enterAgency }),
+    [session, restoring, login, signOut, enterAgency],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -257,6 +257,7 @@ describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (T
       id: userId,
       email: e,
       name: "Nadia",
+      memberships: [],
     });
     const out = await app.inject({
       method: "POST",
@@ -269,6 +270,50 @@ describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (T
     expect((await app.inject({ method: "POST", url: "/v1/auth/refresh", headers: web, payload: {} })).statusCode).toBe(
       401,
     );
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("agency ownership and switching (FR-1.1)", () => {
+  it("makes the signing-up user the owner on tenant.created, then lets them act in that agency only", async () => {
+    const env = { ACCESS_TOKEN_SIGNING_KEY: b64(keys.privateKey, "pkcs8"), BREACHED_PASSWORD_CHECK: "off" };
+    const { app, contextHeaders } = await testService(service, { env, pool });
+    const userId = await newUser();
+    const s = await tokenService(sessionStore(pool), keys.privateKey).startSession(userId);
+    const asUser = contextHeaders({ userId, sessionId: s.sessionId });
+    const tenantId = ulid();
+    const switchTo = (id: string) =>
+      app.inject({ method: "POST", url: "/v1/auth/switch-agency", headers: asUser, payload: { tenantId: id } });
+
+    expect((await switchTo(tenantId)).statusCode).toBe(403); // not a member yet
+
+    const handler = service.handlers![0]!;
+    const event = {
+      data: {
+        tenantId,
+        slug: "alpha",
+        ownerEmail: "o@x.test",
+        businessType: "events",
+        plan: "pro",
+        ownerUserId: userId,
+      },
+    };
+    const client = await pool.connect();
+    try {
+      await handler.handle(event as never, client);
+      await handler.handle(event as never, client); // delivered twice: still one membership
+    } finally {
+      client.release();
+    }
+    const me = await app.inject({ method: "GET", url: "/v1/auth/me", headers: asUser });
+    expect(me.json().memberships).toEqual([{ tenantId, role: "owner" }]);
+
+    const switched = await switchTo(tenantId);
+    expect(switched.statusCode).toBe(200);
+    expect(verifyAccessToken(switched.json().accessToken, keys.publicKey)).toMatchObject({ userId, tenantId });
+    // The next refresh keeps acting in the agency.
+    const next = await tokenService(sessionStore(pool), keys.privateKey).refresh(s.refreshToken);
+    expect(verifyAccessToken(next.accessToken, keys.publicKey).tenantId).toBe(tenantId);
     await app.close();
   });
 });

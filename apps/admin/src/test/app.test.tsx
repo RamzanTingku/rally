@@ -54,6 +54,37 @@ describe("admin shell", () => {
   });
 });
 
+/** The user already owns an agency: the token is switched into it and its name is loaded. */
+const AGENCY_ROUTES = {
+  "/auth/me": () => ({
+    status: 200,
+    body: {
+      id: "u_1",
+      email: "nadia@alpha.test",
+      name: "Nadia Rahman",
+      memberships: [{ tenantId: "t_1", role: "owner" }],
+    },
+  }),
+  "/auth/switch-agency": () => ({ status: 200, body: { accessToken: fakeJwt({ tid: "t_1" }), expiresIn: 900 } }),
+  "/tenant": () => ({
+    status: 200,
+    body: {
+      id: "t_1",
+      slug: "alpha",
+      name: "Alpha Events",
+      country: "BD",
+      currency: "BDT",
+      plan: "pro",
+      status: "trialing",
+      trialEndsAt: "2026-12-27T00:00:00.000Z",
+    },
+  }),
+};
+function fakeJwt(claims: object) {
+  const b = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return `${b({ alg: "EdDSA" })}.${b(claims)}.sig`;
+}
+
 /** A fake gateway: answers by path, records calls. */
 function fakeApi(routes: Record<string, (body: unknown) => { status: number; body?: unknown }>) {
   const calls: { path: string; body: unknown; headers: Record<string, string> }[] = [];
@@ -74,7 +105,7 @@ describe("sign-in and sign-up", () => {
         (b as { password: string }).password === "correct horse battery"
           ? { status: 200, body: { accessToken: "at_1", expiresIn: 900 } }
           : { status: 401, body: { status: 401, title: "You need to sign in", detail: "Email or password is wrong" } },
-      "/auth/me": () => ({ status: 200, body: { id: "u_1", email: "nadia@alpha.test", name: "Nadia Rahman" } }),
+      ...AGENCY_ROUTES,
     });
     render(<App history={at("/")} />);
     fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "nadia@alpha.test" } });
@@ -86,14 +117,17 @@ describe("sign-in and sign-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Nadia Rahman/ })).toBeTruthy();
+    expect(screen.getByText("Alpha Events")).toBeTruthy();
+    expect(screen.getByText(/Pro trial · ends 27 Dec/)).toBeTruthy();
     expect(calls.find((c) => c.path === "/auth/me")!.headers.authorization).toBe("Bearer at_1");
+    expect(calls.find((c) => c.path === "/tenant")!.headers.authorization).toMatch(/^Bearer ey/);
     expect(calls.every((c) => c.headers["x-rally-client"] === "web")).toBe(true);
   });
 
   it("restores the session from the refresh cookie after a reload, with a single refresh", async () => {
     const calls = fakeApi({
       "/auth/refresh": () => ({ status: 200, body: { accessToken: "at_2", expiresIn: 900 } }),
-      "/auth/me": () => ({ status: 200, body: { id: "u_1", email: "nadia@alpha.test", name: "Nadia Rahman" } }),
+      ...AGENCY_ROUTES,
     });
     render(
       <StrictMode>
@@ -136,5 +170,44 @@ describe("sign-in and sign-up", () => {
     render(<App history={at("/verify-email?token=abcdefghijklmnopqrstuvwxyz")} session={null} />);
     expect(await screen.findByRole("heading", { name: "Email confirmed" })).toBeTruthy();
     expect(calls[0]!.body).toEqual({ token: "abcdefghijklmnopqrstuvwxyz" });
+  });
+
+  it("sends a user without an agency to create one, then into the shell on its trial", async () => {
+    let member = false;
+    const calls = fakeApi({
+      "/auth/login": () => ({ status: 200, body: { accessToken: "at_1", expiresIn: 900 } }),
+      "/auth/me": () => ({
+        status: 200,
+        body: { id: "u_1", email: "nadia@alpha.test", name: "Nadia Rahman", memberships: [] },
+      }),
+      "/tenant/slug-available": () => ({ status: 200, body: { available: true } }),
+      "/tenant": (b) => {
+        if (b) {
+          setTimeout(() => (member = true), 50); // identity handles tenant.created a moment later
+          return { status: 201, body: { id: "t_1" } };
+        }
+        return AGENCY_ROUTES["/tenant"]();
+      },
+      "/auth/switch-agency": () =>
+        member
+          ? AGENCY_ROUTES["/auth/switch-agency"]()
+          : { status: 403, body: { status: 403, title: "You can't do that" } },
+    });
+    render(<App history={at("/")} />);
+    fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "nadia@alpha.test" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("heading", { name: "Create your agency" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Agency name"), { target: { value: "Alpha Events Ltd." } });
+    expect((screen.getByLabelText(/Agency address/) as HTMLInputElement).value).toBe("alpha-events-ltd");
+    fireEvent.click(screen.getByRole("button", { name: "Start my trial" }));
+    expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 3000 })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/tenant" && c.body)!.body).toMatchObject({
+      name: "Alpha Events Ltd.",
+      slug: "alpha-events-ltd",
+      country: "BD",
+      currency: "BDT",
+      contactEmail: "nadia@alpha.test",
+    });
   });
 });

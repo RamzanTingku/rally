@@ -181,13 +181,38 @@ export function authRoutes(
       schema: {
         tags: ["identity"],
         summary: "Who is signed in",
-        response: { 200: z.object({ id: z.string(), email: z.string(), name: z.string() }) },
+        response: {
+          200: z.object({
+            id: z.string(),
+            email: z.string(),
+            name: z.string(),
+            memberships: z.array(z.object({ tenantId: z.string(), role: z.string() })),
+          }),
+        },
       },
     },
     async (req) => {
-      const user = await deps.store.findUserById(signedIn(req).userId);
+      const me = signedIn(req);
+      const user = await deps.store.findUserById(me.userId);
       if (!user) throw new AppError("unauthenticated", "Sign in first");
-      return user;
+      return { ...user, memberships: await deps.store.listMemberships(me.userId) };
+    },
+  );
+
+  v1.post(
+    "/auth/switch-agency",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Act in one of your agencies: a new access token carrying it",
+        body: z.object({ tenantId: z.string().min(1).max(26) }),
+        response: { 200: z.object({ accessToken: z.string(), expiresIn: z.number().int() }) },
+      },
+    },
+    async (req) => {
+      const me = signedIn(req);
+      if (!me.sessionId) throw new AppError("unauthenticated", "Sign in first");
+      return deps.tokens.switchTenant(me.userId, me.sessionId, req.body.tenantId);
     },
   );
 

@@ -191,7 +191,7 @@ export const epics = [
   epic(2, "p2-tenancy", "Tenancy, auth and subscriptions", "2027-01-31", "Agencies can sign up, invite their team, pay for a plan and trust that their data is theirs alone.", [
     feature("Agency accounts and sign-in", "Sign-up, trial, passwords, tokens, Google, optional email code step and private booking links.", [
       story("Agency sign-up and trial", "As an agency owner, I want to sign up and start a free trial on my own, so that I can try Rally without a sales call.", [
-        t("Agency sign-up with 14-day Pro trial", "H", ["api", "admin"], "FR-1.1", "Unique slug; trial end shown; welcome email; optional sample data"),
+        t("Agency sign-up with 14-day Pro trial", "H", ["api", "admin"], "FR-1.1", "Unique slug; trial end shown; welcome email; optional sample data", { done: true }),
         t("Admin screens: sign in, sign up, onboarding checklist, team and billing settings", "M", ["admin"], "SRS §5.1", "Screens match the screen inventory"),
       ]),
       story("Secure sign-in for agency users", "As an agency user, I want sign-in that is quick but hard to break into, so that our clients' data stays safe.", [

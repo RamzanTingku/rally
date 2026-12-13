@@ -14,10 +14,19 @@ import { useEffect } from "react";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
-import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage, VerifyEmailPage } from "./auth-pages";
+import {
+  CreateAgencyPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  SignInPage,
+  SignUpPage,
+  VerifyEmailPage,
+} from "./auth-pages";
 
 interface RouterContext {
   signedIn: boolean;
+  /** Signed in and acting in an agency. */
+  hasAgency: boolean;
 }
 
 const root = createRootRouteWithContext<RouterContext>()({
@@ -49,6 +58,15 @@ const forgot = createRoute({
 });
 // Links from emails work whether or not someone is signed in on this browser.
 const verifyEmail = createRoute({ getParentRoute: () => root, path: "/verify-email", component: VerifyEmailPage });
+const createAgency = createRoute({
+  getParentRoute: () => root,
+  path: "/create-agency",
+  beforeLoad: ({ context }) => {
+    if (!context.signedIn) throw redirect({ to: "/sign-in" });
+    if (context.hasAgency) throw redirect({ to: "/" });
+  },
+  component: CreateAgencyPage,
+});
 const resetPassword = createRoute({
   getParentRoute: () => root,
   path: "/reset-password",
@@ -61,6 +79,7 @@ const signedIn = createRoute({
   id: "signed-in",
   beforeLoad: ({ context }) => {
     if (!context.signedIn) throw redirect({ to: "/sign-in" });
+    if (!context.hasAgency) throw redirect({ to: "/create-agency" });
   },
   component: Shell,
 });
@@ -75,11 +94,12 @@ const routeTree = root.addChildren([
   forgot,
   verifyEmail,
   resetPassword,
+  createAgency,
   signedIn.addChildren(sections),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, context: { signedIn: false }, ...(history ? { history } : {}) });
+  return createRouter({ routeTree, context: { signedIn: false, hasAgency: false }, ...(history ? { history } : {}) });
 }
 
 declare module "@tanstack/react-router" {
@@ -89,7 +109,7 @@ declare module "@tanstack/react-router" {
 }
 
 function Shell() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { session, signOut } = useSession();
   return (
     <div style={{ display: "grid", gridTemplateColumns: "232px 1fr", minHeight: "100vh" }}>
@@ -98,7 +118,29 @@ function Shell() {
           {t("app.name")}
         </div>
         <div style={{ padding: "0 var(--space-4) var(--space-4)", color: "#b9bcc2", fontSize: 13 }}>
-          {session?.agency || session?.email}
+          {session?.agency}
+          {session?.trialEndsAt && (
+            <div
+              style={{
+                marginTop: 6,
+                display: "inline-block",
+                padding: "2px 8px",
+                borderRadius: 999,
+                background: "#f2a81d",
+                color: "#1b1f24",
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              {t("trial.endsOn").replace(
+                "{date}",
+                new Date(session.trialEndsAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
+                  day: "numeric",
+                  month: "short",
+                }),
+              )}
+            </div>
+          )}
         </div>
         {NAV.map((n) => (
           <Link
@@ -195,7 +237,9 @@ function RouterInvalidator({ router }: { router: ReturnType<typeof createAppRout
     if (!restoring) void router.invalidate();
   }, [session, restoring, router]);
   if (restoring) return null;
-  return <RouterProvider router={router} context={{ signedIn: session !== null }} />;
+  return (
+    <RouterProvider router={router} context={{ signedIn: session !== null, hasAgency: Boolean(session?.agency) }} />
+  );
 }
 
 export { createMemoryHistory };

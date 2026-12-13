@@ -353,3 +353,106 @@ const alert = {
   fontSize: 14,
 } as const;
 const alertOk = { background: "#e6f4ea", color: "#1e5b2e" } as const;
+
+/** Turns "Alpha Events Ltd." into "alpha-events-ltd". */
+export const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
+/** FR-1.1: a signed-in user without an agency creates one, on a 14-day Pro trial. */
+export function CreateAgencyPage() {
+  const { t } = useI18n();
+  const { session, enterAgency, signOut } = useSession();
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [country, setCountry] = useState("BD");
+  const [currency, setCurrency] = useState("BDT");
+  const [slugState, setSlugState] = useState<{ available: boolean; reason?: string } | null>(null);
+  const effectiveSlug = slugTouched ? slug : slugify(name);
+
+  useEffect(() => {
+    if (effectiveSlug.length < 3 || !session) return setSlugState(null);
+    const id = window.setTimeout(() => {
+      api<{ available: boolean; reason?: string }>(`/tenant/slug-available?slug=${encodeURIComponent(effectiveSlug)}`, {
+        token: session.accessToken,
+      })
+        .then(setSlugState)
+        .catch(() => setSlugState(null));
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [effectiveSlug, session]);
+
+  const form = useForm(async () => {
+    if (!session) return;
+    const agency = await api<{ id: string }>("/tenant", {
+      token: session.accessToken,
+      body: { name, slug: effectiveSlug, country, currency, contactEmail: session.email ?? "" },
+    });
+    await enterAgency(agency.id);
+  });
+
+  return (
+    <AuthLayout>
+      <h1 style={h1}>{t("agency.title")}</h1>
+      <p style={lead}>{t("agency.lead")}</p>
+      <form onSubmit={form.onSubmit} style={stack}>
+        {form.error && <Alert>{form.error}</Alert>}
+        <Field
+          label={t("agency.name")}
+          value={name}
+          onChange={setName}
+          autoComplete="organization"
+          error={form.fields.name}
+        />
+        <Field
+          label={t("agency.slug")}
+          value={effectiveSlug}
+          onChange={(v) => {
+            setSlugTouched(true);
+            setSlug(v.toLowerCase());
+          }}
+          autoComplete="off"
+          error={form.fields.slug ?? (slugState && !slugState.available ? slugState.reason : undefined)}
+          hint={
+            slugState?.available
+              ? `✓ ${effectiveSlug}.rally.app ${t("agency.slugFree")}`
+              : `${effectiveSlug || "…"}.rally.app`
+          }
+        />
+        <div style={{ display: "flex", gap: 12 }}>
+          <label style={{ ...label, flex: 1 }}>
+            {t("agency.country")}
+            <select value={country} onChange={(e) => setCountry(e.target.value)} style={input}>
+              <option value="BD">Bangladesh</option>
+              <option value="IN">India</option>
+              <option value="GB">United Kingdom</option>
+              <option value="US">United States</option>
+              <option value="AE">United Arab Emirates</option>
+            </select>
+          </label>
+          <label style={{ ...label, flex: 1 }}>
+            {t("agency.currency")}
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)} style={input}>
+              {["BDT", "INR", "GBP", "USD", "AED"].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <Submit busy={form.busy}>{t("agency.submit")}</Submit>
+      </form>
+      <button
+        type="button"
+        onClick={signOut}
+        style={{ ...linkButton, color: "var(--color-blue)", textAlign: "left", padding: 0 }}
+      >
+        {t("nav.signOut")}
+      </button>
+    </AuthLayout>
+  );
+}

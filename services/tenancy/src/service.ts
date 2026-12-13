@@ -1,4 +1,5 @@
 import { defineService } from "@rally/service-kit";
+import { tenantRoutes } from "./routes.js";
 
 /**
  * Agencies, plans, subscriptions, branding, domains, flags and the platform console API (FR-1).
@@ -9,6 +10,6 @@ export const service = defineService({
   port: 4102,
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
-  // Routes arrive with their feature tickets; every one sits under /v1 behind the gateway's context token.
-  routes: () => {},
+  // Every route sits under /v1 behind the gateway's context token.
+  routes: (v1, { pool }) => tenantRoutes(v1, { pool }),
 });

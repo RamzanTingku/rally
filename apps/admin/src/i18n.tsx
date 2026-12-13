@@ -55,6 +55,15 @@ const en = {
   "reset.title": "Choose a new password",
   "reset.submit": "Save password",
   "reset.done": "Password changed. You were signed out on every device; sign in again.",
+  "agency.title": "Create your agency",
+  "agency.lead": "Your 14-day Pro trial starts now. No card needed.",
+  "agency.name": "Agency name",
+  "agency.slug": "Agency address",
+  "agency.slugFree": "is free",
+  "agency.country": "Country",
+  "agency.currency": "Base currency",
+  "agency.submit": "Start my trial",
+  "trial.endsOn": "Pro trial · ends {date}",
 } as const;
 
 type Key = keyof typeof en;
@@ -113,6 +122,15 @@ const bn: Record<Key, string> = {
   "reset.title": "নতুন পাসওয়ার্ড দিন",
   "reset.submit": "পাসওয়ার্ড সেভ করুন",
   "reset.done": "পাসওয়ার্ড বদলানো হয়েছে। সব ডিভাইস থেকে সাইন আউট করা হয়েছে; আবার সাইন ইন করুন।",
+  "agency.title": "আপনার এজেন্সি তৈরি করুন",
+  "agency.lead": "আপনার ১৪ দিনের Pro ট্রায়াল এখনই শুরু। কার্ড লাগবে না।",
+  "agency.name": "এজেন্সির নাম",
+  "agency.slug": "এজেন্সির ঠিকানা",
+  "agency.slugFree": "খালি আছে",
+  "agency.country": "দেশ",
+  "agency.currency": "মূল মুদ্রা",
+  "agency.submit": "ট্রায়াল শুরু করুন",
+  "trial.endsOn": "Pro ট্রায়াল · শেষ {date}",
 };
 
 export type Lang = "en" | "bn";
