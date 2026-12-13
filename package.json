@@ -16,6 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:services": "docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U rally -d rally < ops/postgres/init/10-service-schemas.sql",
+    "db:ui": "docker compose --profile tools up -d --wait adminer && echo 'Adminer: http://localhost:8081  (System PostgreSQL, Server postgres, User rally, Database rally)'",
+    "db:psql": "docker compose exec postgres psql -U rally -d rally",
     "keys:dev": "node tools/dev-keys.mjs",
     "seed:demo": "node tools/seed-demo.mjs",
     "services:up": "docker compose --profile services up --build --wait",
