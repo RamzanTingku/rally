@@ -1,13 +1,72 @@
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
-import { refreshTokens, sessions, users } from "./schema.js";
+import { emailTokens, refreshTokens, sessions, users } from "./schema.js";
 
 /** Data access for users, sessions and refresh tokens. The only module that touches these tables. */
 export function sessionStore(pool: DbPool) {
   const db = createDb(pool);
   return {
-    async createUser(u: { id: string; email: string; name: string }): Promise<void> {
+    async createUser(u: { id: string; email: string; name: string; passwordHash?: string }): Promise<void> {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
+    },
+
+    async findUserByEmail(email: string) {
+      const [row] = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          passwordHash: users.passwordHash,
+          emailVerifiedAt: users.emailVerifiedAt,
+        })
+        .from(users)
+        .where(eq(users.email, email.trim().toLowerCase()));
+      return row;
+    },
+
+    async createEmailToken(t: {
+      id: string;
+      userId: string;
+      purpose: EmailPurpose;
+      tokenHash: string;
+      expiresAt: Date;
+    }) {
+      await db.insert(emailTokens).values(t);
+    },
+
+    /** Uses a live, unused token once. Returns its user, or undefined when it is unknown, used or expired. */
+    async useEmailToken(tokenHash: string, purpose: EmailPurpose): Promise<string | undefined> {
+      const [row] = await db
+        .update(emailTokens)
+        .set({ usedAt: sql`now()` })
+        .where(
+          and(
+            eq(emailTokens.tokenHash, tokenHash),
+            eq(emailTokens.purpose, purpose),
+            isNull(emailTokens.usedAt),
+            gt(emailTokens.expiresAt, sql`now()`),
+          ),
+        )
+        .returning({ userId: emailTokens.userId });
+      return row?.userId;
+    },
+
+    async markEmailVerified(userId: string): Promise<void> {
+      await db
+        .update(users)
+        .set({ emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+        .where(eq(users.id, userId));
+    },
+
+    async setPassword(userId: string, passwordHash: string): Promise<void> {
+      await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+    },
+
+    /** Signs a user out everywhere (after a password reset). */
+    async revokeAllSessions(userId: string, reason: string): Promise<void> {
+      await db
+        .update(sessions)
+        .set({ revokedAt: sql`now()`, revokedReason: reason })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
     },
 
     async createSession(s: {
@@ -103,5 +162,7 @@ export function sessionStore(pool: DbPool) {
     },
   };
 }
+
+export type EmailPurpose = "verify-email" | "reset-password";
 
 export type SessionStore = ReturnType<typeof sessionStore>;

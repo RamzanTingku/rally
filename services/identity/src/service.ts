@@ -2,6 +2,9 @@ import { ConfigError, defineService, generateContextKeys, privateKeyFrom } from 
 import { sessionStore } from "./db/sessions.js";
 import { tokenService } from "./auth/tokens.js";
 import { authRoutes } from "./routes.js";
+import { accounts } from "./auth/accounts.js";
+import { hibpCheck, noBreachCheck } from "./auth/passwords.js";
+import { mailerFromEnv } from "./mail.js";
 
 /**
  * Users, sign-in, two-step email codes, sessions, team, roles and permissions (FR-2).
@@ -22,6 +25,19 @@ export const service = defineService({
     }
     const signingKey = key ? privateKeyFrom(key) : generateContextKeys().privateKey;
     const store = sessionStore(pool);
-    authRoutes(v1, { tokens: tokenService(store, signingKey), store });
+    const tokens = tokenService(store, signingKey);
+    // BREACHED_PASSWORD_CHECK=off skips Have I Been Pwned (tests, offline work); on by default.
+    const breached =
+      env.BREACHED_PASSWORD_CHECK === "off"
+        ? noBreachCheck
+        : hibpCheck({ onError: (e) => logger.warn({ err: e }, "breached-password check unavailable; skipped") });
+    const acc = accounts({
+      store,
+      tokens,
+      breached,
+      mail: mailerFromEnv(env, logger),
+      appUrl: (env.WEB_ADMIN_URL ?? "http://localhost:5173").replace(/\/+$/, ""),
+    });
+    authRoutes(v1, { tokens, store, accounts: acc });
   },
 });

@@ -38,6 +38,9 @@ export const ROUTES: Route[] = [
   { path: "/auth/google", service: "identity", access: "public" },
   { path: "/auth/refresh", service: "identity", access: "public" },
   { path: "/auth/two-step/email/verify", service: "identity", access: "public" },
+  { path: "/auth/verify-email", service: "identity", access: "public" },
+  { path: "/auth/password/forgot", service: "identity", access: "public" },
+  { path: "/auth/password/reset", service: "identity", access: "public" },
   { path: "/auth", service: "identity", access: "user" },
   // tenancy and the platform console
   { path: "/tenant", service: "tenancy", access: "user" },

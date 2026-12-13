@@ -195,7 +195,7 @@ export const epics = [
         t("Admin screens: sign in, sign up, onboarding checklist, team and billing settings", "M", ["admin"], "SRS §5.1", "Screens match the screen inventory"),
       ]),
       story("Secure sign-in for agency users", "As an agency user, I want sign-in that is quick but hard to break into, so that our clients' data stays safe.", [
-        t("Email and password auth: verification, reset, argon2id, breached-password check", "H", ["api", "auth"], "FR-2.1", "Reset links single-use and expire after 1 h"),
+        t("Email and password auth: verification, reset, argon2id, breached-password check", "H", ["api", "auth"], "FR-2.1", "Reset links single-use and expire after 1 h", { done: true }),
         t("JWT (EdDSA) access tokens, rotating refresh tokens with reuse detection, sessions list", "U", ["api", "auth", "security"], "FR-2.7, TDD §17.1", "Reusing an old refresh token revokes the whole family", { done: true }),
         t("Google sign-in for agency users", "M", ["api", "auth"], "FR-2.2", "Invited user with a matching verified Google email signs in"),
         t("Optional two-step sign-in by email code, turned on or off by each user", "M", ["api", "admin", "auth", "security"], "FR-2.6, TDD §17.1", "Off by default; 6-digit code expires in 10 min and works once; 5 wrong codes end the attempt; trust this device for 30 days; Owner or Admin can turn it off for a member (audited)", { formerly: "Two-factor sign-in (TOTP) for owners with recovery codes" }),
