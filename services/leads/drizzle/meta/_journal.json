@@ -8,6 +8,13 @@
       "when": 1797125624621,
       "tag": "0000_fearless_dreadnoughts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797126375517,
+      "tag": "0001_secret_silhouette",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,343 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type DragEvent } from "react";
+import { api, ApiError } from "./api";
+import { useI18n, type MessageKey } from "./i18n";
+import { EVENT_LABELS, type Lead } from "./inbox";
+import { useSession } from "./session";
+
+const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
+type Stage = (typeof STAGES)[number];
+const COLOR: Record<Stage, string> = {
+  new: "#1f4fd1",
+  contacted: "#6b4fd1",
+  qualified: "#0f7b8a",
+  quoted: "#b26b00",
+  won: "#1e8e3e",
+  lost: "#8a1c12",
+};
+
+interface TimelineEntry {
+  id: string;
+  kind: string;
+  data: { from?: string; to?: string; reason?: string; form?: string };
+  createdAt: string;
+}
+
+/** FR-3.12: the pipeline board. Drag a card, or use its "Move to" list; Lost asks why. */
+export function PipelinePage() {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const token = session?.accessToken ?? "";
+  const key = ["leads", session?.tenantId];
+  const leads = useQuery({
+    queryKey: key,
+    queryFn: () => api<{ leads: Lead[] }>("/leads", { token }),
+    refetchInterval: 5000,
+    enabled: Boolean(token),
+  });
+  const [losing, setLosing] = useState<Lead | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const move = useMutation({
+    mutationFn: (v: { id: string; stage: Stage; lostReason?: string }) =>
+      api(`/leads/${v.id}/stage`, {
+        method: "PATCH",
+        token,
+        body: { stage: v.stage, ...(v.lostReason ? { lostReason: v.lostReason } : {}) },
+      }),
+    // The card moves at once; if the server says no, it goes back.
+    onMutate: async (v) => {
+      setError(null);
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<{ leads: Lead[] }>(key);
+      qc.setQueryData<{ leads: Lead[] }>(key, (d) =>
+        d
+          ? {
+              leads: d.leads.map((l) =>
+                l.id === v.id ? { ...l, stage: v.stage, lostReason: v.lostReason ?? null } : l,
+              ),
+            }
+          : d,
+      );
+      return { before };
+    },
+    onError: (e, _v, ctx) => {
+      if (ctx?.before) qc.setQueryData(key, ctx.before);
+      setError(e instanceof ApiError ? e.message : String(e));
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+    },
+  });
+
+  const request = (lead: Lead, stage: Stage) => {
+    if (lead.stage === stage) return;
+    if (stage === "lost") setLosing(lead);
+    else move.mutate({ id: lead.id, stage });
+  };
+  const onDrop = (stage: Stage) => (e: DragEvent) => {
+    e.preventDefault();
+    const lead = leads.data?.leads.find((l) => l.id === e.dataTransfer.getData("text/plain"));
+    if (lead) request(lead, stage);
+  };
+
+  return (
+    <main style={{ padding: "var(--space-6)" }}>
+      <h1 style={{ fontFamily: "var(--font-heading)", margin: 0 }}>{t("nav.pipeline")}</h1>
+      <p style={{ color: "var(--color-muted)", marginTop: 6 }}>{t("pipeline.lead")}</p>
+      {error && (
+        <p role="alert" style={{ color: "#8a1c12" }}>
+          {error}
+        </p>
+      )}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${STAGES.length}, minmax(190px, 1fr))`,
+          gap: 12,
+          overflowX: "auto",
+        }}
+      >
+        {STAGES.map((stage) => {
+          const cards = leads.data?.leads.filter((l) => l.stage === stage) ?? [];
+          return (
+            <section
+              key={stage}
+              aria-label={t(`stage.${stage}` as MessageKey)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={onDrop(stage)}
+              style={{ background: "#ebe8e1", borderRadius: 10, padding: 10, minHeight: 300 }}
+            >
+              <h2 style={{ fontSize: 14, margin: "2px 4px 10px", display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: COLOR[stage] }}>{t(`stage.${stage}` as MessageKey)}</span>
+                <span style={{ color: "var(--color-muted)" }}>{cards.length}</span>
+              </h2>
+              {cards.map((l) => (
+                <article
+                  key={l.id}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
+                  aria-label={l.name}
+                  style={{
+                    background: "#fff",
+                    borderRadius: 8,
+                    padding: 10,
+                    marginBottom: 8,
+                    borderLeft: `4px solid ${COLOR[stage]}`,
+                    cursor: "grab",
+                  }}
+                >
+                  <button type="button" onClick={() => setOpen(l.id)} style={linkish}>
+                    {l.name}
+                  </button>
+                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                    {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) ?? "—"}
+                    {l.answers.guests !== undefined ? ` · ${l.answers.guests}` : ""}
+                  </div>
+                  {l.lostReason && <div style={{ fontSize: 12, color: "#8a1c12", marginTop: 4 }}>{l.lostReason}</div>}
+                  <label style={{ display: "block", fontSize: 12, marginTop: 6, color: "var(--color-muted)" }}>
+                    {t("pipeline.moveTo")}{" "}
+                    <select
+                      value={l.stage}
+                      onChange={(e) => request(l, e.target.value as Stage)}
+                      style={{ font: "inherit", fontSize: 12 }}
+                    >
+                      {STAGES.map((s) => (
+                        <option key={s} value={s}>
+                          {t(`stage.${s}` as MessageKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </article>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+      {losing && (
+        <LostDialog
+          lead={losing}
+          onCancel={() => setLosing(null)}
+          onConfirm={(reason) => {
+            move.mutate({ id: losing.id, stage: "lost", lostReason: reason });
+            setLosing(null);
+          }}
+        />
+      )}
+      {open && <LeadPanel id={open} onClose={() => setOpen(null)} />}
+    </main>
+  );
+}
+
+function LostDialog({
+  lead,
+  onCancel,
+  onConfirm,
+}: {
+  lead: Lead;
+  onCancel: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const { t } = useI18n();
+  const [reason, setReason] = useState("");
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t("pipeline.lostTitle")} style={backdrop}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (reason.trim()) onConfirm(reason.trim());
+        }}
+        style={{ ...panelBox, width: 400 }}
+      >
+        <h2 style={{ marginTop: 0, fontFamily: "var(--font-heading)" }}>{t("pipeline.lostTitle")}</h2>
+        <p style={{ color: "var(--color-muted)" }}>{lead.name}</p>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontWeight: 600, fontSize: 13 }}>
+          {t("pipeline.lostReason")}
+          <input
+            autoFocus
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={200}
+            required
+            style={{ height: 40, padding: "0 10px", font: "inherit" }}
+          />
+        </label>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
+          <button type="button" onClick={onCancel} style={btn}>
+            {t("pipeline.cancel")}
+          </button>
+          <button
+            type="submit"
+            disabled={!reason.trim()}
+            style={{ ...btn, background: "#8a1c12", color: "#fff", border: 0 }}
+          >
+            {t("pipeline.markLost")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** FR-3.13 (first slice): what the client asked for and everything that has happened since. */
+function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const { session } = useSession();
+  const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const lead = useQuery({
+    queryKey: ["lead", id],
+    queryFn: () => api<Lead & { timeline: TimelineEntry[] }>(`/leads/${id}`, { token: session?.accessToken ?? "" }),
+  });
+  const stage = (s?: string) => (s ? t(`stage.${s}` as MessageKey) : "");
+  return (
+    <aside
+      role="dialog"
+      aria-label={lead.data?.name ?? ""}
+      style={{
+        position: "fixed",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 420,
+        background: "#fff",
+        boxShadow: "-8px 0 30px rgba(0,0,0,.15)",
+        padding: 24,
+        overflowY: "auto",
+      }}
+    >
+      <button type="button" onClick={onClose} aria-label={t("pipeline.close")} style={{ ...btn, float: "right" }}>
+        ×
+      </button>
+      {lead.data && (
+        <>
+          <h2 style={{ fontFamily: "var(--font-heading)", marginTop: 0 }}>{lead.data.name}</h2>
+          <p style={{ margin: 0 }}>
+            <a href={`https://wa.me/${lead.data.phone.replace(/^\+/, "")}`} target="_blank" rel="noreferrer">
+              {lead.data.phone}
+            </a>
+            {lead.data.email ? ` · ${lead.data.email}` : ""}
+          </p>
+          <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 12px", fontSize: 14 }}>
+            <dt style={dt}>{t("inbox.what")}</dt>
+            <dd style={dd}>
+              {(lead.data.answers.eventType && EVENT_LABELS[lead.data.answers.eventType]?.[lang]) ?? "—"}
+            </dd>
+            {lead.data.answers.eventDate && (
+              <>
+                <dt style={dt}>{t("pipeline.date")}</dt>
+                <dd style={dd}>
+                  {new Date(lead.data.answers.eventDate).toLocaleDateString(locale, { dateStyle: "medium" })}
+                </dd>
+              </>
+            )}
+            {lead.data.answers.guests !== undefined && (
+              <>
+                <dt style={dt}>{t("pipeline.guests")}</dt>
+                <dd style={dd}>{lead.data.answers.guests}</dd>
+              </>
+            )}
+            {lead.data.answers.message && (
+              <>
+                <dt style={dt}>{t("pipeline.message")}</dt>
+                <dd style={dd}>{lead.data.answers.message}</dd>
+              </>
+            )}
+          </dl>
+          <h3 style={{ fontSize: 15 }}>{t("pipeline.timeline")}</h3>
+          <ol style={{ listStyle: "none", padding: 0, margin: 0, borderLeft: "2px solid #ebe8e1" }}>
+            {lead.data.timeline.map((e) => (
+              <li key={e.id} style={{ padding: "4px 0 12px 14px", position: "relative" }}>
+                <div style={{ fontSize: 14 }}>
+                  {e.kind === "submitted"
+                    ? t("pipeline.submitted").replace("{form}", e.data.form ?? "")
+                    : `${stage(e.data.from)} → ${stage(e.data.to)}${e.data.reason ? ` (${e.data.reason})` : ""}`}
+                </div>
+                <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
+                  {new Date(e.createdAt).toLocaleString(locale, {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </aside>
+  );
+}
+
+const linkish = {
+  background: "none",
+  border: 0,
+  padding: 0,
+  font: "inherit",
+  fontWeight: 600,
+  cursor: "pointer",
+  textAlign: "left",
+} as const;
+const btn = {
+  padding: "6px 12px",
+  borderRadius: 8,
+  border: "1.5px solid #d8d5cc",
+  background: "#fff",
+  font: "inherit",
+  cursor: "pointer",
+} as const;
+const backdrop = {
+  position: "fixed",
+  inset: 0,
+  background: "rgba(0,0,0,.35)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+const panelBox = { background: "#fff", borderRadius: 12, padding: 24 } as const;
+const dt = { color: "var(--color-muted)" } as const;
+const dd = { margin: 0 } as const;

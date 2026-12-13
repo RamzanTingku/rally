@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
-import { leadStore } from "./db/store.js";
+import { leadStore, STAGES } from "./db/store.js";
 import { CONSENT_TEXT } from "./forms.js";
 import { normalisePhone, validateAnswers } from "./submissions.js";
 
@@ -16,12 +16,27 @@ const Field = z.object({
   options: z.array(z.object({ value: z.string(), label: Label })).optional(),
 });
 
-const inAgency = (req: { rallyContext?: { userId?: string; tenantId?: string } }) => {
-  if (!req.rallyContext?.userId) throw new AppError("unauthenticated", "Sign in first");
-  const tenantId = req.rallyContext.tenantId;
+const member = (req: { rallyContext?: { userId?: string; tenantId?: string } }) => {
+  const userId = req.rallyContext?.userId;
+  if (!userId) throw new AppError("unauthenticated", "Sign in first");
+  const tenantId = req.rallyContext?.tenantId;
   if (!tenantId) throw new AppError("forbidden", "Choose an agency first");
-  return tenantId;
+  return { userId, tenantId };
 };
+const inAgency = (req: Parameters<typeof member>[0]) => member(req).tenantId;
+
+const LeadItem = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  email: z.string().nullable(),
+  stage: z.string(),
+  channel: z.string(),
+  formTitle: z.string().nullable(),
+  answers: z.record(z.string(), z.unknown()),
+  lostReason: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+});
 
 export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
@@ -110,17 +125,28 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         tags: ["leads"],
         summary: "The agency's enquiries, newest first",
         response: {
-          200: z.object({
-            leads: z.array(
+          200: z.object({ leads: z.array(LeadItem) }),
+        },
+      },
+    },
+    async (req) => ({ leads: await store().listLeads(inAgency(req)) }),
+  );
+
+  v1.get(
+    "/leads/:id",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "One enquiry with its timeline",
+        params: z.object({ id: z.string().length(26) }),
+        response: {
+          200: LeadItem.extend({
+            timeline: z.array(
               z.object({
                 id: z.string(),
-                name: z.string(),
-                phone: z.string(),
-                email: z.string().nullable(),
-                stage: z.string(),
-                channel: z.string(),
-                formTitle: z.string().nullable(),
-                answers: z.record(z.string(), z.unknown()),
+                kind: z.string(),
+                data: z.record(z.string(), z.unknown()),
+                actorUserId: z.string().nullable(),
                 createdAt: z.iso.datetime(),
               }),
             ),
@@ -128,7 +154,44 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         },
       },
     },
-    async (req) => ({ leads: await store().listLeads(inAgency(req)) }),
+    async (req) => {
+      const tenantId = inAgency(req);
+      const lead = await store().findLead(tenantId, req.params.id);
+      if (!lead) throw new AppError("not-found", "No such enquiry");
+      return { ...lead, timeline: await store().timeline(tenantId, lead.id) };
+    },
+  );
+
+  v1.patch(
+    "/leads/:id/stage",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Move an enquiry to another pipeline stage",
+        description: "Lost needs a reason (FR-3.12). Every move is recorded in the timeline.",
+        params: z.object({ id: z.string().length(26) }),
+        body: z.object({ stage: z.enum(STAGES), lostReason: z.string().trim().max(200).optional() }),
+        response: { 200: z.object({ id: z.string(), stage: z.enum(STAGES), from: z.string() }) },
+      },
+    },
+    async (req) => {
+      const { userId, tenantId } = member(req);
+      const { stage, lostReason } = req.body;
+      if (stage === "lost" && !lostReason) {
+        throw new AppError("validation", "Say why it was lost", {
+          errors: [{ path: "lostReason", message: "Say why it was lost" }],
+        });
+      }
+      const from = await store().changeStage({
+        tenantId,
+        leadId: req.params.id,
+        stage,
+        lostReason,
+        actorUserId: userId,
+      });
+      if (from === undefined) throw new AppError("not-found", "No such enquiry");
+      return { id: req.params.id, stage, from };
+    },
   );
 
   v1.get(

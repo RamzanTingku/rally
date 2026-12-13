@@ -52,10 +52,31 @@ export const leads = pgTable(
     stage: varchar("stage", { length: 20 }).notNull(),
     answers: jsonb("answers").notNull(),
     utm: jsonb("utm"),
+    /** Why a lost lead was lost (FR-3.12). */
+    lostReason: varchar("lost_reason", { length: 200 }),
     /** What the person agreed to, word for word, and when (FR-3.5). */
     consentText: text("consent_text"),
     consentAt: at("consent_at"),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("leads_tenant_created").on(t.tenantId, t.createdAt), index("leads_contact").on(t.contactId)],
+);
+
+/** A lead's timeline (FR-3.13): submissions, stage changes and, later, messages, notes and quotes. */
+export const leadEvents = pgTable(
+  "lead_events",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    leadId: char("lead_id", { length: 26 })
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    /** submitted, stage-changed */
+    kind: varchar("kind", { length: 30 }).notNull(),
+    data: jsonb("data").notNull(),
+    /** Who did it; null for the client or the system. */
+    actorUserId: char("actor_user_id", { length: 26 }),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("lead_events_lead").on(t.leadId, t.createdAt)],
 );

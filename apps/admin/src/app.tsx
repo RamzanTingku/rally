@@ -15,6 +15,7 @@ import { I18nProvider, useI18n, type Lang } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
 import { InboxPage } from "./inbox";
+import { PipelinePage } from "./pipeline";
 import {
   CreateAgencyPage,
   ForgotPasswordPage,
@@ -89,7 +90,8 @@ const sections = [...NAV, ACCOUNT].map((item) =>
   createRoute({
     getParentRoute: () => signedIn,
     path: item.path,
-    component: item.path === "/inbox" ? InboxPage : () => <Section item={item} />,
+    component:
+      item.path === "/inbox" ? InboxPage : item.path === "/pipeline" ? PipelinePage : () => <Section item={item} />,
   }),
 );
 

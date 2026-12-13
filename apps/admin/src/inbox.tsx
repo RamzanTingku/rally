@@ -4,7 +4,7 @@ import { api } from "./api";
 import { useI18n } from "./i18n";
 import { useSession } from "./session";
 
-interface Lead {
+export interface Lead {
   id: string;
   name: string;
   phone: string;
@@ -13,11 +13,12 @@ interface Lead {
   channel: string;
   formTitle: string | null;
   answers: { eventType?: string; eventDate?: string; guests?: number; message?: string };
+  lostReason?: string | null;
   createdAt: string;
 }
 
 const PORTAL = ((import.meta.env.VITE_PORTAL_URL as string | undefined) ?? "http://localhost:3001").replace(/\/+$/, "");
-const EVENT: Record<string, { en: string; bn: string }> = {
+export const EVENT_LABELS: Record<string, { en: string; bn: string }> = {
   wedding: { en: "Wedding", bn: "বিয়ে" },
   holud: { en: "Gaye holud", bn: "গায়ে হলুদ" },
   corporate: { en: "Corporate event", bn: "কর্পোরেট ইভেন্ট" },
@@ -114,7 +115,9 @@ export function InboxPage() {
                   </div>
                 </td>
                 <td style={td}>
-                  <div>{(l.answers.eventType && EVENT[l.answers.eventType]?.[lang]) ?? l.answers.eventType ?? "—"}</div>
+                  <div>
+                    {(l.answers.eventType && EVENT_LABELS[l.answers.eventType]?.[lang]) ?? l.answers.eventType ?? "—"}
+                  </div>
                   <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
                     {[
                       l.answers.eventDate &&

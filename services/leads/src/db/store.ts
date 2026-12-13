@@ -14,6 +14,17 @@ export interface FormRow {
   status: string;
 }
 
+export const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
+export type Stage = (typeof STAGES)[number];
+
+export interface TimelineEntry {
+  id: string;
+  kind: string;
+  data: Record<string, unknown>;
+  actorUserId: string | null;
+  createdAt: string;
+}
+
 export interface LeadListItem {
   id: string;
   name: string;
@@ -23,6 +34,7 @@ export interface LeadListItem {
   channel: string;
   formTitle: string | null;
   answers: Record<string, unknown>;
+  lostReason: string | null;
   createdAt: string;
 }
 
@@ -110,6 +122,10 @@ export function leadStore(pool: DbPool) {
             s.consentText,
           ],
         );
+        await tx.query(
+          "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, 'submitted', $4)",
+          [ulid(), s.tenantId, leadId, JSON.stringify({ form: s.form.title, channel: "form" })],
+        );
         await publish(
           tx,
           leadCreated,
@@ -120,7 +136,7 @@ export function leadStore(pool: DbPool) {
       });
     },
 
-    async listLeads(tenantId: string, limit = 100): Promise<LeadListItem[]> {
+    async listLeads(tenantId: string, limit = 100, onlyId?: string): Promise<LeadListItem[]> {
       const { rows } = await pool.query<{
         id: string;
         name: string;
@@ -130,12 +146,14 @@ export function leadStore(pool: DbPool) {
         channel: string;
         form_title: string | null;
         answers: Record<string, unknown>;
+        lost_reason: string | null;
         created_at: Date;
       }>(
-        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.created_at
+        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
-         WHERE l.tenant_id = $1 ORDER BY l.created_at DESC, l.id DESC LIMIT $2`,
-        [tenantId, limit],
+         WHERE l.tenant_id = $1 AND ($3::char(26) IS NULL OR l.id = $3)
+         ORDER BY l.created_at DESC, l.id DESC LIMIT $2`,
+        [tenantId, limit, onlyId ?? null],
       );
       return rows.map((r) => ({
         id: r.id,
@@ -146,6 +164,70 @@ export function leadStore(pool: DbPool) {
         channel: r.channel,
         formTitle: r.form_title,
         answers: r.answers,
+        lostReason: r.lost_reason,
+        createdAt: r.created_at.toISOString(),
+      }));
+    },
+
+    /**
+     * Moves a lead to another stage and records it in the timeline, in one transaction. Returns the
+     * stage it was in, or undefined when the agency has no such lead.
+     */
+    async changeStage(c: {
+      tenantId: string;
+      leadId: string;
+      stage: Stage;
+      lostReason?: string | undefined;
+      actorUserId: string;
+    }) {
+      return withTransaction(pool, async (tx) => {
+        const { rows } = await tx.query<{ stage: string }>(
+          "SELECT stage FROM leads WHERE id = $1 AND tenant_id = $2 FOR UPDATE",
+          [c.leadId, c.tenantId],
+        );
+        const from = rows[0]?.stage;
+        if (from === undefined) return undefined;
+        if (from === c.stage) return from;
+        await tx.query("UPDATE leads SET stage = $3, lost_reason = $4 WHERE id = $1 AND tenant_id = $2", [
+          c.leadId,
+          c.tenantId,
+          c.stage,
+          c.stage === "lost" ? (c.lostReason ?? null) : null,
+        ]);
+        await tx.query(
+          "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'stage-changed', $4, $5)",
+          [
+            ulid(),
+            c.tenantId,
+            c.leadId,
+            JSON.stringify({ from, to: c.stage, ...(c.stage === "lost" ? { reason: c.lostReason } : {}) }),
+            c.actorUserId,
+          ],
+        );
+        return from;
+      });
+    },
+
+    async findLead(tenantId: string, id: string): Promise<LeadListItem | undefined> {
+      return (await this.listLeads(tenantId, 1, id))[0];
+    },
+
+    async timeline(tenantId: string, leadId: string): Promise<TimelineEntry[]> {
+      const { rows } = await pool.query<{
+        id: string;
+        kind: string;
+        data: Record<string, unknown>;
+        actor_user_id: string | null;
+        created_at: Date;
+      }>(
+        "SELECT id, kind, data, actor_user_id, created_at FROM lead_events WHERE tenant_id = $1 AND lead_id = $2 ORDER BY created_at, id",
+        [tenantId, leadId],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        data: r.data,
+        actorUserId: r.actor_user_id,
         createdAt: r.created_at.toISOString(),
       }));
     },
