@@ -1,0 +1,107 @@
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
+import { refreshTokens, sessions, users } from "./schema.js";
+
+/** Data access for users, sessions and refresh tokens. The only module that touches these tables. */
+export function sessionStore(pool: DbPool) {
+  const db = createDb(pool);
+  return {
+    async createUser(u: { id: string; email: string; name: string }): Promise<void> {
+      await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
+    },
+
+    async createSession(s: {
+      id: string;
+      userId: string;
+      tenantId?: string;
+      userAgent?: string;
+      expiresAt: Date;
+      refresh: { id: string; tokenHash: string };
+    }): Promise<void> {
+      await withTransaction(pool, async (tx) => {
+        const t = createDb(tx);
+        await t.insert(sessions).values({
+          id: s.id,
+          userId: s.userId,
+          tenantId: s.tenantId ?? null,
+          userAgent: s.userAgent?.slice(0, 300) ?? null,
+          expiresAt: s.expiresAt,
+        });
+        await t
+          .insert(refreshTokens)
+          .values({ id: s.refresh.id, sessionId: s.id, tokenHash: s.refresh.tokenHash, expiresAt: s.expiresAt });
+      });
+    },
+
+    async findRefresh(tokenHash: string) {
+      const [row] = await db
+        .select({
+          id: refreshTokens.id,
+          usedAt: refreshTokens.usedAt,
+          expiresAt: refreshTokens.expiresAt,
+          sessionId: sessions.id,
+          userId: sessions.userId,
+          tenantId: sessions.tenantId,
+          revokedAt: sessions.revokedAt,
+        })
+        .from(refreshTokens)
+        .innerJoin(sessions, eq(sessions.id, refreshTokens.sessionId))
+        .where(eq(refreshTokens.tokenHash, tokenHash));
+      return row;
+    },
+
+    /**
+     * Uses one refresh token and stores its successor, in one transaction. Returns false when the token
+     * had already been used: two calls racing with the same token can't both win.
+     */
+    async rotate(r: { usedId: string; sessionId: string; next: { id: string; tokenHash: string }; expiresAt: Date }) {
+      return withTransaction(pool, async (tx) => {
+        const t = createDb(tx);
+        const used = await t
+          .update(refreshTokens)
+          .set({ usedAt: sql`now()` })
+          .where(and(eq(refreshTokens.id, r.usedId), isNull(refreshTokens.usedAt)))
+          .returning({ id: refreshTokens.id });
+        if (used.length === 0) return false;
+        await t
+          .insert(refreshTokens)
+          .values({ id: r.next.id, sessionId: r.sessionId, tokenHash: r.next.tokenHash, expiresAt: r.expiresAt });
+        await t
+          .update(sessions)
+          .set({ lastUsedAt: sql`now()`, expiresAt: r.expiresAt })
+          .where(eq(sessions.id, r.sessionId));
+        return true;
+      });
+    },
+
+    /** Revokes a session (the whole refresh-token family). Returns false if it was not the user's or already gone. */
+    async revokeSession(sessionId: string, reason: string, userId?: string): Promise<boolean> {
+      const rows = await db
+        .update(sessions)
+        .set({ revokedAt: sql`now()`, revokedReason: reason })
+        .where(
+          and(eq(sessions.id, sessionId), isNull(sessions.revokedAt), ...(userId ? [eq(sessions.userId, userId)] : [])),
+        )
+        .returning({ id: sessions.id });
+      return rows.length > 0;
+    },
+
+    /** The user's live sessions, most recently used first. */
+    async listSessions(userId: string) {
+      return db
+        .select({
+          id: sessions.id,
+          tenantId: sessions.tenantId,
+          userAgent: sessions.userAgent,
+          createdAt: sessions.createdAt,
+          lastUsedAt: sessions.lastUsedAt,
+          expiresAt: sessions.expiresAt,
+        })
+        .from(sessions)
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), gt(sessions.expiresAt, sql`now()`)))
+        .orderBy(desc(sessions.lastUsedAt));
+    },
+  };
+}
+
+export type SessionStore = ReturnType<typeof sessionStore>;

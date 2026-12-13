@@ -1,9 +1,11 @@
-import { AppError } from "@rally/service-kit";
+import type { KeyObject } from "node:crypto";
+import { AppError, verifyAccessToken } from "@rally/service-kit";
 
 /** Who a valid access token belongs to. */
 export interface Principal {
   userId: string;
   tenantId?: string;
+  sessionId?: string;
   permissions: string[];
 }
 
@@ -19,4 +21,20 @@ export const noSignInYet: AccessTokenVerifier = async () => {
 export function bearerToken(header: string | undefined): string | undefined {
   const m = /^Bearer\s+(\S+)$/i.exec(header ?? "");
   return m?.[1];
+}
+
+/**
+ * Checks the identity service's access JWT with its public key (TDD §17.1). Permissions come from the
+ * roles ticket; until then a signed-in user carries none.
+ */
+export function jwtVerifier(publicKey: KeyObject): AccessTokenVerifier {
+  return async (token) => {
+    const c = verifyAccessToken(token, publicKey);
+    return {
+      userId: c.userId,
+      ...(c.tenantId ? { tenantId: c.tenantId } : {}),
+      ...(c.sessionId ? { sessionId: c.sessionId } : {}),
+      permissions: [],
+    };
+  };
 }

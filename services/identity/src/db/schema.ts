@@ -1,3 +1,55 @@
 // Drizzle tables for the rally_identity schema (TDD §6). After a change: pnpm --filter @rally/identity db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-export {};
+import { char, index, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+/** A person who can sign in. Agencies (tenants) are linked through memberships (team ticket). */
+export const users = pgTable("users", {
+  id: char("id", { length: 26 }).primaryKey(),
+  /** Stored lower-cased; unique across Rally. */
+  email: varchar("email", { length: 254 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
+/**
+ * One sign-in on one device: the family of its refresh tokens (TDD §17.1). Revoking it signs that
+ * device out; reuse of an old refresh token revokes it too.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    userId: char("user_id", { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The agency the session is signed in to, when the user picked one. */
+    tenantId: char("tenant_id", { length: 26 }),
+    userAgent: varchar("user_agent", { length: 300 }),
+    createdAt: at("created_at").notNull().defaultNow(),
+    lastUsedAt: at("last_used_at").notNull().defaultNow(),
+    /** 30 days after the last refresh. */
+    expiresAt: at("expires_at").notNull(),
+    revokedAt: at("revoked_at"),
+    /** signed-out, revoked-by-user, refresh-reuse */
+    revokedReason: varchar("revoked_reason", { length: 40 }),
+  },
+  (t) => [index("sessions_user").on(t.userId)],
+);
+
+/** Refresh tokens: only a SHA-256 hash is kept. Each is used once; a second use is a stolen token. */
+export const refreshTokens = pgTable(
+  "refresh_tokens",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    sessionId: char("session_id", { length: 26 })
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    expiresAt: at("expires_at").notNull(),
+    usedAt: at("used_at"),
+  },
+  (t) => [index("refresh_tokens_session").on(t.sessionId)],
+);

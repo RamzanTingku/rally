@@ -1,0 +1,91 @@
+import { createHash, randomBytes, type KeyObject } from "node:crypto";
+import { ulid } from "ulid";
+import { ACCESS_TOKEN_TTL_SECONDS, AppError, signAccessToken } from "@rally/service-kit";
+import type { SessionStore } from "../db/sessions.js";
+
+/** Refresh tokens live 30 days, renewed on each use (TDD §17.1). */
+export const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+  sessionId: string;
+}
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+/** 256 random bits; only its hash is stored. */
+const newRefresh = () => {
+  const token = randomBytes(32).toString("base64url");
+  return { id: ulid(), token, tokenHash: hash(token) };
+};
+
+const refused = () => new AppError("unauthenticated", "Refresh token is not valid; sign in again");
+
+export function tokenService(store: SessionStore, signingKey: KeyObject, now: () => number = Date.now) {
+  const access = (userId: string, sessionId: string, tenantId: string | null | undefined) =>
+    signAccessToken({ userId, sessionId, ...(tenantId ? { tenantId } : {}) }, signingKey, now());
+
+  return {
+    /** Starts a session after a successful sign-in (password, Google or email code tickets). */
+    async startSession(userId: string, opts: { tenantId?: string; userAgent?: string } = {}): Promise<TokenPair> {
+      const sessionId = ulid();
+      const r = newRefresh();
+      await store.createSession({
+        id: sessionId,
+        userId,
+        ...opts,
+        expiresAt: new Date(now() + REFRESH_TTL_MS),
+        refresh: { id: r.id, tokenHash: r.tokenHash },
+      });
+      return {
+        accessToken: access(userId, sessionId, opts.tenantId),
+        refreshToken: r.token,
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        sessionId,
+      };
+    },
+
+    /**
+     * Swaps a refresh token for a new pair. A token that was already used means someone else holds a
+     * copy: the whole session (every token of the family) is revoked and both holders must sign in again.
+     */
+    async refresh(token: string): Promise<TokenPair> {
+      const row = await store.findRefresh(hash(token));
+      if (!row) throw refused();
+      if (row.revokedAt) throw refused();
+      if (row.usedAt) {
+        await store.revokeSession(row.sessionId, "refresh-reuse");
+        throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
+      }
+      if (row.expiresAt.getTime() <= now()) throw refused();
+      const next = newRefresh();
+      const won = await store.rotate({
+        usedId: row.id,
+        sessionId: row.sessionId,
+        next: { id: next.id, tokenHash: next.tokenHash },
+        expiresAt: new Date(now() + REFRESH_TTL_MS),
+      });
+      if (!won) {
+        // Another request used the same token a moment ago: treat it as reuse.
+        await store.revokeSession(row.sessionId, "refresh-reuse");
+        throw new AppError("unauthenticated", "Refresh token was already used; this session has been signed out");
+      }
+      return {
+        accessToken: access(row.userId, row.sessionId, row.tenantId),
+        refreshToken: next.token,
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        sessionId: row.sessionId,
+      };
+    },
+
+    /** Signs out the session a refresh token belongs to. Unknown tokens are ignored. */
+    async signOut(token: string): Promise<void> {
+      const row = await store.findRefresh(hash(token));
+      if (row) await store.revokeSession(row.sessionId, "signed-out");
+    },
+  };
+}
+
+export type TokenService = ReturnType<typeof tokenService>;

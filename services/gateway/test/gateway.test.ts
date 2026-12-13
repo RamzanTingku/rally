@@ -2,7 +2,15 @@ import type { AddressInfo } from "node:net";
 import { pino } from "pino";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTEXT_HEADER, buildServer, loadConfig, signContext, type RallyContext } from "@rally/service-kit";
+import {
+  CONTEXT_HEADER,
+  buildServer,
+  generateContextKeys,
+  loadConfig,
+  signAccessToken,
+  signContext,
+  type RallyContext,
+} from "@rally/service-kit";
 import { makeApp, testKeys } from "./helpers/app.js";
 
 /** A stand-in sales service that requires the gateway's context token and echoes what it got. */
@@ -97,6 +105,20 @@ describe("gateway", () => {
     const res = await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: "Bearer good" } });
     expect(res.json()).toEqual({ ok: true, tenant: "t_alpha" });
     expect(seen.at(-1)!.ctx).toMatchObject({ userId: "u_1", tenantId: "t_alpha", permissions: ["quotes.read"] });
+    await app.close();
+  });
+
+  it("checks identity's access JWT when its public key is set, and forwards the session", async () => {
+    const access = generateContextKeys();
+    const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });
+    const token = signAccessToken({ userId: "u_2", tenantId: "t_beta", sessionId: "s_9" }, access.privateKey);
+    const ok = await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: `Bearer ${token}` } });
+    expect(ok.statusCode).toBe(200);
+    expect(seen.at(-1)!.ctx).toMatchObject({ userId: "u_2", tenantId: "t_beta", sessionId: "s_9" });
+
+    const forged = signAccessToken({ userId: "u_2" }, generateContextKeys().privateKey);
+    const bad = await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: `Bearer ${forged}` } });
+    expect(bad.json()).toMatchObject({ status: 401, detail: "Access token has a bad signature" });
     await app.close();
   });
 
