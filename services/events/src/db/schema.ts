@@ -77,6 +77,29 @@ export const guests = pgTable(
   (t) => [uniqueIndex("guests_token").on(t.token), index("guests_event").on(t.tenantId, t.eventId)],
 );
 
+/** Agenda sessions (FR-6.3): placed by day, time and place on the event's timeline. */
+export const agendaItems = pgTable(
+  "agenda_items",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    /** Minutes after midnight, Dhaka time */
+    startMin: smallint("start_min").notNull(),
+    endMin: smallint("end_min").notNull(),
+    /** Where it happens, e.g. Main hall or Lawn */
+    place: varchar("place", { length: 120 }),
+    /** Team members working this session (user ids) */
+    staff: char("staff", { length: 26 }).array().notNull().default([]),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("agenda_items_day").on(t.tenantId, t.day)],
+);
+
 /** Vendor bills, i.e. payables (FR-7.5): what a booked vendor charges, paid in one or more parts. */
 export const vendorBills = pgTable(
   "vendor_bills",

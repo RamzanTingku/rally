@@ -1072,6 +1072,49 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/bookings/b_1": () => ({ status: 204, body: null }),
+      "/events/e_1/agenda": () => ({
+        status: 200,
+        body: {
+          items: [
+            {
+              id: "a_1",
+              title: "Stage entry",
+              day: "2027-02-12",
+              start: "18:00",
+              end: "19:00",
+              place: "Main hall",
+              staff: ["u_rahim"],
+              conflicts: [
+                {
+                  kind: "overlap",
+                  withId: "a_2",
+                  withTitle: "Dance",
+                  withEvent: null,
+                  withTime: "18:30–20:00",
+                  userId: null,
+                },
+                {
+                  kind: "staff",
+                  withId: "a_9",
+                  withTitle: "Welcome",
+                  withEvent: "Office dinner",
+                  withTime: "18:45–19:15",
+                  userId: "u_rahim",
+                },
+              ],
+            },
+          ],
+        },
+      }),
+      "/agenda/a_1": () => ({ status: 204, body: null }),
+      "/team": () => ({
+        status: 200,
+        body: {
+          myRole: "owner",
+          invites: [],
+          members: [{ userId: "u_rahim", name: "Rahim", email: "r@x.test", role: "planner", you: false }],
+        },
+      }),
       "/events/e_1/guests": () => ({
         status: 200,
         body: {
@@ -1137,6 +1180,17 @@ describe("events (FR-6.1)", () => {
       }),
     );
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
+    // FR-6.3: clashes show in red with the reason; dragging a session saves its new time in 15-minute steps.
+    expect(await screen.findByText("⚠ Same place as Dance (18:30–20:00)")).toBeTruthy();
+    expect(screen.getByText("⚠ Rahim is also at Welcome (Office dinner), 18:45–19:15")).toBeTruthy();
+    expect(screen.getByText("1 sessions clash. They are in red below.")).toBeTruthy();
+    const block = screen.getByTestId("agenda-a_1");
+    fireEvent.pointerDown(block, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(block, { clientY: 160, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientY: 160, pointerId: 1 });
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/agenda/a_1")?.body).toEqual({ start: "19:00", end: "20:00" }),
+    );
     // FR-6.6: guests by group with live counts; the planner records an RSVP by hand.
     expect((await screen.findByTestId("guest-counts")).textContent).toBe("7 comingWaiting: 1Yes: 3Maybe: 0No: 1");
     expect(screen.getByText("Bride's side")).toBeTruthy();

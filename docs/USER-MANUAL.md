@@ -18,7 +18,7 @@ This manual explains how to use Rally, step by step, in plain language. It is fo
 10. [The Dashboard and Clients](#10-the-dashboard-and-clients)
 11. [Your password and signing in](#11-your-password-and-signing-in)
 12. [Your team and who can do what](#12-your-team-and-who-can-do-what)
-13. [Running an event: checklist, guests, vendors and expenses](#13-running-an-event-checklist-guests-vendors-and-expenses)
+13. [Running an event: agenda, checklist, guests, vendors and expenses](#13-running-an-event-agenda-checklist-guests-vendors-and-expenses)
 14. [Money: payments clients report, and profit](#14-money-payments-clients-report-and-profit)
 15. [What your client sees](#15-what-your-client-sees)
 16. [Print or save as PDF](#16-print-or-save-as-pdf)
@@ -249,11 +249,20 @@ Until they join, the invitation shows in grey under your team, with the date the
 
 If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
 
-## 13. Running an event: checklist, guests, vendors and expenses
+## 13. Running an event: agenda, checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.
 
 **Details.** Click **Edit date, venue and guests** to change them. Click the venue to open it in Google Maps.
+
+**Agenda.** Plan the day as sessions: what happens, when, where (for example *Main hall* or *Lobby*) and which team members work it.
+- Add a session with the form under the timeline. Each place gets its own column, and the day runs from top to bottom.
+- To move a session, drag it up or down. To change when it ends, drag its bottom edge. Times move in 15-minute steps. You can also click a session to change it in the form, or delete it.
+- If the event runs over several days, pick the day with the buttons above the timeline.
+- Clashes show in **red**, with the reason:
+  - two sessions in the **same place** at the same time;
+  - a team member working **two sessions at once**, even when the other one is at a different event.
+- You can still save a session that clashes, for example when you plan to fix it later.
 
 **Checklist.** Every new event starts with a ready-made list for its type (a wedding has six tasks, from "Confirm the venue booking" two months before to "Collect the final payment" after the day). Due dates are counted from the event date, so if the date moves, the tasks move too.
 - Tick a task when it's done.

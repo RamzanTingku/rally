@@ -106,6 +106,83 @@ describe.runIf(() => available)("guests and RSVPs (FR-6.6)", () => {
   });
 });
 
+describe.runIf(() => available)("agenda builder (FR-6.3)", () => {
+  it("flags overlaps at one place and staff booked at two events, and still saves", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const newEvent = async (name: string) =>
+      (await call("POST", "/events", { name, type: "wedding", clientName: "Nusrat", startDate: "2027-02-12" })).json()
+        .id;
+    const holud = await newEvent("Holud night");
+    const dinner = await newEvent("Office dinner");
+    const rahim = ulid();
+    const add = async (eventId: string, body: object) => {
+      const r = await call("POST", `/events/${eventId}/agenda`, { day: "2027-02-12", ...body });
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json().id as string;
+    };
+    const stage = await add(holud, {
+      title: "Stage entry",
+      start: "18:00",
+      end: "19:00",
+      place: "Main hall",
+      staff: [rahim],
+    });
+    const dance = await add(holud, { title: "Dance", start: "18:30", end: "20:00", place: " main HALL " });
+    await add(holud, { title: "Dinner", start: "20:00", end: "21:30", place: "Main hall" });
+    await add(dinner, { title: "Welcome", start: "18:45", end: "19:15", place: "Lobby", staff: [rahim] });
+    const bad = await call("POST", `/events/${holud}/agenda`, {
+      title: "x",
+      day: "2027-02-12",
+      start: "19:00",
+      end: "18:00",
+    });
+    expect(bad.statusCode).toBe(400);
+
+    const items = async () => (await call("GET", `/events/${holud}/agenda`)).json().items;
+    const first = await items();
+    expect(first.map((i: { title: string; start: string; end: string }) => `${i.title} ${i.start}-${i.end}`)).toEqual([
+      "Stage entry 18:00-19:00",
+      "Dance 18:30-20:00",
+      "Dinner 20:00-21:30",
+    ]);
+    // Stage entry clashes with Dance (same hall) and Rahim is at the other event's Welcome.
+    expect(first[0].conflicts).toEqual([
+      { kind: "overlap", withId: dance, withTitle: "Dance", withEvent: null, withTime: "18:30–20:00", userId: null },
+      {
+        kind: "staff",
+        withId: expect.any(String),
+        withTitle: "Welcome",
+        withEvent: "Office dinner",
+        withTime: "18:45–19:15",
+        userId: rahim,
+      },
+    ]);
+    // Back to back is fine.
+    expect(first[2].conflicts).toEqual([]);
+
+    // Move Dance after the stage entry; a move that ends before it starts changes nothing.
+    expect((await call("PUT", `/agenda/${dance}`, { start: "19:00" })).statusCode).toBe(204);
+    expect((await call("PUT", `/agenda/${dance}`, { end: "18:00" })).statusCode).toBe(400);
+    const moved = await items();
+    expect(moved[1]).toMatchObject({ title: "Dance", start: "19:00", end: "20:00", conflicts: [] });
+    expect(moved[0].conflicts.map((c: { kind: string }) => c.kind)).toEqual(["staff"]);
+    expect((await call("PUT", `/agenda/${stage}`, { staff: [] })).statusCode).toBe(204);
+    expect((await items())[0].conflicts).toEqual([]);
+
+    // Another agency sees nothing and changes nothing.
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("GET", `/events/${holud}/agenda`, undefined, other)).json().items).toEqual([]);
+    expect((await call("PUT", `/agenda/${dance}`, { start: "10:00" }, other)).statusCode).toBe(404);
+    expect((await call("DELETE", `/agenda/${dance}`)).statusCode).toBe(204);
+    expect(await items()).toHaveLength(2);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("vendor bills (FR-7.5)", () => {
   it("takes part payments, shows what is owed by age and tells the money service", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
