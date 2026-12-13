@@ -124,12 +124,21 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
       schema: {
         tags: ["leads"],
         summary: "The agency's enquiries, newest first",
+        querystring: z.object({
+          stage: z.enum(STAGES).optional(),
+          form: z.string().length(26).optional(),
+          /** Part of a name or phone number. */
+          q: z.string().max(100).optional(),
+        }),
         response: {
           200: z.object({ leads: z.array(LeadItem) }),
         },
       },
     },
-    async (req) => ({ leads: await store().listLeads(inAgency(req)) }),
+    async (req) => {
+      const { stage, form, q } = req.query;
+      return { leads: await store().listLeads(inAgency(req), 200, undefined, { stage, formId: form, q }) };
+    },
   );
 
   v1.get(

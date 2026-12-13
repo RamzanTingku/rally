@@ -33,7 +33,7 @@ export function PipelinePage() {
   const leads = useQuery({
     queryKey: key,
     queryFn: () => api<{ leads: Lead[] }>("/leads", { token }),
-    refetchInterval: 5000,
+    refetchInterval: 30_000,
     enabled: Boolean(token),
   });
   const [losing, setLosing] = useState<Lead | null>(null);

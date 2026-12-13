@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
-import { useI18n } from "./i18n";
+import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 
 export interface Lead {
@@ -17,6 +17,35 @@ export interface Lead {
   createdAt: string;
 }
 
+const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
+
+interface View {
+  stage: string;
+  q: string;
+}
+
+/** Saved inbox filters, per agency, kept in this browser until accounts store them. */
+function useSavedViews(tenantId: string | undefined) {
+  const key = `rally.inboxViews.${tenantId ?? "none"}`;
+  const read = (): (View & { name: string })[] => {
+    try {
+      return JSON.parse(window.localStorage.getItem(key) ?? "[]") as (View & { name: string })[];
+    } catch {
+      return [];
+    }
+  };
+  const [list, setList] = useState(read);
+  const write = (next: (View & { name: string })[]) => {
+    window.localStorage.setItem(key, JSON.stringify(next));
+    setList(next);
+  };
+  return {
+    list,
+    save: (v: View & { name: string }) => write([...list.filter((x) => x.name !== v.name), v]),
+    remove: (name: string) => write(list.filter((x) => x.name !== name)),
+  };
+}
+
 const PORTAL = ((import.meta.env.VITE_PORTAL_URL as string | undefined) ?? "http://localhost:3001").replace(/\/+$/, "");
 export const EVENT_LABELS: Record<string, { en: string; bn: string }> = {
   wedding: { en: "Wedding", bn: "বিয়ে" },
@@ -30,10 +59,18 @@ export const EVENT_LABELS: Record<string, { en: string; bn: string }> = {
 export function InboxPage() {
   const { t, lang } = useI18n();
   const { session } = useSession();
+  const [filter, setFilter] = useState<View>({ stage: "", q: "" });
+  const views = useSavedViews(session?.tenantId);
+  const [viewName, setViewName] = useState("");
+  const query = new URLSearchParams({
+    ...(filter.stage ? { stage: filter.stage } : {}),
+    ...(filter.q.trim() ? { q: filter.q.trim() } : {}),
+  }).toString();
   const leads = useQuery({
-    queryKey: ["leads", session?.tenantId],
-    queryFn: () => api<{ leads: Lead[] }>("/leads", { token: session?.accessToken ?? "" }),
-    refetchInterval: 5000,
+    queryKey: ["leads", session?.tenantId, query],
+    queryFn: () => api<{ leads: Lead[] }>(`/leads${query ? `?${query}` : ""}`, { token: session?.accessToken ?? "" }),
+    // Live updates come over the socket; this is only the fallback.
+    refetchInterval: 30_000,
     enabled: Boolean(session?.accessToken),
   });
   const link = session?.agencySlug ? `${PORTAL}/${session.agencySlug}/f/enquiry` : null;
@@ -79,6 +116,70 @@ export function InboxPage() {
           </div>
         </section>
       )}
+
+      <div role="search" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
+        <input
+          type="search"
+          aria-label={t("inbox.search")}
+          placeholder={t("inbox.search")}
+          value={filter.q}
+          onChange={(e) => setFilter({ ...filter, q: e.target.value })}
+          style={{ ...small, minWidth: 240, fontWeight: 400, cursor: "text" }}
+        />
+        <select
+          aria-label={t("inbox.stage")}
+          value={filter.stage}
+          onChange={(e) => setFilter({ ...filter, stage: e.target.value })}
+          style={small}
+        >
+          <option value="">{t("inbox.allStages")}</option>
+          {STAGES.map((st) => (
+            <option key={st} value={st}>
+              {t(`stage.${st}` as MessageKey)}
+            </option>
+          ))}
+        </select>
+        {views.list.map((v) => (
+          <span key={v.name} style={{ display: "inline-flex" }}>
+            <button
+              type="button"
+              onClick={() => setFilter({ stage: v.stage, q: v.q })}
+              style={{ ...small, borderRadius: "8px 0 0 8px" }}
+            >
+              {v.name}
+            </button>
+            <button
+              type="button"
+              aria-label={`${t("inbox.deleteView")} ${v.name}`}
+              onClick={() => views.remove(v.name)}
+              style={{ ...small, borderRadius: "0 8px 8px 0", borderLeft: 0 }}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        {(filter.stage || filter.q.trim()) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (viewName.trim()) views.save({ name: viewName.trim(), ...filter });
+              setViewName("");
+            }}
+            style={{ display: "inline-flex", gap: 4 }}
+          >
+            <input
+              aria-label={t("inbox.viewName")}
+              placeholder={t("inbox.viewName")}
+              value={viewName}
+              onChange={(e) => setViewName(e.target.value)}
+              style={{ ...small, fontWeight: 400, width: 140 }}
+            />
+            <button type="submit" style={small}>
+              {t("inbox.saveView")}
+            </button>
+          </form>
+        )}
+      </div>
 
       {leads.isError && <p role="alert">{t("inbox.failed")}</p>}
       {leads.data && leads.data.leads.length === 0 && (
@@ -144,7 +245,7 @@ export function InboxPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {l.stage === "new" ? t("inbox.new") : l.stage}
+                    {t(`stage.${l.stage}` as MessageKey)}
                   </span>
                 </td>
                 <td style={{ ...td, fontSize: 13, whiteSpace: "nowrap" }}>

@@ -1,6 +1,7 @@
 import { Redis } from "ioredis";
 import { defineService, publicKeyFrom, verifyAccessToken, AppError } from "@rally/service-kit";
 import { attachSockets } from "./sockets.js";
+import { relayEvents } from "./relay.js";
 
 /** Socket.IO for the admin and the app; holds no data and is fed by the event bus (TDD §8). */
 export const service = defineService({
@@ -25,7 +26,15 @@ export const service = defineService({
       redis: { pub, sub },
       ...(env.CORS_ORIGINS ? { corsOrigins: env.CORS_ORIGINS.split(",").map((o) => o.trim()) } : {}),
     });
+    // Its own connection: XREAD BLOCK holds it.
+    const stopRelay = relayEvents(
+      io,
+      new Redis(config.redisUrl, { maxRetriesPerRequest: null }),
+      env.BUS_STREAM_PREFIX ?? "rally:",
+      logger,
+    );
     return async () => {
+      await stopRelay();
       // Fastify closes the HTTP server; this only ends this instance's sockets.
       io.local.disconnectSockets(true);
       io.engine.close();

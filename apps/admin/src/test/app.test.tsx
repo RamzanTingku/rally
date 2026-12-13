@@ -13,6 +13,12 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+// A stand-in socket: tests trigger its events by hand.
+const socketHandlers = vi.hoisted(() => new Map<string, () => void>());
+vi.mock("socket.io-client", () => ({
+  io: () => ({ on: (e: string, h: () => void) => socketHandlers.set(e, h), disconnect: () => socketHandlers.clear() }),
+}));
+
 const at = (path: string) => createMemoryHistory({ initialEntries: [path] });
 
 describe("admin shell", () => {
@@ -87,11 +93,13 @@ function fakeJwt(claims: object) {
 
 /** A fake gateway: answers by path, records calls. */
 function fakeApi(routes: Record<string, (body: unknown) => { status: number; body?: unknown }>) {
-  const calls: { path: string; body: unknown; headers: Record<string, string> }[] = [];
+  const calls: { path: string; query: string; body: unknown; headers: Record<string, string> }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
-    const path = new URL(url, "http://x").pathname.replace(/^\/v1/, "");
+    const u = new URL(url, "http://x");
+    const path = u.pathname.replace(/^\/v1/, "");
+    const query = u.search.replace(/^\?/, "");
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ path, body, headers: init.headers as Record<string, string> });
+    calls.push({ path, query, body, headers: init.headers as Record<string, string> });
     const r = routes[path]?.(body) ?? { status: 401, body: { status: 401, title: "You need to sign in" } };
     return new Response(r.status === 204 ? null : JSON.stringify(r.body), { status: r.status });
   });
@@ -323,5 +331,62 @@ describe("pipeline", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tanvir Hasan" }));
     expect(await screen.findByText("Sent the form “Event enquiry”")).toBeTruthy();
     expect(screen.getByText("New → Contacted")).toBeTruthy();
+  });
+});
+
+describe("inbox filters and live updates", () => {
+  it("searches, filters by stage, saves a view, and refreshes when a lead arrives", async () => {
+    let arrived = false;
+    const calls = fakeApi({
+      "/leads": () => ({
+        status: 200,
+        body: {
+          leads: arrived
+            ? [
+                {
+                  id: "l_9",
+                  name: "Live Arrival",
+                  phone: "+8801700000000",
+                  email: null,
+                  stage: "new",
+                  channel: "form",
+                  formTitle: null,
+                  answers: {},
+                  createdAt: "2026-12-13T10:00:00.000Z",
+                },
+              ]
+            : [],
+        },
+      }),
+    });
+    render(
+      <App
+        history={at("/inbox")}
+        session={{ ...DEMO_SESSION, tenantId: "t_1", agencySlug: "alpha", accessToken: "at" }}
+      />,
+    );
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search name or phone" }), {
+      target: { value: "01712" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Stage" }), { target: { value: "quoted" } });
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/leads" && c.query === "stage=quoted&q=01712")).toBe(true),
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: "View name" }), { target: { value: "Hot quotes" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save view" }));
+    expect(await screen.findByRole("button", { name: "Hot quotes" })).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem("rally.inboxViews.t_1")!)).toEqual([
+      { name: "Hot quotes", stage: "quoted", q: "01712" },
+    ]);
+
+    // Clear the filters, then a lead arrives over the socket: the list refreshes and a notice shows.
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search name or phone" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Stage" }), { target: { value: "" } });
+    arrived = true;
+    await waitFor(() => expect(socketHandlers.has("lead.created")).toBe(true));
+    act(() => socketHandlers.get("lead.created")!());
+    expect(await screen.findByText("Live Arrival")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("New enquiry just arrived");
   });
 });

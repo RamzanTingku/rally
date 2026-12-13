@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   try {
     for (const def of defs) {
       // Bundled services never listen: the gateway reaches them in-process, so their ports are unused.
-      prepared.push(await prepareService(def, sharedEnv, logger));
+      prepared.push(await prepareService(def, sharedEnv, logger, { deferAttach: true }));
     }
   } catch (e) {
     if (e instanceof ConfigError) {
@@ -72,6 +72,9 @@ async function main(): Promise<void> {
     readinessChecks: serviceChecks,
     fetch: inProcessFetch(apps),
   });
+
+  // Sockets (the realtime service) live on the gateway's server: bundled services never listen.
+  for (const p of prepared) await p.attachTo(gateway);
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "shutting down");
