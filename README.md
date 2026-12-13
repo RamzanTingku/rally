@@ -8,7 +8,9 @@ Agencies use Rally to:
 - manage vendors, expenses and client invoices
 - run the event day with routes on Google Maps, live staff tracking and offline QR check-in
 
-> **Status:** design phase. The documents below are complete and the build starts next.
+> **Status:** in development. Working today: sign-up and agencies, the public enquiry form, Inbox, Pipeline, notes and
+> reminders, Dashboard and Clients. Not deployed yet. How to use it: [user manual](docs/USER-MANUAL.md); how to run it:
+> [technical guide](docs/OPERATIONS.md).
 
 ## Try it locally
 
@@ -22,6 +24,7 @@ pnpm turbo build --filter=@rally/bundle... && PORT=4500 node --env-file=.env ser
 pnpm --filter @rally/admin dev       # admin on http://localhost:5173
 RALLY_API_URL=http://localhost:4500 pnpm --filter @rally/portal dev   # public pages on http://localhost:3001
 pnpm seed:demo                       # demo agency "Alpha Events" with a week of enquiries
+pnpm db:ui                           # browse every database schema at http://localhost:8081
 ```
 
 Sign in to the admin as `owner@alpha-events.test` with `SEED_DEMO_PASSWORD` from `.env`, or create your own agency
@@ -32,6 +35,8 @@ submission appears there within seconds.
 ## Documents
 | Document | What it covers |
 |---|---|
+| [User manual](docs/USER-MANUAL.md) | How to use Rally, step by step, in plain language |
+| [Technical guide](docs/OPERATIONS.md) | Running local, dev and live; settings and secrets; looking at every database schema |
 | [Brief plan](docs/PLAN.md) | One-page summary: users, money flows, stack, build order |
 | [BRD](docs/BRD.md) | Business requirements: problem, goals, market, personas, processes, rules, risks, roadmap |
 | [SRS](docs/SRS.md) | Software requirements: use cases, permissions, 120 functional requirements, screens, non-functional requirements |

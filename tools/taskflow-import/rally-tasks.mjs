@@ -47,6 +47,7 @@ export const epics = [
         t("Break the build into tickets and load them into TaskFlow", "M", ["docs", "tooling"], "tools/taskflow-import/, README.md", "Live TaskFlow has project RLY with every ticket", { pts: 3, done: true }),
         t("Structure the task list as Epic → Feature → User story → Task, with monitoring tickets", "M", ["docs", "tooling"], "tools/taskflow-import/rally-tasks.mjs", "Every task sits under a story, every story under a feature, every feature under an epic", { pts: 3, done: true }),
         t("Project links: repository, documents, live sites and monitoring", "M", ["docs"], "README.md", "Links are on this ticket", { pts: 1, done: true, kind: "links" }),
+        t("User manual and technical guide: local, dev, live and the database", "M", ["docs"], "docs/USER-MANUAL.md, docs/OPERATIONS.md", "Both linked from the README; links and diagrams check; pnpm db:ui shows every schema", { pts: 2, done: true }),
         t("Project documents: BRD, SRS, TDD, test plan and setup guides", "M", ["docs"], "docs/", "Current documents are attached to this ticket", { pts: 1, done: true, kind: "docs" }),
         t("Commit log: every commit to RamzanTingku/rally", "L", ["docs"], "git log", "Each commit is a comment on this ticket", { pts: 1, done: true, kind: "commits" }),
         v("Change the TaskFlow password (it was pasted in a chat once)", "H", ["accounts", "security"], "TaskFlow Account page", "Password changed on TaskFlow's Account page; old one no longer signs in", { pts: 0.5, hours: 0.25 }),
