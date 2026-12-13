@@ -351,6 +351,13 @@ describe.runIf(() => available)("event expenses (FR-11.1)", () => {
     const list = async () =>
       (await app.inject({ method: "GET", url: `/v1/expenses?eventId=${eventId}`, headers: as })).json();
     expect((await list()).totalMinor).toBe(9_500_000);
+    // Each expense tells the events service the event's running total, for budget alerts (FR-11.3).
+    const { rows: sent } = await pool.query(
+      `SELECT envelope->'data'->'spent'->>'amountMinor' AS spent FROM outbox
+       WHERE type = 'expense.recorded' AND envelope->>'tenantId' = $1 ORDER BY created_at`,
+      [tenantId],
+    );
+    expect(sent.map((r) => Number(r.spent))).toEqual([8_000_000, 9_500_000]);
     expect((await list()).expenses[1]).toMatchObject({
       description: "Catering advance",
       paidTo: "Dhaka Kitchen",

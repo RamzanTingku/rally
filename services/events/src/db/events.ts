@@ -61,6 +61,8 @@ export interface EventInput {
   clientEmail: string | null;
   guests: number;
   notes: string | null;
+  /** What the event should cost; left as it is when not given. */
+  budgetMinor?: number | undefined;
 }
 
 /** Guesses the type from the quote's title: good enough until event templates (FR-6.2). */
@@ -153,7 +155,8 @@ export function eventStore(pool: Q) {
     async save(tenantId: string, id: string, version: number, e: EventInput) {
       const { rows } = await pool.query<Row>(
         `UPDATE events SET name = $4, type = $5, start_date = $6, end_date = $7, venue = $8, client_name = $9,
-           client_phone = $10, client_email = $11, guests = $12, notes = $13, version = version + 1, updated_at = now()
+           client_phone = $10, client_email = $11, guests = $12, notes = $13,
+           budget_minor = COALESCE($14, budget_minor), version = version + 1, updated_at = now()
          WHERE tenant_id = $1 AND id = $2 AND version = $3 RETURNING id`,
         [
           tenantId,
@@ -169,6 +172,7 @@ export function eventStore(pool: Q) {
           e.clientEmail,
           e.guests,
           e.notes,
+          e.budgetMinor ?? null,
         ],
       );
       if (rows[0]) return "ok" as const;

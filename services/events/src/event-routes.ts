@@ -30,6 +30,13 @@ const Input = z.object({
   clientEmail: opt(254),
   guests: z.number().int().min(0).max(100_000).default(0),
   notes: opt(4000),
+  budgetMinor: z.number().int().min(0).max(1e13).optional(),
+});
+const BudgetAlert = z.object({
+  threshold: z.number().int(),
+  spentMinor: z.number(),
+  budgetMinor: z.number(),
+  at: z.iso.datetime(),
 });
 const Event = z.object({
   id: z.string(),
@@ -52,6 +59,8 @@ const Event = z.object({
   budgetMinor: z.number(),
   notes: z.string().nullable(),
   version: z.number(),
+  /** Warnings at 80% and 100% of the budget, oldest first (one event only). */
+  budgetAlerts: z.array(BudgetAlert).optional(),
 });
 const Id = z.object({ id: z.string().length(26) });
 
@@ -65,7 +74,22 @@ export function eventRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
   const one = async (tenantId: string, id: string) => {
     const e = await store().get(tenantId, id);
     if (!e) throw new AppError("not-found", "No such event");
-    return { ...e, nextStatuses: MOVES[e.status] };
+    const { rows } = await deps.pool!.query<{
+      threshold: number;
+      spent_minor: string;
+      budget_minor: string;
+      created_at: Date;
+    }>(
+      "SELECT threshold, spent_minor, budget_minor, created_at FROM budget_alerts WHERE tenant_id = $1 AND event_id = $2 ORDER BY threshold",
+      [tenantId, id],
+    );
+    const budgetAlerts = rows.map((r) => ({
+      threshold: r.threshold,
+      spentMinor: Number(r.spent_minor),
+      budgetMinor: Number(r.budget_minor),
+      at: r.created_at.toISOString(),
+    }));
+    return { ...e, nextStatuses: MOVES[e.status], budgetAlerts };
   };
   const tags = ["events"];
 
@@ -101,6 +125,53 @@ export function eventRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
       const tenantId = member(req).tenantId;
       const id = (await store().create(tenantId, req.body))!;
       return reply.code(201).send(await one(tenantId, id));
+    },
+  );
+
+  v1.get(
+    "/events/budget-alerts",
+    {
+      schema: {
+        tags,
+        summary: "Events whose spending reached 80% or 100% of their budget lately, newest first (FR-11.3)",
+        querystring: z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }),
+        response: {
+          200: z.object({
+            alerts: z.array(BudgetAlert.extend({ eventId: z.string(), eventName: z.string(), currency: z.string() })),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const { rows } = await deps.pool!.query<{
+        event_id: string;
+        name: string;
+        currency: string;
+        threshold: number;
+        spent_minor: string;
+        budget_minor: string;
+        created_at: Date;
+      }>(
+        `SELECT DISTINCT ON (a.event_id) a.event_id, e.name, e.currency, a.threshold, a.spent_minor, a.budget_minor, a.created_at
+         FROM budget_alerts a JOIN events e ON e.tenant_id = a.tenant_id AND e.id = a.event_id
+         WHERE a.tenant_id = $1 AND a.created_at > now() - make_interval(days => $2)
+           AND e.status NOT IN ('closed', 'cancelled')
+         ORDER BY a.event_id, a.threshold DESC`,
+        [member(req).tenantId, req.query.days],
+      );
+      return {
+        alerts: rows
+          .map((r) => ({
+            eventId: r.event_id,
+            eventName: r.name,
+            currency: r.currency.trim(),
+            threshold: r.threshold,
+            spentMinor: Number(r.spent_minor),
+            budgetMinor: Number(r.budget_minor),
+            at: r.created_at.toISOString(),
+          }))
+          .sort((a, b) => b.at.localeCompare(a.at)),
+      };
     },
   );
 

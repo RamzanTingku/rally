@@ -33,6 +33,67 @@ afterAll(async () => {
   await pool?.end();
 });
 
+describe.runIf(() => available)("budget alerts (FR-11.3)", () => {
+  it("warns once at 80% and once at 100% of the budget", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const created = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/events",
+        headers: as,
+        payload: { name: "Budget test", type: "corporate", clientName: "Acme", budgetMinor: 100_000 },
+      })
+    ).json();
+    expect(created).toMatchObject({ budgetMinor: 100_000, budgetAlerts: [] });
+    const alertOnSpend = service.handlers!.find((h) => h.event.type === "expense.recorded")!;
+    const spend = async (amountMinor: number, currency = "BDT") => {
+      const c = await pool.connect();
+      try {
+        await alertOnSpend.handle(
+          { tenantId, data: { expenseId: ulid(), eventId: created.id, spent: { amountMinor, currency } } } as never,
+          c,
+        );
+      } finally {
+        c.release();
+      }
+      return (await app.inject({ method: "GET", url: `/v1/events/${created.id}`, headers: as })).json();
+    };
+    expect((await spend(79_999)).budgetAlerts).toEqual([]);
+    expect((await spend(90_000, "USD")).budgetAlerts).toEqual([]);
+    expect((await spend(80_000)).budgetAlerts).toMatchObject([{ threshold: 80, spentMinor: 80_000 }]);
+    expect((await spend(95_000)).budgetAlerts).toHaveLength(1);
+    const over = await spend(120_000);
+    expect(over.budgetAlerts).toMatchObject([
+      { threshold: 80, spentMinor: 80_000 },
+      { threshold: 100, spentMinor: 120_000, budgetMinor: 100_000 },
+    ]);
+    expect((await spend(150_000)).budgetAlerts).toHaveLength(2);
+
+    // The recent list shows the event once, at its highest threshold; another agency sees nothing.
+    const recent = (await app.inject({ method: "GET", url: "/v1/events/budget-alerts", headers: as })).json();
+    expect(recent.alerts).toMatchObject([{ eventId: created.id, eventName: "Budget test", threshold: 100 }]);
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect(
+      (await app.inject({ method: "GET", url: "/v1/events/budget-alerts", headers: other })).json().alerts,
+    ).toEqual([]);
+
+    // The budget can be raised by hand, and saving without it leaves it alone.
+    const put = (body: object) =>
+      app.inject({
+        method: "PUT",
+        url: `/v1/events/${created.id}`,
+        headers: as,
+        payload: { name: "Budget test", type: "corporate", clientName: "Acme", ...body },
+      });
+    const raised = (await put({ budgetMinor: 200_000, version: over.version })).json();
+    expect(raised.budgetMinor).toBe(200_000);
+    expect((await put({ guests: 10, version: raised.version })).json().budgetMinor).toBe(200_000);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("events (FR-6.1, FR-4.7, BRL-04)", () => {
   it("an accepted quote makes one event; the deposit confirms it; Closed only from Completed", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
