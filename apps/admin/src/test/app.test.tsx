@@ -390,3 +390,67 @@ describe("inbox filters and live updates", () => {
     expect(screen.getByRole("status").textContent).toBe("New enquiry just arrived");
   });
 });
+
+describe("notes and reminders", () => {
+  it("saves a note from the lead panel and shows a due reminder until it is done", async () => {
+    let reminders = [
+      { id: "r_1", leadId: "l_1", leadName: "Rumana Akter", dueAt: "2026-12-13T09:00:00.000Z", text: "Call back" },
+    ];
+    const calls = fakeApi({
+      "/leads": () => ({
+        status: 200,
+        body: {
+          leads: [
+            {
+              id: "l_1",
+              name: "Rumana Akter",
+              phone: "+8801911000111",
+              email: null,
+              stage: "new",
+              channel: "form",
+              formTitle: null,
+              answers: {},
+              lostReason: null,
+              createdAt: "2026-12-13T08:00:00.000Z",
+            },
+          ],
+        },
+      }),
+      "/leads/l_1": () => ({
+        status: 200,
+        body: {
+          id: "l_1",
+          name: "Rumana Akter",
+          phone: "+8801911000111",
+          email: null,
+          stage: "new",
+          channel: "form",
+          formTitle: null,
+          answers: {},
+          lostReason: null,
+          createdAt: "2026-12-13T08:00:00.000Z",
+          timeline: [],
+        },
+      }),
+      "/leads/l_1/notes": () => ({ status: 201, body: { ok: true } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders } }),
+      "/reminders/r_1/done": () => {
+        reminders = [];
+        return { status: 200, body: { ok: true } };
+      },
+    });
+    render(<App history={at("/pipeline")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    const alert = await screen.findByText("⏰ Call back");
+    fireEvent.click(within(alert.parentElement!).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByText("⏰ Call back")).toBeNull());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Rumana Akter" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Add a note" }), {
+      target: { value: "Wants a rooftop venue" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/leads/l_1/notes")?.body).toEqual({ text: "Wants a rooftop venue" }),
+    );
+  });
+});

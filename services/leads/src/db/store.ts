@@ -230,6 +230,60 @@ export function leadStore(pool: DbPool) {
       return (await this.listLeads(tenantId, 1, id))[0];
     },
 
+    /** A note in the timeline. Returns false when the agency has no such lead. */
+    async addNote(c: { tenantId: string; leadId: string; text: string; actorUserId: string }) {
+      const { rowCount } = await pool.query(
+        `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id)
+         SELECT $1, $2, id, 'note', $4, $5 FROM leads WHERE id = $3 AND tenant_id = $2`,
+        [ulid(), c.tenantId, c.leadId, JSON.stringify({ text: c.text }), c.actorUserId],
+      );
+      return rowCount === 1;
+    },
+
+    /** A reminder for its author, also noted in the timeline. Undefined when there is no such lead. */
+    async addReminder(c: { tenantId: string; leadId: string; userId: string; dueAt: Date; text: string }) {
+      return withTransaction(pool, async (tx) => {
+        const lead = await tx.query("SELECT 1 FROM leads WHERE id = $1 AND tenant_id = $2", [c.leadId, c.tenantId]);
+        if (lead.rowCount !== 1) return undefined;
+        const id = ulid();
+        await tx.query(
+          "INSERT INTO reminders (id, tenant_id, lead_id, user_id, due_at, text) VALUES ($1, $2, $3, $4, $5, $6)",
+          [id, c.tenantId, c.leadId, c.userId, c.dueAt, c.text],
+        );
+        await tx.query(
+          "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'reminder-set', $4, $5)",
+          [ulid(), c.tenantId, c.leadId, JSON.stringify({ text: c.text, dueAt: c.dueAt.toISOString() }), c.userId],
+        );
+        return id;
+      });
+    },
+
+    /** This user's open reminders that are due by `until`, oldest first, with the lead's name. */
+    async dueReminders(tenantId: string, userId: string, until: Date) {
+      const { rows } = await pool.query<{ id: string; lead_id: string; name: string; due_at: Date; text: string }>(
+        `SELECT r.id, r.lead_id, c.name, r.due_at, r.text
+           FROM reminders r JOIN leads l ON l.id = r.lead_id JOIN contacts c ON c.id = l.contact_id
+          WHERE r.tenant_id = $1 AND r.user_id = $2 AND r.done_at IS NULL AND r.due_at <= $3
+          ORDER BY r.due_at LIMIT 50`,
+        [tenantId, userId, until],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        leadId: r.lead_id,
+        leadName: r.name,
+        dueAt: r.due_at.toISOString(),
+        text: r.text,
+      }));
+    },
+
+    async completeReminder(tenantId: string, userId: string, id: string) {
+      const { rowCount } = await pool.query(
+        "UPDATE reminders SET done_at = now() WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND done_at IS NULL",
+        [id, tenantId, userId],
+      );
+      return rowCount === 1;
+    },
+
     async timeline(tenantId: string, leadId: string): Promise<TimelineEntry[]> {
       const { rows } = await pool.query<{
         id: string;

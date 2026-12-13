@@ -80,3 +80,21 @@ export const leadEvents = pgTable(
   },
   (t) => [index("lead_events_lead").on(t.leadId, t.createdAt)],
 );
+
+/** Follow-up reminders on a lead (FR-3.13). Shown to their owner when due; done once handled. */
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    leadId: char("lead_id", { length: 26 })
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    userId: char("user_id", { length: 26 }).notNull(),
+    dueAt: at("due_at").notNull(),
+    text: varchar("text", { length: 300 }).notNull(),
+    doneAt: at("done_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("reminders_due").on(t.tenantId, t.userId, t.dueAt)],
+);

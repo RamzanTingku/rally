@@ -15,6 +15,13 @@
       "when": 1797126375517,
       "tag": "0001_secret_silhouette",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797127069214,
+      "tag": "0002_slippery_mathemanic",
+      "breakpoints": true
     }
   ]
 }

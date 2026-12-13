@@ -203,6 +203,96 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     },
   );
 
+  v1.post(
+    "/leads/:id/notes",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Add a note to an enquiry's timeline",
+        params: z.object({ id: z.string().length(26) }),
+        body: z.object({ text: z.string().trim().min(1).max(2000) }),
+        response: { 201: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req, reply) => {
+      const { userId, tenantId } = member(req);
+      if (!(await store().addNote({ tenantId, leadId: req.params.id, text: req.body.text, actorUserId: userId }))) {
+        throw new AppError("not-found", "No such enquiry");
+      }
+      return reply.code(201).send({ ok: true as const });
+    },
+  );
+
+  v1.post(
+    "/leads/:id/reminders",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Set a follow-up reminder for yourself",
+        params: z.object({ id: z.string().length(26) }),
+        body: z.object({ dueAt: z.iso.datetime({ offset: true }), text: z.string().trim().min(1).max(300) }),
+        response: { 201: z.object({ id: z.string() }) },
+      },
+    },
+    async (req, reply) => {
+      const { userId, tenantId } = member(req);
+      const id = await store().addReminder({
+        tenantId,
+        leadId: req.params.id,
+        userId,
+        dueAt: new Date(req.body.dueAt),
+        text: req.body.text,
+      });
+      if (!id) throw new AppError("not-found", "No such enquiry");
+      return reply.code(201).send({ id });
+    },
+  );
+
+  v1.get(
+    "/reminders/due",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Your reminders that are due now",
+        response: {
+          200: z.object({
+            reminders: z.array(
+              z.object({
+                id: z.string(),
+                leadId: z.string(),
+                leadName: z.string(),
+                dueAt: z.iso.datetime(),
+                text: z.string(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const { userId, tenantId } = member(req);
+      return { reminders: await store().dueReminders(tenantId, userId, new Date()) };
+    },
+  );
+
+  v1.post(
+    "/reminders/:id/done",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Mark a reminder as handled",
+        params: z.object({ id: z.string().length(26) }),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      const { userId, tenantId } = member(req);
+      if (!(await store().completeReminder(tenantId, userId, req.params.id)))
+        throw new AppError("not-found", "No such reminder");
+      return { ok: true as const };
+    },
+  );
+
   v1.get(
     "/forms",
     {

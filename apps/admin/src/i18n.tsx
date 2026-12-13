@@ -101,6 +101,13 @@ const en = {
   "inbox.saveView": "Save view",
   "inbox.viewName": "View name",
   "inbox.deleteView": "Delete view",
+  "lead.note": "Add a note",
+  "lead.addNote": "Save note",
+  "lead.remindWhat": "Remind me to…",
+  "lead.remindWhen": "When",
+  "lead.setReminder": "Set reminder",
+  "reminders.title": "Reminders",
+  "reminders.done": "Done",
 } as const;
 
 type Key = keyof typeof en;
@@ -205,6 +212,13 @@ const bn: Record<Key, string> = {
   "inbox.saveView": "ভিউ সেভ করুন",
   "inbox.viewName": "ভিউয়ের নাম",
   "inbox.deleteView": "ভিউ মুছুন",
+  "lead.note": "নোট লিখুন",
+  "lead.addNote": "নোট সেভ",
+  "lead.remindWhat": "মনে করিয়ে দিন…",
+  "lead.remindWhen": "কখন",
+  "lead.setReminder": "রিমাইন্ডার দিন",
+  "reminders.title": "রিমাইন্ডার",
+  "reminders.done": "হয়েছে",
 };
 
 export type Lang = "en" | "bn";
