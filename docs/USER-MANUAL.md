@@ -408,6 +408,12 @@ Your catalogue is the list of things you sell. Quotes are built from it, so fill
 4. Add the client's **email** or **phone** if they are missing, and any **notes** and **terms** (for example "30% deposit to confirm").
 5. Click **Save**.
 
+**If the margin is low.** Each agency sets a minimum margin, 15% unless the owner changes it. When a quote's margin is below it, a box above the lines says so, and only the owner can send the quote straight away:
+- A planner clicks **Ask the owner**. The owner sees the quote under **low-margin quotes wait for your approval** at the top of **Quotes**.
+- The owner opens it and clicks **Approve margin**, or **Don't approve** with a short note on what to change.
+- Once it's approved, the planner can send it. If the quote is changed after approval, it needs approval again.
+- Rally keeps the owner's decision with the quote.
+
 ### Tutorial 3: Send it and see when it's opened
 
 1. In the quote editor, click **Send**.

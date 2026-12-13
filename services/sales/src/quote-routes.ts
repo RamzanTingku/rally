@@ -5,6 +5,7 @@ import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS } from "@rally/shared";
 import { member } from "./context.js";
+import { checkMarginBeforeSend } from "./margin.js";
 import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow, type QuoteLine } from "./db/quotes.js";
 import type { Mailer } from "./mail.js";
 import { validityRuns } from "./validity.js";
@@ -327,6 +328,8 @@ export function quoteRoutes(
           errors: [{ path: "clientPhone", message: "Add the client's phone number first" }],
         });
       }
+      // FR-4.4: below the agency's minimum margin, only the owner or an approved quote goes out.
+      if (before.status === "draft") await checkMarginBeforeSend(deps.pool!, req, before);
       const q = await store().send(tenantId, req.params.id, via);
       if (q === undefined) throw new AppError("not-found", "No such quote");
       if (q === "empty") throw new AppError("validation", "Add at least one line before sending");

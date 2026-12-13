@@ -58,8 +58,17 @@ export interface Revisions {
   acceptedName: string | null;
 }
 
+/** FR-4.4: the owner's approval of a quote below the agency's minimum margin. */
+export interface MarginApproval {
+  requestedAt: string | null;
+  decision: "approved" | "rejected" | null;
+  decidedVersion: number | null;
+  note: string | null;
+}
+
 export interface Quote extends QuoteFields, Tracking, Revisions {
   id: string;
+  marginApproval: MarginApproval;
   number: number;
   leadId: string | null;
   currency: string;
@@ -130,6 +139,12 @@ function toQuote(r: Row, lines: QuoteLine[]): Quote {
     changesRequestedAt: r.changes_requested_at ? iso(r.changes_requested_at) : null,
     acceptedAt: r.accepted_at ? iso(r.accepted_at) : null,
     acceptedName: (r.accepted_name as string | null) ?? null,
+    marginApproval: {
+      requestedAt: r.margin_requested_at ? iso(r.margin_requested_at) : null,
+      decision: (r.margin_decision as "approved" | "rejected" | null) ?? null,
+      decidedVersion: (r.margin_decided_version as number | null) ?? null,
+      note: (r.margin_decision_note as string | null) ?? null,
+    },
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),
   };

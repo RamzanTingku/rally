@@ -1,6 +1,7 @@
 import { defineService, type QueueDefinition } from "@rally/service-kit";
 import { catalogRoutes } from "./catalog-routes.js";
 import { quoteRoutes } from "./quote-routes.js";
+import { marginRoutes } from "./margin.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
 import { validityQueue, validityRuntime } from "./validity.js";
 
@@ -23,6 +24,7 @@ export const salesService = (opts: { mailer?: Mailer } = {}) =>
       Object.assign(validityRuntime, { pool, mailer, portalUrl });
       catalogRoutes(v1, { pool });
       quoteRoutes(v1, { pool, mailer, portalUrl });
+      marginRoutes(v1, { pool });
     },
   });
 

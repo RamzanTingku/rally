@@ -392,6 +392,83 @@ describe.runIf(() => available)("sending a quote (FR-4.5)", () => {
   });
 });
 
+describe.runIf(() => available)("low-margin quote approval (FR-4.4)", () => {
+  it("a planner can't send below the minimum margin until the owner approves, and the decision is kept", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const planner = contextHeaders({ userId: ulid(), tenantId, role: "planner" });
+    const owner = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
+    const call = (h: Record<string, string>, method: "GET" | "POST" | "PUT", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const quote = async (unitCostMinor: number) => {
+      const id = (
+        await call(planner, "POST", "/quotes", { clientName: "Nadia", title: "Office party", guests: 50 })
+      ).json().id;
+      const q = (await call(planner, "GET", `/quotes/${id}`)).json();
+      const line = {
+        name: "Dinner",
+        unit: "per_guest",
+        qtyMilli: 1000,
+        unitPriceMinor: 100_000,
+        unitCostMinor,
+        discountBp: 0,
+      };
+      expect((await call(planner, "PUT", `/quotes/${id}`, { ...q, lines: [line] })).statusCode).toBe(200);
+      return id as string;
+    };
+    const margin = async (id: string, h = planner) => (await call(h, "GET", `/quotes/${id}/margin`)).json();
+    const send = (id: string, h = planner) => call(h, "POST", `/quotes/${id}/send`, { via: "link" });
+
+    expect((await margin(await quote(70_000))).state).toBe("not-needed"); // 30%
+    const low = await quote(90_000); // 10%
+    expect(await margin(low)).toMatchObject({ state: "needed", minMarginBp: 1500, canDecide: false });
+    const refused = await send(low);
+    expect([refused.statusCode, refused.json().detail]).toEqual([
+      403,
+      "This quote's margin is 10%, below your agency's 15%. Ask the owner to approve it first.",
+    ]);
+    expect((await call(planner, "POST", `/quotes/${low}/margin/decide`, { approve: true })).statusCode).toBe(403);
+
+    // The planner asks; the owner sees it waiting, rejects with a note, then approves the second ask.
+    expect((await call(planner, "POST", `/quotes/${low}/margin/request`)).json().state).toBe("requested");
+    expect((await call(planner, "GET", "/quote-approvals")).json().quotes).toEqual([]);
+    expect((await call(owner, "GET", "/quote-approvals")).json().quotes).toMatchObject([
+      { id: low, title: "Office party" },
+    ]);
+    expect((await margin(low, owner)).canDecide).toBe(true);
+    const no = await call(owner, "POST", `/quotes/${low}/margin/decide`, {
+      approve: false,
+      note: "Raise the dinner price",
+    });
+    expect(no.json()).toMatchObject({ state: "rejected", note: "Raise the dinner price" });
+    expect((await call(owner, "GET", "/quote-approvals")).json().quotes).toEqual([]);
+    expect((await send(low)).statusCode).toBe(403);
+    await call(planner, "POST", `/quotes/${low}/margin/request`);
+    expect((await call(owner, "POST", `/quotes/${low}/margin/decide`, { approve: true })).json().state).toBe(
+      "approved",
+    );
+    expect((await send(low)).statusCode).toBe(200);
+
+    // An edit after approval needs a new one; the owner may send a low-margin quote themselves, which is recorded.
+    const edited = await quote(90_000);
+    await call(planner, "POST", `/quotes/${edited}/margin/request`);
+    await call(owner, "POST", `/quotes/${edited}/margin/decide`, { approve: true });
+    const q = (await call(planner, "GET", `/quotes/${edited}`)).json();
+    await call(planner, "PUT", `/quotes/${edited}`, { ...q, guests: 60 });
+    expect((await margin(edited)).state).toBe("needed");
+    expect((await send(edited, owner)).statusCode).toBe(200);
+    expect(
+      (await pool.query("SELECT margin_decision, margin_decision_note FROM quotes WHERE id = $1", [edited])).rows[0],
+    ).toEqual({ margin_decision: "approved", margin_decision_note: "Sent by the owner" });
+
+    // The owner can lower the minimum.
+    expect((await call(planner, "PUT", "/quote-settings", { minMarginBp: 500 })).statusCode).toBe(403);
+    expect((await call(owner, "PUT", "/quote-settings", { minMarginBp: 500 })).statusCode).toBe(204);
+    expect((await margin(await quote(90_000))).state).toBe("not-needed");
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("quote expiry and reminder (FR-4.8)", () => {
   it("reminds the client once while the quote is out, then expires it after its last day", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
