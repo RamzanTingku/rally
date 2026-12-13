@@ -7,6 +7,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -139,7 +140,27 @@ export const expenses = pgTable(
     recordedBy: char("recorded_by", { length: 26 }).notNull(),
     /** Set when the expense is a vendor bill payment (FR-7.5); it is then changed on the bill, not here */
     billPaymentId: char("bill_payment_id", { length: 26 }),
+    /** FR-11.2: submitted, approved or rejected. Within the recorder's role limit it is approved at once. */
+    status: varchar("status", { length: 10 }).notNull().default("approved"),
+    reviewedBy: char("reviewed_by", { length: 26 }),
+    reviewedAt: at("reviewed_at"),
+    /** Why it was rejected */
+    reviewComment: varchar("review_comment", { length: 300 }),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("expenses_event").on(t.tenantId, t.eventId)],
+);
+
+/**
+ * Expense approval limits by role (BRL-07), set by the owner. A role with no row uses the default; a null limit
+ * means no limit.
+ */
+export const expenseLimits = pgTable(
+  "expense_limits",
+  {
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    role: varchar("role", { length: 20 }).notNull(),
+    limitMinor: minor("limit_minor"),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.role] })],
 );

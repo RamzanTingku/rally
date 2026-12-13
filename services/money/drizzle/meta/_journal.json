@@ -36,6 +36,13 @@
       "when": 1797179365398,
       "tag": "0004_perpetual_krista_starr",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797180704648,
+      "tag": "0005_melted_the_watchers",
+      "breakpoints": true
     }
   ]
 }

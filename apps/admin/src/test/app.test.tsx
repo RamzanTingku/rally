@@ -1196,6 +1196,7 @@ describe("events (FR-6.1)", () => {
         },
       }),
       "/guests/g_1": () => ({ status: 204, body: null }),
+      "/expenses/x_2/approve": () => ({ status: 204, body: null }),
       "/expenses": (body) =>
         body
           ? { status: 201, body: {} }
@@ -1212,8 +1213,22 @@ describe("events (FR-6.1)", () => {
                     method: "bkash",
                     paidOn: "2026-12-13",
                   },
+                  {
+                    id: "x_2",
+                    description: "Generator",
+                    paidTo: null,
+                    amountMinor: 2_500_000,
+                    currency: "BDT",
+                    method: "cash",
+                    paidOn: "2026-12-13",
+                    status: "submitted",
+                    reviewComment: null,
+                    mine: false,
+                    canReview: true,
+                  },
                 ],
                 totalMinor: 36_000_000,
+                waitingMinor: 2_500_000,
               },
             },
     });
@@ -1240,6 +1255,11 @@ describe("events (FR-6.1)", () => {
         method: "cash",
       }),
     );
+    // FR-11.2: an expense over the recorder's limit waits; finance approves it.
+    expect(screen.getByText("Waiting for approval")).toBeTruthy();
+    expect(screen.getByText(/৳25,000.00 waiting for approval/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/expenses/x_2/approve")).toBe(true));
     expect(await screen.findByText("INV-2026-0004")).toBeTruthy();
     // FR-6.3: clashes show in red with the reason; dragging a session saves its new time in 15-minute steps.
     expect(await screen.findByText("⚠ Same place as Dance (18:30–20:00)")).toBeTruthy();

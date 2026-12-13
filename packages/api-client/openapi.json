@@ -4055,6 +4055,106 @@
         ]
       }
     },
+    "/v1/expense-limits": {
+      "get": {
+        "operationId": "money_getExpenseLimits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "limits": {
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "limits"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Up to how much each role's expenses are approved at once (BDT; null: no limit)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/expense-limits/{role}": {
+      "put": {
+        "operationId": "money_putExpenseLimitsRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "enum": [
+                "planner",
+                "finance"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "limitMinor": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000000000000,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "limitMinor"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change a role's approval limit (owner only)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/v1/expenses": {
       "get": {
         "operationId": "money_getExpenses",
@@ -4086,6 +4186,9 @@
                             "minimum": -9007199254740991,
                             "type": "integer"
                           },
+                          "canReview": {
+                            "type": "boolean"
+                          },
                           "currency": {
                             "type": "string"
                           },
@@ -4104,6 +4207,9 @@
                           "method": {
                             "type": "string"
                           },
+                          "mine": {
+                            "type": "boolean"
+                          },
                           "paidOn": {
                             "type": "string"
                           },
@@ -4112,6 +4218,20 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "reviewComment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "submitted",
+                              "approved",
+                              "rejected"
+                            ],
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -4123,7 +4243,11 @@
                           "currency",
                           "method",
                           "paidOn",
-                          "fromBill"
+                          "fromBill",
+                          "status",
+                          "reviewComment",
+                          "mine",
+                          "canReview"
                         ],
                         "type": "object"
                       },
@@ -4133,11 +4257,17 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "waitingMinor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "expenses",
-                    "totalMinor"
+                    "totalMinor",
+                    "waitingMinor"
                   ],
                   "type": "object"
                 }
@@ -4146,7 +4276,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "An event's expenses, newest first, with their total",
+        "summary": "An event's expenses, newest first, with the total approved and the total waiting for approval",
         "tags": [
           "money"
         ]
@@ -4230,6 +4360,9 @@
                       "minimum": -9007199254740991,
                       "type": "integer"
                     },
+                    "canReview": {
+                      "type": "boolean"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -4248,6 +4381,9 @@
                     "method": {
                       "type": "string"
                     },
+                    "mine": {
+                      "type": "boolean"
+                    },
                     "paidOn": {
                       "type": "string"
                     },
@@ -4256,6 +4392,20 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "reviewComment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "submitted",
+                        "approved",
+                        "rejected"
+                      ],
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -4267,7 +4417,11 @@
                     "currency",
                     "method",
                     "paidOn",
-                    "fromBill"
+                    "fromBill",
+                    "status",
+                    "reviewComment",
+                    "mine",
+                    "canReview"
                   ],
                   "type": "object"
                 }
@@ -4276,7 +4430,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Record money paid out for an event",
+        "summary": "Record money paid out for an event; over the recorder's role limit it waits for approval",
         "tags": [
           "money"
         ]
@@ -4303,6 +4457,175 @@
           }
         },
         "summary": "Delete an expense recorded by mistake",
+        "tags": [
+          "money"
+        ]
+      },
+      "put": {
+        "operationId": "money_putExpensesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amountMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "description": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "method": {
+                    "enum": [
+                      "cash",
+                      "bank",
+                      "bkash",
+                      "nagad"
+                    ],
+                    "type": "string"
+                  },
+                  "paidOn": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  },
+                  "paidTo": {
+                    "anyOf": [
+                      {
+                        "maxLength": 160,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "description",
+                  "amountMinor",
+                  "method",
+                  "paidOn"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "submitted",
+                        "approved"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Fix your own rejected or waiting expense and send it again",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/expenses/{id}/approve": {
+      "post": {
+        "operationId": "money_postExpensesIdApprove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Approve an expense that is over its recorder's limit (finance or owner)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/expenses/{id}/reject": {
+      "post": {
+        "operationId": "money_postExpensesIdReject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "comment": {
+                    "maxLength": 300,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "comment"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Reject an expense with a comment; the recorder can fix it and send it again",
         "tags": [
           "money"
         ]

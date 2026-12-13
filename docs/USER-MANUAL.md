@@ -296,6 +296,14 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 
 **Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
 
+**Approving expenses.** Small expenses count straight away. Bigger ones wait for approval:
+- A planner's expense up to ৳20,000 is approved at once. Above that it shows **Waiting for approval**, and the amount waiting is shown next to the total.
+- Finance and the owner see **Approve** and **Reject** on waiting expenses. Rejecting asks why; the person who recorded it sees your reason.
+- If yours was rejected, click **Fix and resend**, change what is needed and click **Send again**.
+- Nobody can approve their own expense above their own limit: someone else has to.
+- Only approved expenses count toward the budget, the profit and the payments ledger.
+- The owner can change the limits for planners and finance. Finance and the owner have no limit unless the owner sets one.
+
 **The money tiles** at the top of the event:
 - **Client pays:** the quote total.
 - **Collected:** what the client has paid so far.
