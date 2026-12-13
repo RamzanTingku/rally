@@ -207,3 +207,68 @@ describe.runIf(() => available)("email and password accounts (FR-2.1)", () => {
     await acc.forgotPassword(email()); // unknown email: no error
   });
 });
+
+describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (TDD §17.1)", () => {
+  it("sets the cookie instead of returning the refresh token, refreshes from it, and clears it on logout", async () => {
+    const env = { ACCESS_TOKEN_SIGNING_KEY: b64(keys.privateKey, "pkcs8"), BREACHED_PASSWORD_CHECK: "off" };
+    const { app, contextHeaders } = await testService(service, { env, pool });
+    const e = `${ulid().toLowerCase()}@example.com`;
+    const userId = ulid();
+    const { hashPassword } = await import("../src/auth/passwords.js");
+    await sessionStore(pool).createUser({
+      id: userId,
+      email: e,
+      name: "Nadia",
+      passwordHash: await hashPassword("correct horse battery"),
+    });
+    await sessionStore(pool).markEmailVerified(userId);
+    const web = { ...contextHeaders(), "x-rally-client": "web" };
+
+    const login = await app.inject({
+      method: "POST",
+      url: "/v1/auth/login",
+      headers: web,
+      payload: { email: e, password: "correct horse battery" },
+    });
+    expect(login.statusCode).toBe(200);
+    expect(login.json().refreshToken).toBeUndefined();
+    const cookie = String(login.headers["set-cookie"]);
+    expect(cookie).toMatch(/^rally_refresh=[\w-]{40,}; Max-Age=2592000; Path=\/v1\/auth; HttpOnly; SameSite=Strict$/);
+    const jar = cookie.split(";")[0]!;
+
+    const refreshed = await app.inject({
+      method: "POST",
+      url: "/v1/auth/refresh",
+      headers: { ...web, cookie: jar },
+      payload: {},
+    });
+    expect(refreshed.statusCode).toBe(200);
+    const jar2 = String(refreshed.headers["set-cookie"]).split(";")[0]!;
+    expect(jar2).not.toBe(jar);
+
+    const signedIn = {
+      ...contextHeaders({
+        userId,
+        sessionId: verifyAccessToken(refreshed.json().accessToken, keys.publicKey).sessionId!,
+      }),
+      "x-rally-client": "web",
+    };
+    expect((await app.inject({ method: "GET", url: "/v1/auth/me", headers: signedIn })).json()).toEqual({
+      id: userId,
+      email: e,
+      name: "Nadia",
+    });
+    const out = await app.inject({
+      method: "POST",
+      url: "/v1/auth/logout",
+      headers: { ...signedIn, cookie: jar2 },
+      payload: {},
+    });
+    expect(out.statusCode).toBe(204);
+    expect(String(out.headers["set-cookie"])).toMatch(/^rally_refresh=; Max-Age=0/);
+    expect((await app.inject({ method: "POST", url: "/v1/auth/refresh", headers: web, payload: {} })).statusCode).toBe(
+      401,
+    );
+    await app.close();
+  });
+});

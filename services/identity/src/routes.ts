@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { SessionStore } from "./db/sessions.js";
@@ -8,10 +8,42 @@ import type { Accounts } from "./auth/accounts.js";
 
 const TokenPair = z.object({
   accessToken: z.string(),
-  refreshToken: z.string(),
+  /** Left out for the web app, which gets it as an HTTP-only cookie instead (TDD §17.1). */
+  refreshToken: z.string().optional(),
   expiresIn: z.number().int(),
 });
-const RefreshBody = z.object({ refreshToken: z.string().min(20).max(200) });
+/** The web app sends no token: it is read from the cookie. */
+const RefreshBody = z.object({ refreshToken: z.string().min(20).max(200).optional() });
+
+/** Browsers say `x-rally-client: web`; they get the refresh token as a cookie the page's scripts can't read. */
+const COOKIE = "rally_refresh";
+const isWeb = (req: FastifyRequest) => req.headers["x-rally-client"] === "web";
+const cookieAttrs = (req: FastifyRequest) =>
+  `Path=/v1/auth; HttpOnly; SameSite=Strict${req.headers["x-forwarded-proto"] === "https" ? "; Secure" : ""}`;
+
+function readCookie(req: FastifyRequest): string | undefined {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === COOKIE) return v.join("=") || undefined;
+  }
+  return undefined;
+}
+
+function refreshTokenOf(req: FastifyRequest, body: { refreshToken?: string | undefined }): string {
+  const t = body.refreshToken ?? readCookie(req);
+  if (!t) throw new AppError("unauthenticated", "Refresh token is not valid");
+  return t;
+}
+
+function sendPair(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  p: { accessToken: string; refreshToken: string; expiresIn: number },
+) {
+  if (!isWeb(req)) return { accessToken: p.accessToken, refreshToken: p.refreshToken, expiresIn: p.expiresIn };
+  reply.header("set-cookie", `${COOKIE}=${p.refreshToken}; Max-Age=${30 * 24 * 3600}; ${cookieAttrs(req)}`);
+  return { accessToken: p.accessToken, expiresIn: p.expiresIn };
+}
 const Session = z.object({
   id: z.string(),
   current: z.boolean(),
@@ -79,13 +111,10 @@ export function authRoutes(
         response: { 200: TokenPair },
       },
     },
-    async (req) => {
+    async (req, reply) => {
       const ua = req.headers["user-agent"];
-      const { accessToken, refreshToken, expiresIn } = await deps.accounts.login({
-        ...req.body,
-        ...(ua ? { userAgent: ua } : {}),
-      });
-      return { accessToken, refreshToken, expiresIn };
+      const pair = await deps.accounts.login({ ...req.body, ...(ua ? { userAgent: ua } : {}) });
+      return sendPair(req, reply, pair);
     },
   );
 
@@ -132,10 +161,7 @@ export function authRoutes(
         response: { 200: TokenPair },
       },
     },
-    async (req) => {
-      const { accessToken, refreshToken, expiresIn } = await deps.tokens.refresh(req.body.refreshToken);
-      return { accessToken, refreshToken, expiresIn };
-    },
+    async (req, reply) => sendPair(req, reply, await deps.tokens.refresh(refreshTokenOf(req, req.body))),
   );
 
   v1.post(
@@ -143,8 +169,25 @@ export function authRoutes(
     { schema: { tags: ["identity"], summary: "Sign out this device", body: RefreshBody, response: { 204: z.null() } } },
     async (req, reply) => {
       signedIn(req);
-      await deps.tokens.signOut(req.body.refreshToken);
+      await deps.tokens.signOut(refreshTokenOf(req, req.body));
+      if (isWeb(req)) reply.header("set-cookie", `${COOKIE}=; Max-Age=0; ${cookieAttrs(req)}`);
       return reply.code(204).send(null);
+    },
+  );
+
+  v1.get(
+    "/auth/me",
+    {
+      schema: {
+        tags: ["identity"],
+        summary: "Who is signed in",
+        response: { 200: z.object({ id: z.string(), email: z.string(), name: z.string() }) },
+      },
+    },
+    async (req) => {
+      const user = await deps.store.findUserById(signedIn(req).userId);
+      if (!user) throw new AppError("unauthenticated", "Sign in first");
+      return user;
     },
   );
 
