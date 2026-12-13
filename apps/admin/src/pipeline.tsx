@@ -24,6 +24,7 @@ interface TimelineEntry {
     dueAt?: string;
     quoteId?: string;
     number?: number;
+    via?: string;
   };
   createdAt: string;
 }

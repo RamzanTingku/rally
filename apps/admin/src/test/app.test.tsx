@@ -665,3 +665,71 @@ describe("enquiry to quote (FR-3.16)", () => {
     });
   });
 });
+
+describe("sending a quote (FR-4.5)", () => {
+  it("sends by email from the editor and shows how often the client opened it", async () => {
+    let sent = false;
+    const quote = () => ({
+      id: "q_2",
+      number: 12,
+      leadId: null,
+      clientName: "Tanvir Hasan",
+      clientPhone: "+8801819112233",
+      clientEmail: "tanvir@example.test",
+      title: "Sales conference",
+      eventDate: null,
+      guests: 120,
+      currency: "BDT",
+      discountBp: 0,
+      vatBp: 1500,
+      notes: null,
+      terms: null,
+      validUntil: "2027-01-10",
+      status: sent ? "sent" : "draft",
+      version: 2,
+      lines: [
+        {
+          section: null,
+          catalogItemId: null,
+          name: "Hall",
+          description: null,
+          unit: "each",
+          qtyMilli: 1000,
+          unitPriceMinor: 5_000_000,
+          unitCostMinor: 4_000_000,
+          discountBp: 0,
+        },
+      ],
+      sentAt: sent ? "2026-12-13T09:00:00.000Z" : null,
+      sentVia: sent ? "email" : null,
+      link: sent ? "http://localhost:3001/q/abc" : null,
+      firstOpenedAt: sent ? "2026-12-13T09:05:00.000Z" : null,
+      lastOpenedAt: sent ? "2026-12-13T09:30:00.000Z" : null,
+      openCount: sent ? 3 : 0,
+    });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/quotes/q_2": () => ({ status: 200, body: quote() }),
+      "/quotes/q_2/send": () => {
+        sent = true;
+        return { status: 200, body: { link: "http://localhost:3001/q/abc", whatsappUrl: null, quote: quote() } };
+      },
+      "/catalog": () => ({ status: 200, body: { items: [], packages: [] } }),
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/quotes/q_2")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
+    const dialog = await screen.findByRole("dialog", { name: "Send" });
+    expect(within(dialog).getByRole("radio", { name: /By email/ })).toHaveProperty("checked", true);
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Here's our offer" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/quotes/q_2/send")?.body).toEqual({
+        via: "email",
+        message: "Here's our offer",
+      }),
+    );
+    expect((await screen.findByTestId("quote-opens")).textContent).toContain("Opened 3 times");
+    expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
+  });
+});

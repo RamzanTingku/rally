@@ -1,6 +1,7 @@
 import { ulid } from "ulid";
 import { quoteTotals, type LineUnit, type QuoteTotals } from "@rally/shared";
-import { quoteDrafted } from "@rally/contracts";
+import { randomBytes } from "node:crypto";
+import { quoteDrafted, quoteSent } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
 
@@ -33,7 +34,16 @@ export interface QuoteFields {
   validUntil: string;
 }
 
-export interface Quote extends QuoteFields {
+export interface Tracking {
+  sentAt: string | null;
+  sentVia: string | null;
+  shareToken: string | null;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
+}
+
+export interface Quote extends QuoteFields, Tracking {
   id: string;
   number: number;
   leadId: string | null;
@@ -91,6 +101,12 @@ function toQuote(r: Row, lines: QuoteLine[]): Quote {
     status: r.status as QuoteStatus,
     version: r.version as number,
     lines,
+    sentAt: r.sent_at ? iso(r.sent_at) : null,
+    sentVia: (r.sent_via as string | null) ?? null,
+    shareToken: (r.share_token as string | null) ?? null,
+    firstOpenedAt: r.first_opened_at ? iso(r.first_opened_at) : null,
+    lastOpenedAt: r.last_opened_at ? iso(r.last_opened_at) : null,
+    openCount: (r.open_count as number) ?? 0,
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),
   };
@@ -112,6 +128,60 @@ const toLine = (r: Row): QuoteLine => ({
 /** Reads and writes quotes. Every query names the agency. */
 export function quoteStore(pool: DbPool) {
   return {
+    /**
+     * Marks a quote sent and gives it a private link (FR-4.5). Sending again keeps the same link.
+     * Returns the quote as sent, "empty" without lines, "locked" once accepted or declined.
+     */
+    async send(
+      tenantId: string,
+      id: string,
+      via: "email" | "whatsapp" | "link",
+    ): Promise<Quote | "empty" | "locked" | undefined> {
+      const status = await withTransaction(pool, async (db) => {
+        const { rows } = await db.query<{ status: string; number: number; lead_id: string | null; lines: string }>(
+          `SELECT status, number, lead_id, (SELECT count(*) FROM quote_lines l WHERE l.quote_id = q.id) AS lines
+           FROM quotes q WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+          [tenantId, id],
+        );
+        const cur = rows[0];
+        if (!cur) return undefined;
+        if (cur.status !== "draft" && cur.status !== "sent") return "locked" as const;
+        if (Number(cur.lines) === 0) return "empty" as const;
+        await db.query(
+          `UPDATE quotes SET status = 'sent', sent_at = now(), sent_via = $3,
+             share_token = coalesce(share_token, $4), updated_at = now()
+           WHERE tenant_id = $1 AND id = $2`,
+          [tenantId, id, via, randomBytes(24).toString("base64url")],
+        );
+        await publish(
+          db,
+          quoteSent,
+          { quoteId: id, number: cur.number, via, ...(cur.lead_id ? { leadId: cur.lead_id.trim() } : {}) },
+          { tenantId },
+        );
+        return "ok" as const;
+      });
+      if (status !== "ok") return status;
+      return this.get(tenantId, id);
+    },
+
+    /** The client's view by link: counts the open while the quote is out (not after it is decided). */
+    async openByToken(token: string): Promise<(Quote & { tenantId: string; expired: boolean }) | undefined> {
+      const { rows } = await pool.query<Row>(
+        `UPDATE quotes SET open_count = open_count + CASE WHEN status = 'sent' THEN 1 ELSE 0 END,
+           first_opened_at = CASE WHEN status = 'sent' THEN coalesce(first_opened_at, now()) ELSE first_opened_at END,
+           last_opened_at = CASE WHEN status = 'sent' THEN now() ELSE last_opened_at END
+         WHERE share_token = $1 RETURNING tenant_id, id`,
+        [token],
+      );
+      const r = rows[0];
+      if (!r) return undefined;
+      const q = await this.get(r.tenant_id as string, r.id as string);
+      if (!q) return undefined;
+      const today = new Date().toISOString().slice(0, 10);
+      return { ...q, tenantId: r.tenant_id as string, expired: q.status === "sent" && q.validUntil < today };
+    },
+
     async list(tenantId: string, opts: { status?: QuoteStatus | undefined; q?: string | undefined } = {}) {
       const params: unknown[] = [tenantId];
       let where = "tenant_id = $1";

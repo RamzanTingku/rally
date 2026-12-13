@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotes/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A quote by its private link, as the client sees it
+         * @description No cost or margin. Each open while the quote is out is counted for the agency (FR-4.5).
+         */
+        get: operations["sales_getPublicQuotesToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes": {
         parameters: {
             query?: never;
@@ -320,6 +340,26 @@ export interface paths {
          */
         put: operations["sales_putQuotesId"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a quote to the client by email, WhatsApp or a link to copy
+         * @description Gives the quote a private link that opens without signing in, and marks it sent. By email Rally sends it; for WhatsApp the answer has a wa.me link with the message ready. Sending again keeps the same link.
+         */
+        post: operations["sales_postQuotesIdSend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1013,6 +1053,56 @@ export interface operations {
             };
         };
     };
+    sales_getPublicQuotesToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clientName: string;
+                        currency: string;
+                        discountMinor: number;
+                        eventDate: string | null;
+                        expired: boolean;
+                        guests: number;
+                        lines: {
+                            amountMinor: number;
+                            description: string | null;
+                            name: string;
+                            qtyMilli: number;
+                            section: string | null;
+                            /** @enum {string} */
+                            unit: "each" | "per_guest" | "per_day" | "per_hour";
+                            unitPriceMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                        subtotalMinor: number;
+                        terms: string | null;
+                        title: string;
+                        totalMinor: number;
+                        validUntil: string;
+                        vatBp: number;
+                        vatMinor: number;
+                    };
+                };
+            };
+        };
+    };
     sales_getQuotes: {
         parameters: {
             query?: {
@@ -1128,8 +1218,10 @@ export interface operations {
                         currency: string;
                         discountBp: number;
                         eventDate: string | null;
+                        firstOpenedAt: string | null;
                         guests: number;
                         id: string;
+                        lastOpenedAt: string | null;
                         leadId: string | null;
                         lines: {
                             catalogItemId: string | null;
@@ -1143,8 +1235,12 @@ export interface operations {
                             unitCostMinor: number;
                             unitPriceMinor: number;
                         }[];
+                        link: string | null;
                         notes: string | null;
                         number: number;
+                        openCount: number;
+                        sentAt: string | null;
+                        sentVia: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "accepted" | "declined" | "expired";
                         terms: string | null;
@@ -1228,6 +1324,99 @@ export interface operations {
                     "application/json": {
                         id: string;
                         version: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesIdSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message?: string;
+                    /** @enum {string} */
+                    via: "email" | "whatsapp" | "link";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: string;
+                        quote: {
+                            clientEmail: string | null;
+                            clientName: string;
+                            clientPhone: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            currency: string;
+                            discountBp: number;
+                            eventDate: string | null;
+                            firstOpenedAt: string | null;
+                            guests: number;
+                            id: string;
+                            lastOpenedAt: string | null;
+                            leadId: string | null;
+                            lines: {
+                                catalogItemId: string | null;
+                                description: string | null;
+                                discountBp: number;
+                                name: string;
+                                qtyMilli: number;
+                                section: string | null;
+                                /** @enum {string} */
+                                unit: "each" | "per_guest" | "per_day" | "per_hour";
+                                unitCostMinor: number;
+                                unitPriceMinor: number;
+                            }[];
+                            link: string | null;
+                            notes: string | null;
+                            number: number;
+                            openCount: number;
+                            sentAt: string | null;
+                            sentVia: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "accepted" | "declined" | "expired";
+                            terms: string | null;
+                            title: string;
+                            totals: {
+                                costMinor: number;
+                                discountMinor: number;
+                                lines: {
+                                    costMinor: number;
+                                    discountMinor: number;
+                                    grossMinor: number;
+                                    netMinor: number;
+                                    qtyMilli: number;
+                                }[];
+                                marginBp: number;
+                                marginMinor: number;
+                                netMinor: number;
+                                subtotalMinor: number;
+                                totalMinor: number;
+                                vatMinor: number;
+                            };
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date */
+                            validUntil: string;
+                            vatBp: number;
+                            version: number;
+                        };
+                        whatsappUrl: string | null;
                     };
                 };
             };

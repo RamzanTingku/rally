@@ -5,7 +5,9 @@ import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS } from "@rally/shared";
 import { member } from "./context.js";
-import { QUOTE_STATUSES, quoteStore } from "./db/quotes.js";
+import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow } from "./db/quotes.js";
+import type { Mailer } from "./mail.js";
+import { formatMoney, percentOf } from "@rally/shared";
 
 const Amount = z.number().int().min(0).max(1e13);
 const Bp = z.number().int().min(0).max(10_000);
@@ -96,6 +98,13 @@ const Quote = Fields.extend({
     }),
   ),
   totals: Totals,
+  sentAt: z.iso.datetime().nullable(),
+  sentVia: z.string().nullable(),
+  /** The client's private link, once sent. */
+  link: z.string().nullable(),
+  firstOpenedAt: z.iso.datetime().nullable(),
+  lastOpenedAt: z.iso.datetime().nullable(),
+  openCount: z.number(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -117,8 +126,48 @@ const ListItem = z.object({
 
 const Id = z.object({ id: z.string().length(26) });
 
-export function quoteRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
+/** What the client sees by link (FR-4.6): prices and totals, never cost or margin. */
+const ClientQuote = z.object({
+  number: z.number(),
+  title: z.string(),
+  clientName: z.string(),
+  eventDate: z.string().nullable(),
+  guests: z.number(),
+  currency: z.string(),
+  validUntil: z.string(),
+  status: z.enum(QUOTE_STATUSES),
+  expired: z.boolean(),
+  notes: z.string().nullable(),
+  terms: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      section: z.string().nullable(),
+      name: z.string(),
+      description: z.string().nullable(),
+      unit: z.enum(LINE_UNITS),
+      qtyMilli: z.number(),
+      unitPriceMinor: z.number(),
+      /** After the line's own discount; the quote discount is shown once, below. */
+      amountMinor: z.number(),
+    }),
+  ),
+  subtotalMinor: z.number(),
+  discountMinor: z.number(),
+  vatBp: z.number(),
+  vatMinor: z.number(),
+  totalMinor: z.number(),
+});
+
+export function quoteRoutes(
+  app: FastifyInstance,
+  deps: { pool?: DbPool | undefined; mailer: Mailer; portalUrl: string },
+): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
+  const linkOf = (q: QuoteRow) => (q.shareToken ? `${deps.portalUrl}/q/${q.shareToken}` : null);
+  const forAdmin = (q: QuoteRow) => {
+    const { shareToken: _token, ...rest } = q;
+    return { ...rest, link: linkOf(q) };
+  };
   const store = () => {
     if (!deps.pool) throw new AppError("internal", "sales has no database connection");
     return quoteStore(deps.pool);
@@ -194,7 +243,7 @@ export function quoteRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
     async (req) => {
       const q = await store().get(member(req).tenantId, req.params.id);
       if (!q) throw new AppError("not-found", "No such quote");
-      return q;
+      return forAdmin(q);
     },
   );
 
@@ -220,4 +269,111 @@ export function quoteRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
       return { id: req.params.id, version: r };
     },
   );
+
+  v1.post(
+    "/quotes/:id/send",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "Send a quote to the client by email, WhatsApp or a link to copy",
+        description:
+          "Gives the quote a private link that opens without signing in, and marks it sent. By email Rally sends it; " +
+          "for WhatsApp the answer has a wa.me link with the message ready. Sending again keeps the same link.",
+        params: Id,
+        body: z.object({
+          via: z.enum(["email", "whatsapp", "link"]),
+          /** A personal note above the link. */
+          message: text(1000).optional(),
+        }),
+        response: { 200: z.object({ link: z.string(), whatsappUrl: z.string().nullable(), quote: Quote }) },
+      },
+    },
+    async (req) => {
+      const tenantId = member(req).tenantId;
+      const { via, message } = req.body;
+      const before = await store().get(tenantId, req.params.id);
+      if (!before) throw new AppError("not-found", "No such quote");
+      if (via === "email" && !before.clientEmail) {
+        throw new AppError("validation", "Add the client's email first", {
+          errors: [{ path: "clientEmail", message: "Add the client's email first" }],
+        });
+      }
+      if (via === "whatsapp" && !before.clientPhone) {
+        throw new AppError("validation", "Add the client's phone number first", {
+          errors: [{ path: "clientPhone", message: "Add the client's phone number first" }],
+        });
+      }
+      const q = await store().send(tenantId, req.params.id, via);
+      if (q === undefined) throw new AppError("not-found", "No such quote");
+      if (q === "empty") throw new AppError("validation", "Add at least one line before sending");
+      if (q === "locked") throw new AppError("conflict", "This quote was already decided");
+      const link = linkOf(q)!;
+      const total = formatMoney(q.totals.totalMinor, q.currency);
+      const body =
+        `${message ? `${message}\n\n` : ""}Your quote ${number(q.number)} for ${q.title}: ${total}, valid until ${q.validUntil}.\n` +
+        `Open it here: ${link}`;
+      if (via === "email") {
+        await deps.mailer({ to: q.clientEmail!, subject: `Quote ${number(q.number)}: ${q.title}`, text: body });
+      }
+      const whatsappUrl =
+        via === "whatsapp"
+          ? `https://wa.me/${q.clientPhone!.replace(/\D/g, "")}?text=${encodeURIComponent(body)}`
+          : null;
+      return { link, whatsappUrl, quote: forAdmin(q) };
+    },
+  );
+
+  v1.get(
+    "/public/quotes/:token",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "A quote by its private link, as the client sees it",
+        description: "No cost or margin. Each open while the quote is out is counted for the agency (FR-4.5).",
+        params: z.object({ token: z.string().min(20).max(64) }),
+        response: { 200: ClientQuote },
+      },
+    },
+    async (req) => {
+      const q = await store().openByToken(req.params.token);
+      if (!q) throw new AppError("not-found", "This link doesn't work. Ask the agency for a new one.");
+      return {
+        number: q.number,
+        title: q.title,
+        clientName: q.clientName,
+        eventDate: q.eventDate,
+        guests: q.guests,
+        currency: q.currency,
+        validUntil: q.validUntil,
+        status: q.status,
+        expired: q.expired,
+        notes: q.notes,
+        terms: q.terms,
+        lines: q.lines.map((l, i) => {
+          const gross = q.totals.lines[i]!.grossMinor;
+          return {
+            section: l.section,
+            name: l.name,
+            description: l.description,
+            unit: l.unit,
+            qtyMilli: q.totals.lines[i]!.qtyMilli,
+            unitPriceMinor: l.unitPriceMinor,
+            amountMinor: gross - percentOf(gross, l.discountBp),
+          };
+        }),
+        subtotalMinor: q.totals.lines.reduce(
+          (a, l, i) => a + l.grossMinor - percentOf(l.grossMinor, q.lines[i]!.discountBp),
+          0,
+        ),
+        discountMinor:
+          q.totals.lines.reduce((a, l, i) => a + l.grossMinor - percentOf(l.grossMinor, q.lines[i]!.discountBp), 0) -
+          q.totals.netMinor,
+        vatBp: q.vatBp,
+        vatMinor: q.totals.vatMinor,
+        totalMinor: q.totals.totalMinor,
+      };
+    },
+  );
 }
+
+const number = (n: number) => `Q-${String(n).padStart(4, "0")}`;

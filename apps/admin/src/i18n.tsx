@@ -216,6 +216,24 @@ const en = {
   "quote.lowMargin": "Margin is under 15%. An owner or admin will need to approve this quote before it's sent.",
   "lead.makeQuote": "Make a quote",
   "lead.quoteDrafted": "Quote drafted:",
+  "quote.send": "Send",
+  "quote.sendAgain": "Send again",
+  "quote.sentOn": "Sent",
+  "quote.opened": "Opened {n} times",
+  "quote.notOpened": "Not opened yet",
+  "quote.copyLink": "Copy link",
+  "quote.via.email": "By email",
+  "quote.via.whatsapp": "On WhatsApp",
+  "quote.via.link": "As a link I'll share",
+  "quote.message": "A note for the client (optional)",
+  "quote.needEmail": "Add the client's email to the quote first.",
+  "quote.needPhone": "Add the client's phone number to the quote first.",
+  "quote.linkReady": "Here is the client's private link. It opens without signing in.",
+  "quote.sendNote":
+    "The client gets a private link to the quote. They see prices and totals, never your cost or margin. Once sent, the quote can't be changed.",
+  "quote.clientEmail": "Client email",
+  "quote.clientPhone": "Client phone",
+  "lead.quoteSent": "Quote sent:",
 } as const;
 
 type Key = keyof typeof en;
@@ -435,6 +453,24 @@ const bn: Record<Key, string> = {
   "quote.lowMargin": "লাভ ১৫%-এর কম। পাঠানোর আগে মালিক বা অ্যাডমিনের অনুমোদন লাগবে।",
   "lead.makeQuote": "কোটেশন বানান",
   "lead.quoteDrafted": "কোটেশনের খসড়া:",
+  "quote.send": "পাঠান",
+  "quote.sendAgain": "আবার পাঠান",
+  "quote.sentOn": "পাঠানো হয়েছে",
+  "quote.opened": "{n} বার খোলা হয়েছে",
+  "quote.notOpened": "এখনো খোলা হয়নি",
+  "quote.copyLink": "লিংক কপি করুন",
+  "quote.via.email": "ইমেইলে",
+  "quote.via.whatsapp": "হোয়াটসঅ্যাপে",
+  "quote.via.link": "লিংক হিসেবে, আমি শেয়ার করব",
+  "quote.message": "ক্লায়েন্টের জন্য একটি নোট (ঐচ্ছিক)",
+  "quote.needEmail": "আগে কোটেশনে ক্লায়েন্টের ইমেইল যোগ করুন।",
+  "quote.needPhone": "আগে কোটেশনে ক্লায়েন্টের ফোন নম্বর যোগ করুন।",
+  "quote.linkReady": "এটি ক্লায়েন্টের ব্যক্তিগত লিংক। সাইন ইন ছাড়াই খোলে।",
+  "quote.sendNote":
+    "ক্লায়েন্ট কোটেশনের একটি ব্যক্তিগত লিংক পাবেন। তাঁরা দাম ও মোট দেখবেন, আপনার খরচ বা লাভ কখনো নয়। পাঠানোর পর কোটেশন বদলানো যাবে না।",
+  "quote.clientEmail": "ক্লায়েন্টের ইমেইল",
+  "quote.clientPhone": "ক্লায়েন্টের ফোন",
+  "lead.quoteSent": "কোটেশন পাঠানো হয়েছে:",
 };
 
 export type Lang = "en" | "bn";

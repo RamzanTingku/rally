@@ -1,6 +1,6 @@
-import { quoteDrafted, tenantCreated } from "@rally/contracts";
+import { quoteDrafted, quoteSent, tenantCreated } from "@rally/contracts";
 import { defineService, on } from "@rally/service-kit";
-import { createDefaultForm, linkQuote } from "./db/store.js";
+import { createDefaultForm, linkQuote, markQuoteSent } from "./db/store.js";
 import { leadRoutes } from "./routes.js";
 
 /**
@@ -19,6 +19,12 @@ export const service = defineService({
     on(quoteDrafted, async (event, db) => {
       if (event.data.leadId && event.tenantId) {
         await linkQuote(db, event.tenantId, event.data.leadId, event.data.quoteId, event.data.number);
+      }
+    }),
+    on(quoteSent, async (event, db) => {
+      if (event.data.leadId && event.tenantId) {
+        const { quoteId, number, via } = event.data;
+        await markQuoteSent(db, event.tenantId, event.data.leadId, { quoteId, number, via });
       }
     }),
   ],

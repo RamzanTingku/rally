@@ -62,6 +62,37 @@ export async function linkQuote(
   );
 }
 
+/**
+ * A quote went out (FR-4.5): the timeline says so, and an enquiry still at New, Contacted or Qualified
+ * moves to Quoted. Won, lost and already-quoted enquiries keep their stage.
+ */
+export async function markQuoteSent(
+  db: Queryable | DbClient,
+  tenantId: string,
+  leadId: string,
+  quote: { quoteId: string; number: number; via: string },
+): Promise<void> {
+  const { rows } = await db.query<{ stage: string }>(
+    "SELECT stage FROM leads WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    [tenantId, leadId],
+  );
+  const from = rows[0]?.stage;
+  if (from === undefined) return;
+  await db.query("INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, 'quote-sent', $4)", [
+    ulid(),
+    tenantId,
+    leadId,
+    JSON.stringify(quote),
+  ]);
+  if (["new", "contacted", "qualified"].includes(from)) {
+    await db.query("UPDATE leads SET stage = 'quoted' WHERE tenant_id = $1 AND id = $2", [tenantId, leadId]);
+    await db.query(
+      "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data) VALUES ($1, $2, $3, 'stage-changed', $4)",
+      [ulid(), tenantId, leadId, JSON.stringify({ from, to: "quoted" })],
+    );
+  }
+}
+
 /** Reads and writes rally_leads. Every query names the tenant. */
 export function leadStore(pool: DbPool) {
   return {

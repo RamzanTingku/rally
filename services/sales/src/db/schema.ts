@@ -95,6 +95,15 @@ export const quotes = pgTable(
     totalMinor: minor("total_minor").notNull(),
     marginMinor: minor("margin_minor").notNull(),
     version: integer("version").notNull().default(1),
+    /** The secret part of the client's link (FR-4.5); set when first sent, works like a password. */
+    shareToken: varchar("share_token", { length: 64 }),
+    sentAt: at("sent_at"),
+    /** email, whatsapp or link */
+    sentVia: varchar("sent_via", { length: 10 }),
+    /** Open tracking: the client opened the link. */
+    firstOpenedAt: at("first_opened_at"),
+    lastOpenedAt: at("last_opened_at"),
+    openCount: integer("open_count").notNull().default(0),
     createdBy: char("created_by", { length: 26 }).notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
@@ -102,6 +111,7 @@ export const quotes = pgTable(
   (t) => [
     uniqueIndex("quotes_tenant_number").on(t.tenantId, t.number),
     index("quotes_tenant_updated").on(t.tenantId, t.updatedAt),
+    uniqueIndex("quotes_share_token").on(t.shareToken),
   ],
 );
 

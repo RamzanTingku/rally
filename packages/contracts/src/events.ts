@@ -94,6 +94,19 @@ export const quoteDrafted = defineEvent({
   data: z.object({ quoteId: id, number: z.number().int(), leadId: id.optional() }),
 });
 
+export const quoteSent = defineEvent({
+  type: "quote.sent",
+  version: 1,
+  source: "sales",
+  description: "A quote went to the client; leads moves its enquiry to Quoted (FR-4.5).",
+  data: z.object({
+    quoteId: id,
+    number: z.number().int(),
+    via: z.enum(["email", "whatsapp", "link"]),
+    leadId: id.optional(),
+  }),
+});
+
 export const quoteAccepted = defineEvent({
   type: "quote.accepted",
   version: 1,
@@ -235,6 +248,7 @@ export const EVENTS = [
   leadCreated,
   leadConverted,
   quoteDrafted,
+  quoteSent,
   quoteAccepted,
   bookingCreated,
   bookingLinkReset,
