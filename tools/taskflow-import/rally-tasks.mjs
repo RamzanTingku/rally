@@ -252,7 +252,8 @@ export const epics = [
       ]),
       story("Pay for Rally", "As an agency owner, I want to pay by card or invoice and get reminded before my trial ends, so that the service never stops by surprise.", [
         t("Stripe Billing: checkout, customer portal, subscription webhooks", "H", ["api", "payments"], "FR-1.3, TDD §10.6", "Plan updates within 1 min of the webhook", { pts: 5 }),
-        t("Trial reminders, failed-payment grace period and read-only mode", "H", ["api", "jobs"], "FR-1.4, BRL-02", "Read-only blocks writes except billing and export", { pts: 3 }),
+        t("Failed-payment grace period (7 days, then read-only)", "H", ["api", "jobs"], "FR-1.4, BRL-02", "Needs subscription billing first; read-only mode itself is built", { pts: 3 }),
+        t("Trial reminders (7, 3, 1 days) and read-only mode when the trial ends", "H", ["api", "jobs", "web"], "FR-1.4", "Owners are emailed; the gateway allows only reading, sign-in and billing; the admin shows why", { pts: 3, done: true }),
         t("Annual plan paid by SSLCommerz invoice", "M", ["api", "payments"], "FR-1.5", "Successful payment activates the plan for 12 months", { pts: 3 }),
       ]),
     ]),

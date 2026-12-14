@@ -8,6 +8,8 @@ export interface Principal {
   sessionId?: string;
   /** The member's role in that agency: owner, planner or finance (FR-2.10). */
   role?: string;
+  /** The agency is read-only (trial ended unpaid, FR-1.4): only reads, sign-in and billing pass. */
+  readOnly?: boolean;
   permissions: string[];
 }
 
@@ -37,6 +39,7 @@ export function jwtVerifier(publicKey: KeyObject): AccessTokenVerifier {
       ...(c.tenantId ? { tenantId: c.tenantId } : {}),
       ...(c.sessionId ? { sessionId: c.sessionId } : {}),
       ...(c.role ? { role: c.role } : {}),
+      ...(c.readOnly ? { readOnly: true } : {}),
       permissions: [],
     };
   };

@@ -1766,6 +1766,26 @@ describe("team (FR-2.4)", () => {
     expect(calls.some((c) => c.path === "/audit-log")).toBe(false);
   });
 
+  it("says plainly when the trial has ended and the agency is read-only (FR-1.4)", async () => {
+    fakeApi(AGENCY_ROUTES);
+    render(
+      <App
+        history={at("/")}
+        session={{
+          ...DEMO_SESSION,
+          tenantId: "t_1",
+          accessToken: "at",
+          agencyStatus: "read_only",
+          trialEndsAt: "2026-12-01T00:00:00Z",
+        }}
+      />,
+    );
+    const banner = await screen.findByTestId("read-only");
+    expect(banner.textContent).toContain("Your free trial has ended.");
+    expect(banner.textContent).toContain("export everything");
+    expect(screen.queryByText(/Pro trial · ends/)).toBeNull();
+  });
+
   it("shows the upgrade note when the plan is full (FR-1.2)", async () => {
     fakeApi({
       ...AGENCY_ROUTES,

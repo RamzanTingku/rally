@@ -1,0 +1,1 @@
+ALTER TABLE "tenant_plans" ADD COLUMN "status" varchar(20) DEFAULT 'active' NOT NULL;

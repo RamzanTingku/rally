@@ -166,3 +166,56 @@ describe.runIf(() => available)("agency sign-up (FR-1.1)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("trial reminders and read-only mode (FR-1.4)", () => {
+  it("reminds at 7, 3 and 1 days, then makes a still-trialing agency read-only; a paid one is left alone", async () => {
+    const { runTrial, trialStepAt, TRIAL_STEPS } = await import("../src/trial.js");
+    const { app, contextHeaders } = await testService(service, { pool });
+    const make = async () => {
+      const slug = `trial-${ulid().slice(-6).toLowerCase()}`;
+      const res = await app.inject({
+        method: "POST",
+        url: "/v1/tenant",
+        headers: contextHeaders({ userId: ulid() }),
+        payload: { name: "Trial Co", slug, country: "BD", currency: "BDT", contactEmail: "owner@example.test" },
+      });
+      expect(res.statusCode).toBe(201);
+      return res.json().id as string;
+    };
+    const events = async (id: string) =>
+      (
+        await pool.query<{ type: string; envelope: { data: Record<string, unknown> } }>(
+          "SELECT type, envelope FROM outbox WHERE envelope->>'tenantId' = $1 AND type <> 'tenant.created' ORDER BY id",
+          [id],
+        )
+      ).rows;
+
+    const id = await make();
+    for (let step = 0; step < TRIAL_STEPS.length - 1; step++) {
+      expect(await runTrial(pool, { tenantId: id, step })).toBe("reminded");
+    }
+    expect((await events(id)).map((e) => e.envelope.data.daysLeft)).toEqual([7, 3, 1]);
+    expect(await runTrial(pool, { tenantId: id, step: 3 })).toBe("read-only");
+    const status = await pool.query("SELECT status FROM tenants WHERE id = $1", [id]);
+    expect(status.rows[0].status).toBe("read_only");
+    expect((await events(id)).at(-1)).toMatchObject({
+      type: "tenant.status-changed",
+      envelope: { data: { from: "trialing", to: "read_only", reason: "trial-ended" } },
+    });
+    // Running the last step again changes nothing and announces nothing.
+    expect(await runTrial(pool, { tenantId: id, step: 3 })).toBe("stopped");
+    expect(await events(id)).toHaveLength(4);
+
+    // An agency that already pays gets no reminder.
+    const paid = await make();
+    await pool.query("UPDATE tenants SET status = 'active' WHERE id = $1", [paid]);
+    expect(await runTrial(pool, { tenantId: paid, step: 0 })).toBe("stopped");
+    expect(await events(paid)).toHaveLength(0);
+
+    // Reminders go out at 10:00 Dhaka; the last step at the trial's end.
+    const end = new Date("2027-01-15T09:30:00Z");
+    expect(trialStepAt(end, 0).toISOString()).toBe("2027-01-08T04:00:00.000Z");
+    expect(trialStepAt(end, 3)).toEqual(end);
+    await app.close();
+  });
+});

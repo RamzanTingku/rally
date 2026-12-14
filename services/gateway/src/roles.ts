@@ -25,6 +25,19 @@ const CHANGES: Record<string, string[]> = {
 };
 const READ = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** What a read-only agency may still change (FR-1.4): its own sign-in, and billing to pay its way back. */
+const READ_ONLY_OPEN = ["/auth", "/billing"];
+
+/** Throws 402 plan-limit when a read-only agency tries a change; reading and exports stay open. */
+export function checkReadOnly(readOnly: boolean | undefined, method: string, path: string): void {
+  if (!readOnly || READ.has(method)) return;
+  if (READ_ONLY_OPEN.some((p) => path === p || path.startsWith(`${p}/`))) return;
+  throw new AppError(
+    "plan-limit",
+    "Your free trial has ended, so Rally is read-only: you can see and export everything, but not change it. Choose a plan to carry on.",
+  );
+}
+
 /** Throws 403 when the role may not make this change. No role (an agency not chosen yet) is left to the services. */
 export function checkRole(role: string | undefined, method: string, path: string): void {
   if (!role || role === "owner" || READ.has(method)) return;

@@ -1,13 +1,17 @@
 import { ulid } from "ulid";
-import { tenantCreated, tenantPlanChanged } from "@rally/contracts";
+import { tenantCreated, tenantPlanChanged, tenantStatusChanged, tenantTrialEnding } from "@rally/contracts";
 import { ConfigError, defineService, generateContextKeys, on, privateKeyFrom, rememberPlan } from "@rally/service-kit";
 import { sessionStore } from "./db/sessions.js";
 import { tokenService } from "./auth/tokens.js";
 import { authRoutes } from "./routes.js";
 import { accounts } from "./auth/accounts.js";
 import { hibpCheck, noBreachCheck } from "./auth/passwords.js";
-import { mailerFromEnv } from "./mail.js";
+import { mailerFromEnv, type Mailer } from "./mail.js";
+import { ownerContacts, rememberStatus } from "./db/tenant-status.js";
 import { teamRoutes } from "./team.js";
+
+/** What event handlers need; set when the routes are registered (handlers get no route context). Tests may set mail first. */
+export const identityRuntime: { mail?: Mailer; appUrl?: string } = {};
 
 /**
  * Users, sign-in, two-step email codes, sessions, team, roles and permissions (FR-2).
@@ -23,6 +27,7 @@ export const service = defineService({
     on(tenantCreated, async (event, db) => {
       const { tenantId, ownerUserId } = event.data;
       await rememberPlan(db, tenantId, event.data.plan);
+      await rememberStatus(db, tenantId, "trialing");
       if (!ownerUserId) return;
       await db.query(
         `INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')
@@ -32,6 +37,25 @@ export const service = defineService({
     }),
     // The plan decides how many people the agency can have (FR-1.2).
     on(tenantPlanChanged, async (event, db) => rememberPlan(db, event.data.tenantId, event.data.to)),
+    // Read-only when the trial ends unpaid, and back when it is paid (FR-1.4).
+    on(tenantStatusChanged, async (event, db) => rememberStatus(db, event.data.tenantId, event.data.to)),
+    // Trial reminders 7, 3 and 1 days before the end go to every owner (FR-1.4).
+    on(tenantTrialEnding, async (event, db) => {
+      const { tenantId, daysLeft, trialEndsAt } = event.data;
+      const mail = identityRuntime.mail;
+      if (!mail) throw new Error("identity handlers started before the routes");
+      const day = new Date(trialEndsAt).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Asia/Dhaka" });
+      for (const o of await ownerContacts(db, tenantId)) {
+        await mail({
+          to: o.email,
+          subject: `Your Rally trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+          text:
+            `Hello ${o.name},\n\nYour free trial of Rally ends on ${day}. After that your agency becomes read-only: ` +
+            "you can still see and export everything, but not add or change anything until you choose a plan.\n\n" +
+            `To choose a plan, write to Rally support. Sign in: ${identityRuntime.appUrl ?? ""}\n`,
+        });
+      }
+    }),
   ],
   routes: (v1, { env, config, logger, pool }) => {
     if (!pool) return; // a test built without a database registers no routes
@@ -49,8 +73,9 @@ export const service = defineService({
       env.BREACHED_PASSWORD_CHECK === "off"
         ? noBreachCheck
         : hibpCheck({ onError: (e) => logger.warn({ err: e }, "breached-password check unavailable; skipped") });
-    const mail = mailerFromEnv(env, logger);
+    const mail = identityRuntime.mail ?? mailerFromEnv(env, logger);
     const appUrl = (env.WEB_ADMIN_URL ?? "http://localhost:5173").replace(/\/+$/, "");
+    Object.assign(identityRuntime, { mail, appUrl });
     const acc = accounts({ store, tokens, breached, mail, appUrl });
     authRoutes(v1, { tokens, store, accounts: acc });
     teamRoutes(v1, { pool, mail, appUrl, breached });

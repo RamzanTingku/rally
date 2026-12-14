@@ -33,6 +33,22 @@ export const tenantPlanChanged = defineEvent({
   data: z.object({ tenantId: id, from: z.string(), to: z.string() }),
 });
 
+export const tenantTrialEnding = defineEvent({
+  type: "tenant.trial-ending",
+  version: 1,
+  source: "tenancy",
+  description: "An agency's free trial ends soon (FR-1.4): sent 7, 3 and 1 days before; identity emails the owners.",
+  data: z.object({ tenantId: id, daysLeft: z.number().int().min(1), trialEndsAt: z.iso.datetime() }),
+});
+
+export const tenantStatusChanged = defineEvent({
+  type: "tenant.status-changed",
+  version: 1,
+  source: "tenancy",
+  description: "An agency's status changed, e.g. trialing → read_only when the trial ends unpaid (FR-1.4).",
+  data: z.object({ tenantId: id, from: z.string(), to: z.string(), reason: z.string() }),
+});
+
 export const tenantSuspended = defineEvent({
   type: "tenant.suspended",
   version: 1,
@@ -318,6 +334,8 @@ export const messageDelivered = defineEvent({
 
 export const EVENTS = [
   tenantCreated,
+  tenantTrialEnding,
+  tenantStatusChanged,
   tenantPlanChanged,
   tenantSuspended,
   userInvited,
