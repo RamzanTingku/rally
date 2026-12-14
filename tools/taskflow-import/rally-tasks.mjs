@@ -472,7 +472,7 @@ export const epics = [
       story("Vendor directory and bookings", "As a planner, I want vendors, bookings and purchase orders per event, so that I know who is booked and at what price.", [
         t("Vendor directory with encrypted payment details", "H", ["api", "admin"], "FR-7.1, BRL-15", "Payment details visible to Finance and Owner only", { pts: 3, done: true }),
         t("Vendor bookings per event", "H", ["api", "admin"], "FR-7.2", "Confirmed bookings count as event costs", { pts: 2, done: true }),
-        t("Purchase orders", "M", ["api"], "FR-7.3", "Unique PO number with vendor link", { pts: 1 }),
+        t("Purchase orders", "M", ["api"], "FR-7.3", "Unique PO number with vendor link", { pts: 1, done: true }),
         t("Vendor ratings", "L", ["admin"], "FR-7.6", "Average rating in the directory", { pts: 1, done: true }),
       ]),
       story("Vendors confirm and bill by link", "As a vendor, I want to confirm bookings and send invoices from a link, so that I don't need an account.", [

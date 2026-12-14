@@ -2966,6 +2966,9 @@
                               "null"
                             ]
                           },
+                          "po": {
+                            "type": "string"
+                          },
                           "quality": {
                             "anyOf": [
                               {
@@ -3001,7 +3004,8 @@
                           "amountMinor",
                           "status",
                           "quality",
-                          "onTime"
+                          "onTime",
+                          "po"
                         ],
                         "type": "object"
                       },
@@ -3111,6 +3115,9 @@
                         "null"
                       ]
                     },
+                    "po": {
+                      "type": "string"
+                    },
                     "quality": {
                       "anyOf": [
                         {
@@ -3146,7 +3153,8 @@
                     "amountMinor",
                     "status",
                     "quality",
-                    "onTime"
+                    "onTime",
+                    "po"
                   ],
                   "type": "object"
                 }

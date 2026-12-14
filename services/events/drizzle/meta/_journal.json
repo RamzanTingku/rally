@@ -78,6 +78,13 @@
       "when": 1797269088015,
       "tag": "0010_many_wild_child",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797271127399,
+      "tag": "0011_good_hedge_knight",
+      "breakpoints": true
     }
   ]
 }

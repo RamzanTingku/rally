@@ -29,6 +29,8 @@ type Booking = {
   status: string;
   quality?: number | null;
   onTime?: number | null;
+  /** FR-7.3 */
+  po?: string;
 };
 
 function useVendors() {
@@ -197,6 +199,7 @@ export function EventVendors({ eventId, currency }: { eventId: string; currency:
           }}
         >
           <span style={{ flex: 1 }}>
+            {b.po && <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--color-muted)" }}>{b.po} · </span>}
             <b>{b.vendorName}</b> · {b.service}
             {b.phone ? <small> · {b.phone}</small> : null}
           </span>
