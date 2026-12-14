@@ -9,6 +9,7 @@ import {
   redisCheck,
   type Check,
   type PreparedService,
+  accessChangedAt,
 } from "@rally/service-kit";
 import { buildGateway } from "@rally/gateway";
 import { loadGatewaySettings } from "@rally/gateway/config";
@@ -71,6 +72,7 @@ async function main(): Promise<void> {
     healthChecks: [redisCheck(redis)],
     readinessChecks: serviceChecks,
     fetch: inProcessFetch(apps),
+    accessChangedAt: (tenantId, userId) => accessChangedAt(redis, tenantId, userId),
   });
 
   // Sockets (the realtime service) live on the gateway's server: bundled services never listen.

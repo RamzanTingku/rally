@@ -78,7 +78,7 @@ Your 14-day Pro trial starts. The top bar shows **Pro trial · ends on (date)**.
 **When the trial ends**
 - Owners get an email 7, 3 and 1 days before the trial ends.
 - If no plan is chosen by then, the agency becomes **read-only**. A red note at the top says so. You can still see and export everything, but you can't add or change anything. If you try, Rally explains why.
-- To choose a plan, write to Rally support. Once the plan is active, everything works again. Members may need up to 15 minutes, or to sign in again.
+- To choose a plan, write to Rally support. Once the plan is active, everything works again, for everyone, the next time they click something.
 - Plans also have limits: people in the team, events running at once, and new enquiries a month. At a limit, Rally shows a note saying what's full and what to do. Nothing you already have is touched.
 
 Rally also creates your first **enquiry form** at once, so you can start collecting enquiries on day one.
@@ -280,7 +280,7 @@ Until they join, the invitation shows in grey under your team, with the date the
 | **Planner** | everything | enquiries, quotes, catalogue, events, checklists, vendors and expenses |
 | **Finance** | everything | invoices, payments and expenses |
 
-If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. A person can be **Planner + Finance**: they can then do what either role allows. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
+If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. A person can be **Planner + Finance**: they can then do what either role allows. Every agency always keeps at least one owner. A role change, a suspension or a removal takes effect the next time that person clicks something; their screen reloads with what their new role allows.
 
 ### Your branding
 

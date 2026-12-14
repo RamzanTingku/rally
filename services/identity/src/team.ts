@@ -16,7 +16,15 @@ const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 /** Team and invitations (FR-2.4): list members, invite by email with a role, change a role, remove. */
 export function teamRoutes(
   app: FastifyInstance,
-  d: { pool: DbPool; mail: Mailer; appUrl: string; breached: BreachCheck; now?: () => number },
+  d: {
+    pool: DbPool;
+    mail: Mailer;
+    appUrl: string;
+    breached: BreachCheck;
+    now?: () => number;
+    /** Makes the member's older access tokens stop working on their next request (FR-2.10). */
+    accessChanged?: (tenantId: string, userId?: string) => Promise<void>;
+  },
 ): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
   const now = d.now ?? Date.now;
@@ -221,6 +229,7 @@ export function teamRoutes(
         main,
         extra,
       ]);
+      await d.accessChanged?.(m.tenantId, req.params.userId);
       return reply.code(204).send(null);
     },
   );
@@ -253,6 +262,7 @@ export function teamRoutes(
         "UPDATE sessions SET revoked_at = now(), revoked_reason = 'removed-from-team' WHERE user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL",
         [req.params.userId, m.tenantId],
       );
+      await d.accessChanged?.(m.tenantId, req.params.userId);
       return reply.code(204).send(null);
     },
   );
@@ -291,6 +301,7 @@ export function teamRoutes(
             "UPDATE sessions SET revoked_at = now(), revoked_reason = 'suspended' WHERE user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL",
             [req.params.userId, m.tenantId],
           );
+          await d.accessChanged?.(m.tenantId, req.params.userId);
         }
         return reply.code(204).send(null);
       },

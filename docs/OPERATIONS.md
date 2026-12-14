@@ -374,6 +374,8 @@ A map for developers: for each step in [MVP.md](MVP.md), the service that owns i
 
 **Role limits.** The access token carries the member's role in the agency. The gateway checks every change against `services/gateway/src/roles.ts` before the request reaches a service: owners change everything; planners change enquiries, quotes, catalogue, events, vendors and expenses; finance changes invoices and expenses. Reads are open to every member. Team changes are checked again inside identity.
 
+**Changes apply on the next request.** When an owner changes someone's roles, suspends or removes them, or the agency turns read-only or back, identity writes a mark in Redis (`rally:access-changed:<tenant>[:<user>]`, kept 16 minutes; `packages/service-kit/src/access-changes.ts`). The gateway refuses an access token issued before that mark with a 401 and the header `x-rally-access-changed`, and the admin then fetches a fresh token and reloads its data. If Redis is down the request is allowed, and the old token simply lapses at its 15 minutes.
+
 **Background work.** Jobs run inside the API process (bundle mode): quote expiry reminders (sales), overdue invoice reminders at 1, 3 and 7 days (money). They use Redis and survive a restart.
 
 **Tests.** Each service has `test/integration.test.ts`, which makes its own throwaway database on the local PostgreSQL (port 5432) and runs every migration first. Run one service with `pnpm --filter @rally/<service> test`; the admin's screen tests are in `apps/admin/src/test/app.test.tsx` and need no database.

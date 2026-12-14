@@ -12,6 +12,8 @@ export interface AccessClaims {
   sessionId?: string;
   /** The agency can only be read, e.g. its trial ended unpaid (FR-1.4); the gateway refuses changes. */
   readOnly?: boolean;
+  /** When the token was issued, in epoch seconds; set by verifyAccessToken. */
+  issuedAt?: number;
 }
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -83,6 +85,7 @@ export function verifyAccessToken(token: unknown, key: KeyObject, now = Date.now
     ...(w.plan ? { plan: w.plan } : {}),
     ...(w.sid ? { sessionId: w.sid } : {}),
     ...(w.ro === true ? { readOnly: true } : {}),
+    issuedAt: w.iat,
   };
 }
 

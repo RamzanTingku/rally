@@ -12,6 +12,8 @@ export interface Principal {
   roles?: string[];
   /** The agency is read-only (trial ended unpaid, FR-1.4): only reads, sign-in and billing pass. */
   readOnly?: boolean;
+  /** When the token was issued, in epoch seconds. */
+  issuedAt?: number;
   permissions: string[];
 }
 
@@ -43,6 +45,7 @@ export function jwtVerifier(publicKey: KeyObject): AccessTokenVerifier {
       ...(c.role ? { role: c.role } : {}),
       ...(c.roles ? { roles: c.roles } : {}),
       ...(c.readOnly ? { readOnly: true } : {}),
+      ...(c.issuedAt ? { issuedAt: c.issuedAt } : {}),
       permissions: [],
     };
   };

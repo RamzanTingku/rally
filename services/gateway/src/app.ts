@@ -12,6 +12,8 @@ import { checkReadOnly, checkRole } from "./roles.js";
 export interface GatewayDeps extends Omit<ServerDeps, "routes" | "context"> {
   settings: GatewaySettings;
   verifyAccessToken?: AccessTokenVerifier;
+  /** When a member's access last changed, in epoch seconds (FR-2.10); tokens issued before it are refused. */
+  accessChangedAt?: (tenantId: string, userId: string) => Promise<number>;
   rateLimitStore?: RateLimitStore;
   routes?: Route[];
   fetch?: typeof fetch;
@@ -56,6 +58,18 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
           const token = bearerToken(req.headers.authorization);
           if (!token) throw new AppError("unauthenticated", "Sign in first");
           principal = await verify(token);
+          // A role change, suspension or read-only agency applies on the next request (FR-2.10): a token
+          // issued before the change is refused, and the app fetches a fresh one. A Redis hiccup lets it pass.
+          if (principal.tenantId && principal.issuedAt && deps.accessChangedAt) {
+            const changed = await deps.accessChangedAt(principal.tenantId, principal.userId).catch((e: unknown) => {
+              req.log.warn({ err: e }, "access-change check failed; request allowed");
+              return 0;
+            });
+            if (principal.issuedAt < changed) {
+              reply.header("x-rally-access-changed", "1");
+              throw new AppError("unauthenticated", "Your access in this agency changed; get a fresh token");
+            }
+          }
           checkRole(principal.role, req.method, path, principal.roles);
           checkReadOnly(principal.readOnly, req.method, path);
         }
