@@ -1,5 +1,12 @@
-import { quoteAcceptedV2, quoteChangesRequested, quoteDrafted, quoteSent, tenantCreated } from "@rally/contracts";
-import { defineService, on } from "@rally/service-kit";
+import {
+  quoteAcceptedV2,
+  quoteChangesRequested,
+  quoteDrafted,
+  quoteSent,
+  tenantCreated,
+  tenantPlanChanged,
+} from "@rally/contracts";
+import { defineService, on, rememberPlan } from "@rally/service-kit";
 import { createDefaultForm, linkQuote, recordQuoteEvent } from "./db/store.js";
 import { leadRoutes } from "./routes.js";
 
@@ -14,7 +21,12 @@ export const service = defineService({
   migrations: new URL("../drizzle", import.meta.url),
   // A new agency gets its enquiry form straight away, so it has something to share on day one.
   handlers: [
-    on(tenantCreated, async (event, db) => createDefaultForm(db, event.data.tenantId)),
+    on(tenantCreated, async (event, db) => {
+      await createDefaultForm(db, event.data.tenantId);
+      await rememberPlan(db, event.data.tenantId, event.data.plan);
+    }),
+    // The plan decides how many new leads a month the agency gets (FR-1.2).
+    on(tenantPlanChanged, async (event, db) => rememberPlan(db, event.data.tenantId, event.data.to)),
     // A quote made from an enquiry shows on its timeline, linked (FR-3.16).
     on(quoteDrafted, async (event, db) => {
       if (event.data.leadId && event.tenantId) {

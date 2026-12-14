@@ -219,6 +219,16 @@ export function leadStore(pool: DbPool) {
     },
 
     /** True when this phone number already sent this form (for "one per phone"). */
+    /** New leads this calendar month in Dhaka, for the plan's monthly limit (FR-1.2). */
+    async leadsThisMonth(tenantId: string): Promise<number> {
+      const { rows } = await pool.query<{ n: string }>(
+        `SELECT count(*) AS n FROM leads WHERE tenant_id = $1
+           AND created_at >= (date_trunc('month', now() AT TIME ZONE 'Asia/Dhaka') AT TIME ZONE 'Asia/Dhaka')`,
+        [tenantId],
+      );
+      return Number(rows[0]!.n);
+    },
+
     /** How busy a form is right now (FR-3.6): this phone's enquiries in the last hour, the form's in the last minute. */
     async recentSubmissions(
       tenantId: string,

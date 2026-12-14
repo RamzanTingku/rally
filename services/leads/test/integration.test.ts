@@ -58,6 +58,65 @@ describe("phone numbers without a code (FR-3.4)", () => {
 });
 
 describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", () => {
+  it("stops new leads at the plan's monthly limit with a 402, and follows plan changes (FR-1.2)", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const send = (phone: string) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: contextHeaders(),
+        payload: {
+          answers: {
+            name: "Plan Test",
+            phone,
+            eventType: "wedding",
+            eventDate: "2027-02-14",
+            guests: "100",
+            email: "",
+          },
+          consent: true,
+        },
+      });
+    const planChanged = service.handlers!.find((h) => h.event.type === "tenant.plan-changed")!;
+    const setPlan = async (to: string) => {
+      const c = await pool.connect();
+      try {
+        await planChanged.handle(
+          {
+            id: ulid(),
+            type: "tenant.plan-changed",
+            tenantId,
+            occurredAt: new Date().toISOString(),
+            data: { tenantId, from: "pro", to },
+          } as never,
+          c,
+        );
+      } finally {
+        c.release();
+      }
+    };
+    await setPlan("starter");
+    expect((await send("01611000000")).statusCode).toBe(202);
+    // Fill the month up to Starter's 300 (copies of that lead, without a form so the spam limits don't count them).
+    await pool.query(
+      `INSERT INTO leads (id, tenant_id, contact_id, channel, stage, answers)
+       SELECT substr(md5(random()::text || g), 1, 26), tenant_id, contact_id, channel, stage, answers
+       FROM leads, generate_series(1, 299) g WHERE tenant_id = $1`,
+      [tenantId],
+    );
+    const refused = await send("01611000001");
+    expect(refused.statusCode).toBe(402);
+    expect(refused.json()).toMatchObject({ type: expect.stringContaining("plan-limit") });
+    expect(refused.json().detail).toMatch(/contact them directly/);
+    // Moving up to Pro lifts it; existing leads were never touched.
+    await setPlan("pro");
+    expect((await send("01611000002")).statusCode).toBe(202);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM leads WHERE tenant_id = $1", [tenantId]);
+    expect(rows[0].n).toBe(301);
+    await app.close();
+  }, 20_000);
+
   it("stops floods from one phone and on one form, without touching other people (FR-3.6)", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = await newAgency();
