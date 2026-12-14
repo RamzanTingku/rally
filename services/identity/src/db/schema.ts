@@ -123,3 +123,10 @@ export const signInFailures = pgTable(
   },
   (t) => [index("sign_in_failures_email").on(t.email, t.at), index("sign_in_failures_ip").on(t.ip, t.at)],
 );
+
+/** This service's copy of each agency's plan, for its user limit (FR-1.2); filled from tenancy's events. */
+export const tenantPlans = pgTable("tenant_plans", {
+  tenantId: char("tenant_id", { length: 26 }).primaryKey(),
+  plan: varchar("plan", { length: 20 }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
