@@ -9,10 +9,11 @@ interface Props {
   form: PublicForm;
   lang: "en" | "bn";
   prefill: Record<string, string>;
+  startedAt: number;
   text: { send: string; sending: string; sent: string; sentBody: string };
 }
 
-export function EnquiryForm({ tenantId, formSlug, form, lang, prefill, text }: Props) {
+export function EnquiryForm({ tenantId, formSlug, form, lang, prefill, startedAt, text }: Props) {
   const action = submitForm.bind(null, { tenantId, form: formSlug, keys: form.fields.map((f) => f.key), lang });
   const [state, run, pending] = useActionState<SubmitResult, FormData>(action, { status: "idle" });
 
@@ -90,6 +91,7 @@ export function EnquiryForm({ tenantId, formSlug, form, lang, prefill, text }: P
         <label>
           Website <input name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
         </label>
+        <input type="hidden" name="started" value={startedAt} />
       </div>
       {["source", "medium", "campaign"].map((k) =>
         prefill[`utm_${k}`] ? <input key={k} type="hidden" name={`utm_${k}`} value={prefill[`utm_${k}`]} /> : null,

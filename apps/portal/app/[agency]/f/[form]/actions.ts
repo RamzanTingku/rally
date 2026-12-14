@@ -1,6 +1,6 @@
 "use server";
 import { headers } from "next/headers";
-import { sendSubmission, type SubmitResult } from "../../../../lib/forms";
+import { sendSubmission, sentByBot, type SubmitResult } from "../../../../lib/forms";
 
 /** Posts the form to the API. Works without JavaScript too (a plain form post). */
 export async function submitForm(
@@ -10,6 +10,8 @@ export async function submitForm(
 ): Promise<SubmitResult> {
   const answers: Record<string, string> = {};
   for (const k of target.keys) answers[k] = String(data.get(k) ?? "");
+  // Sent faster than a person can type (FR-3.6): looks sent, but nothing goes to the agency.
+  if (sentByBot(data.get("started"))) return { status: "sent" };
   const utm: Record<string, string> = {};
   for (const [k, v] of data.entries()) if (k.startsWith("utm_") && String(v)) utm[k.slice(4)] = String(v).slice(0, 200);
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();

@@ -66,3 +66,16 @@ export async function sendSubmission(
   );
   return { status: "error", message: p.detail ?? p.title ?? "Something went wrong", fields };
 }
+
+/** Nobody reads and fills a form in under this long; bots post at once (FR-3.6). */
+export const MIN_FILL_MS = 2500;
+
+/**
+ * The time trap: true when the form came back sooner after the page was made than a person could manage.
+ * A missing or odd value isn't held against anyone (an old tab, a page from before this check).
+ */
+export function sentByBot(started: FormDataEntryValue | null, now = Date.now()): boolean {
+  const t = Number(started);
+  if (!started || !Number.isFinite(t) || t > now) return false;
+  return now - t < MIN_FILL_MS;
+}
