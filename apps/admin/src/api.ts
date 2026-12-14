@@ -54,6 +54,9 @@ async function request<T>(path: string, opts: { method?: string; body?: unknown;
     // A plan limit (FR-1.2) also shows the shell's upgrade note, whatever screen asked.
     if (res.status === 402)
       window.dispatchEvent(new CustomEvent("rally:plan-limit", { detail: data.detail ?? data.title }));
+    // The owner changed this person's roles, or the agency went read-only (FR-2.10): get a fresh token.
+    if (res.status === 401 && res.headers.get("x-rally-access-changed"))
+      window.dispatchEvent(new CustomEvent("rally:access-changed"));
     throw new ApiError(data);
   }
   return data;

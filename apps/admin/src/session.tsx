@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, refreshTokens, tokenTenant, type Agency, type Me, type Tokens } from "./api";
 
@@ -67,6 +68,29 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
       live = false;
     };
   }, [initial]);
+
+  // Access changed (FR-2.10): swap the token for one with the new roles and status, then reload what is
+  // on screen. If the member was removed or suspended the refresh fails and they are signed out.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    let busy = false;
+    const onChange = () => {
+      if (busy) return;
+      busy = true;
+      refreshTokens()
+        .then(sessionFrom)
+        .then((s) => {
+          setSession(s);
+          return queryClient.invalidateQueries();
+        })
+        .catch(() => setSession(null))
+        .finally(() => {
+          busy = false;
+        });
+    };
+    window.addEventListener("rally:access-changed", onChange);
+    return () => window.removeEventListener("rally:access-changed", onChange);
+  }, [queryClient]);
 
   // Keep the 15-minute access token fresh while the tab is open.
   useEffect(() => {

@@ -184,6 +184,37 @@ describe("gateway", () => {
     await app.close();
   });
 
+  it("refuses a token issued before the member's access changed, and lets a newer one through (FR-2.10)", async () => {
+    const access = generateContextKeys();
+    let changedAt = 0;
+    let failing = false;
+    const app = await gateway({
+      settings: { accessTokenPublicKey: access.publicKey },
+      gateway: {
+        accessChangedAt: async (tenantId, userId) => {
+          if (failing) throw new Error("redis down");
+          return tenantId === "t_beta" && userId === "u_2" ? changedAt : 0;
+        },
+      },
+    });
+    const old = signAccessToken({ userId: "u_2", tenantId: "t_beta", role: "owner" }, access.privateKey);
+    const get = (token: string) =>
+      app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: `Bearer ${token}` } });
+    expect((await get(old)).statusCode).toBe(200);
+    changedAt = Math.floor(Date.now() / 1000) + 5; // the owner changed the role after this token was issued
+    const refused = await get(old);
+    expect(refused.statusCode).toBe(401);
+    expect(refused.headers["x-rally-access-changed"]).toBe("1");
+    // A Redis hiccup lets the request through rather than signing everyone out.
+    failing = true;
+    expect((await get(old)).statusCode).toBe(200);
+    failing = false;
+    // Someone else in the agency is untouched.
+    const other = signAccessToken({ userId: "u_3", tenantId: "t_beta", role: "planner" }, access.privateKey);
+    expect((await get(other)).statusCode).toBe(200);
+    await app.close();
+  });
+
   it("checks identity's access JWT when its public key is set, and forwards the session", async () => {
     const access = generateContextKeys();
     const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });

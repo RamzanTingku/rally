@@ -1,3 +1,4 @@
+import type { Redis } from "ioredis";
 import type { KeyObject } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Logger } from "pino";
@@ -50,6 +51,8 @@ export interface RouteContext {
   logger: Logger;
   /** The service's own Postgres pool; undefined for services without data, and in tests that pass none. */
   pool?: DbPool;
+  /** Shared Redis, for the few cross-service marks such as access changes (FR-2.10); absent in most tests. */
+  redis?: Redis;
 }
 
 export const defineService = (def: ServiceDefinition): ServiceDefinition => def;
@@ -93,6 +96,7 @@ export interface BuildServiceDeps {
   /** Handed to the routes; defaults to process.env. */
   env?: NodeJS.ProcessEnv;
   pool?: DbPool;
+  redis?: Redis;
 }
 
 /** Builds a service's server without listening, for tests and bundle mode. */
@@ -112,6 +116,7 @@ export function buildService(def: ServiceDefinition, deps: BuildServiceDeps): Pr
               config: deps.config,
               logger: deps.logger,
               ...(deps.pool ? { pool: deps.pool } : {}),
+              ...(deps.redis ? { redis: deps.redis } : {}),
             }),
         }
       : {}),
@@ -156,9 +161,11 @@ export async function prepareService(
   let jobs: Jobs | undefined;
   let closeInfra: () => Promise<void>;
   let pool: DbPool | undefined;
+  let sharedRedis: Redis | undefined;
   if (def.database) {
     const infra = createInfra(config);
     pool = infra.db;
+    sharedRedis = infra.redis;
     checks = infra.checks;
     idempotencyStore = redisIdempotencyStore(infra.redis, prefix);
     // Migrations first: a failure here stops the service rather than running it on an old schema.
@@ -207,6 +214,7 @@ export async function prepareService(
     };
   } else {
     const redis = createRedis(config.redisUrl);
+    sharedRedis = redis;
     idempotencyStore = redisIdempotencyStore(redis, prefix);
     checks = [redisCheck(redis)];
     closeInfra = async () => {
@@ -222,6 +230,7 @@ export async function prepareService(
     idempotencyStore,
     env,
     ...(pool ? { pool } : {}),
+    ...(sharedRedis ? { redis: sharedRedis } : {}),
   });
   if (jobs) app.decorate("jobs", jobs);
   const files = fileStorageFromEnv(env);

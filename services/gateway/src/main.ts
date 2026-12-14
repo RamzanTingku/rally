@@ -1,4 +1,4 @@
-import { ConfigError, createLogger, createRedis, loadConfig, redisCheck } from "@rally/service-kit";
+import { accessChangedAt, ConfigError, createLogger, createRedis, loadConfig, redisCheck } from "@rally/service-kit";
 import { buildGateway } from "./app.js";
 import { loadGatewaySettings } from "./config.js";
 import { redisStore } from "./rate-limit.js";
@@ -25,6 +25,7 @@ async function main(): Promise<void> {
     settings,
     healthChecks: [redisCheck(redis)],
     rateLimitStore: redisStore(redis),
+    accessChangedAt: (tenantId, userId) => accessChangedAt(redis, tenantId, userId),
   });
 
   const shutdown = async (signal: string) => {

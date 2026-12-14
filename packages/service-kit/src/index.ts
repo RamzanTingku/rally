@@ -23,6 +23,7 @@ export {
 } from "./context.js";
 export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { checkPlanLimit, planOf, rememberPlan } from "./plans.js";
+export { accessChangedAt, markAccessChanged } from "./access-changes.js";
 export { registerHealthRoutes, type Check, type CheckResult, type HealthOptions } from "./health.js";
 export { createInfra, createRedis, redisCheck, type Infra } from "./infra.js";
 export { createLogger, loggerOptions } from "./logger.js";

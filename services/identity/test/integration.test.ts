@@ -658,12 +658,19 @@ describe.runIf(() => available)("several roles per member (FR-2.4, FR-2.10)", ()
     const { defineService } = await import("@rally/service-kit");
     const { teamRoutes } = await import("../src/team.js");
     const { noBreachCheck } = await import("../src/auth/passwords.js");
+    const changed: string[] = [];
     const team = defineService({
       name: "identity",
       port: 4101,
       database: true,
       routes: (v1, { pool: p }) =>
-        teamRoutes(v1, { pool: p!, mail: memoryMailer(), appUrl: "http://app.test", breached: noBreachCheck }),
+        teamRoutes(v1, {
+          pool: p!,
+          mail: memoryMailer(),
+          appUrl: "http://app.test",
+          breached: noBreachCheck,
+          accessChanged: async (t, u) => void changed.push(`${t}:${u}`),
+        }),
     });
     const { app, contextHeaders } = await testService(team, { pool });
     const tenantId = ulid();
@@ -685,6 +692,8 @@ describe.runIf(() => available)("several roles per member (FR-2.4, FR-2.10)", ()
       app.inject({ method: "PUT", url: `/v1/team/members/${memberId}`, headers: asOwner, payload });
 
     expect((await put({ roles: ["planner", "finance"] })).statusCode).toBe(204);
+    // The member's older tokens stop working on their next request (FR-2.10).
+    expect(changed).toEqual([`${tenantId}:${memberId}`]);
     const list = await app.inject({ method: "GET", url: "/v1/team", headers: asOwner });
     expect(list.json().members.find((m: { userId: string }) => m.userId === memberId)).toMatchObject({
       role: "planner",

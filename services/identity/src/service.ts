@@ -1,6 +1,14 @@
 import { ulid } from "ulid";
 import { tenantCreated, tenantPlanChanged, tenantStatusChanged, tenantTrialEnding } from "@rally/contracts";
-import { ConfigError, defineService, generateContextKeys, on, privateKeyFrom, rememberPlan } from "@rally/service-kit";
+import {
+  ConfigError,
+  defineService,
+  generateContextKeys,
+  on,
+  privateKeyFrom,
+  rememberPlan,
+  markAccessChanged,
+} from "@rally/service-kit";
 import { sessionStore } from "./db/sessions.js";
 import { tokenService } from "./auth/tokens.js";
 import { authRoutes } from "./routes.js";
@@ -11,7 +19,12 @@ import { ownerContacts, rememberStatus } from "./db/tenant-status.js";
 import { teamRoutes } from "./team.js";
 
 /** What event handlers need; set when the routes are registered (handlers get no route context). Tests may set mail first. */
-export const identityRuntime: { mail?: Mailer; appUrl?: string } = {};
+export const identityRuntime: {
+  mail?: Mailer;
+  appUrl?: string;
+  /** Records that access changed, so older tokens stop working on the next request (FR-2.10). */
+  accessChanged?: (tenantId: string, userId?: string) => Promise<void>;
+} = {};
 
 /**
  * Users, sign-in, two-step email codes, sessions, team, roles and permissions (FR-2).
@@ -38,7 +51,10 @@ export const service = defineService({
     // The plan decides how many people the agency can have (FR-1.2).
     on(tenantPlanChanged, async (event, db) => rememberPlan(db, event.data.tenantId, event.data.to)),
     // Read-only when the trial ends unpaid, and back when it is paid (FR-1.4).
-    on(tenantStatusChanged, async (event, db) => rememberStatus(db, event.data.tenantId, event.data.to)),
+    on(tenantStatusChanged, async (event, db) => {
+      await rememberStatus(db, event.data.tenantId, event.data.to);
+      await identityRuntime.accessChanged?.(event.data.tenantId);
+    }),
     // Trial reminders 7, 3 and 1 days before the end go to every owner (FR-1.4).
     on(tenantTrialEnding, async (event, db) => {
       const { tenantId, daysLeft, trialEndsAt } = event.data;
@@ -57,7 +73,7 @@ export const service = defineService({
       }
     }),
   ],
-  routes: (v1, { env, config, logger, pool }) => {
+  routes: (v1, { env, config, logger, pool, redis }) => {
     if (!pool) return; // a test built without a database registers no routes
     const key = env.ACCESS_TOKEN_SIGNING_KEY;
     if (!key) {
@@ -75,9 +91,16 @@ export const service = defineService({
         : hibpCheck({ onError: (e) => logger.warn({ err: e }, "breached-password check unavailable; skipped") });
     const mail = identityRuntime.mail ?? mailerFromEnv(env, logger);
     const appUrl = (env.WEB_ADMIN_URL ?? "http://localhost:5173").replace(/\/+$/, "");
-    Object.assign(identityRuntime, { mail, appUrl });
+    // A Redis outage must not block the change itself: the token then lapses at its 15 minutes, as before.
+    const accessChanged = async (tenantId: string, userId?: string) => {
+      if (redis)
+        await markAccessChanged(redis, tenantId, userId).catch((e: unknown) =>
+          logger.warn({ err: e }, "could not record an access change"),
+        );
+    };
+    Object.assign(identityRuntime, { mail, appUrl, accessChanged });
     const acc = accounts({ store, tokens, breached, mail, appUrl });
     authRoutes(v1, { tokens, store, accounts: acc });
-    teamRoutes(v1, { pool, mail, appUrl, breached });
+    teamRoutes(v1, { pool, mail, appUrl, breached, accessChanged });
   },
 });
