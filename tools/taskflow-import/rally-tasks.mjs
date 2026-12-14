@@ -458,7 +458,8 @@ export const epics = [
       ]),
       story("Event tasks and documents", "As a planner, I want tasks with due dates and shared documents, so that nothing is forgotten before the day.", [
         t("Tasks with relative due dates and overdue reminders", "H", ["api", "admin"], "FR-6.4", "Moving the event date moves relative due dates", { pts: 3, done: true }),
-        t("Event documents with client and vendor sharing", "M", ["api", "admin"], "FR-6.5", "Only shared documents visible outside the agency", { pts: 2 }),
+        t("Event documents: upload, open, remove, and who each is shared with", "M", ["api", "admin"], "FR-6.5", "PDF or picture up to 20 MB by signed URL; sharing flags for the client and each booked vendor", { pts: 2, done: true }),
+        t("Shared event documents on the booking page and vendor link", "M", ["portal", "api"], "FR-6.5, FR-5.5", "Only documents shared with the client, or with that vendor's booking, are listed", { pts: 2, formerly: "Event documents with client and vendor sharing" }),
       ]),
       story("Guest list and RSVPs", "As a planner, I want the guest list and RSVPs managed with the client, so that headcounts are always right.", [
         t("Guests and RSVPs: groups, plus-ones, notes", "H", ["api", "admin"], "FR-6.6", "RSVP answers update guests; live counts", { pts: 3, done: true }),

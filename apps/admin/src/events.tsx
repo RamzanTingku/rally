@@ -1,4 +1,5 @@
 import { EventGuests } from "./guests";
+import { EventDocuments } from "./documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -283,6 +284,7 @@ export function EventPage() {
       <EventTickets eventId={eventId} currency={e.currency} />
       <EventVendors eventId={eventId} currency={e.currency} />
       <EventBills eventId={eventId} currency={e.currency} />
+      <EventDocuments eventId={eventId} />
       <Expenses eventId={eventId} currency={e.currency} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>

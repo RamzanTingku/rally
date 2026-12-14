@@ -2,6 +2,7 @@
 // review and commit the SQL in drizzle/; it is applied when the service starts.
 import {
   bigint,
+  boolean,
   char,
   date,
   index,
@@ -243,6 +244,31 @@ export const vendorBookings = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("vendor_bookings_event").on(t.tenantId, t.eventId)],
+);
+
+/**
+ * A file kept with an event (FR-6.5): a contract, design or menu in the private bucket. Shared with the
+ * client and with chosen vendor bookings by flag; nothing is shared until the agency says so.
+ */
+export const eventDocuments = pgTable(
+  "event_documents",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    eventId: char("event_id", { length: 26 })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 160 }).notNull(),
+    fileKey: varchar("file_key", { length: 200 }).notNull(),
+    contentType: varchar("content_type", { length: 60 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sharedWithClient: boolean("shared_with_client").notNull().default(false),
+    /** Vendor bookings that may see it */
+    sharedBookingIds: char("shared_booking_ids", { length: 26 }).array().notNull().default([]),
+    uploadedBy: char("uploaded_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("event_documents_event").on(t.tenantId, t.eventId), uniqueIndex("event_documents_key").on(t.fileKey)],
 );
 
 /** This service's copy of each agency's plan, for its limits (FR-1.2); filled from tenancy's events. */
