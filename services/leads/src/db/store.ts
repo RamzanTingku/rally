@@ -99,6 +99,7 @@ export interface LeadListItem {
   channel: string;
   formTitle: string | null;
   answers: Record<string, unknown>;
+  utm: Record<string, string>;
   lostReason: string | null;
   createdAt: string;
   /** When the agency first answered: moved the enquiry on from New, or sent a quote (FR-3.18). */
@@ -325,13 +326,14 @@ export function leadStore(pool: DbPool) {
         channel: string;
         form_title: string | null;
         answers: Record<string, unknown>;
+        utm: Record<string, string> | null;
         lost_reason: string | null;
         created_at: Date;
         first_reply_at: Date | null;
         assignee_user_id: string | null;
         tags: string[];
       }>(
-        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at,
+        `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.utm, l.lost_reason, l.created_at,
                 l.assignee_user_id, l.tags,
                 ${FIRST_REPLY} AS first_reply_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
@@ -360,6 +362,7 @@ export function leadStore(pool: DbPool) {
         channel: r.channel,
         formTitle: r.form_title,
         answers: r.answers,
+        utm: r.utm ?? {},
         lostReason: r.lost_reason,
         createdAt: r.created_at.toISOString(),
         firstReplyAt: r.first_reply_at?.toISOString() ?? null,

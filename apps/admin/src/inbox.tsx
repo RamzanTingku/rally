@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { tagged } from "./forms";
 import { useState } from "react";
 import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
@@ -15,6 +16,8 @@ export interface Lead {
   channel: string;
   formTitle: string | null;
   answers: { eventType?: string; eventDate?: string; guests?: number; message?: string };
+  /** FR-3.4: campaign tags from the share link, e.g. { source: "facebook" }. */
+  utm?: Record<string, string>;
   lostReason?: string | null;
   createdAt: string;
   /** When the agency first answered; null while the enquiry waits (FR-3.18). */
@@ -133,7 +136,7 @@ export function InboxPage() {
                 textDecoration: "none",
                 border: 0,
               }}
-              href={`https://wa.me/?text=${encodeURIComponent(link)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(tagged(link, "whatsapp"))}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -262,6 +265,14 @@ export function InboxPage() {
                           </a>
                           {l.email ? ` · ${l.email}` : ""}
                         </div>
+                        {l.utm?.source && (
+                          <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
+                            {t("inbox.via").replace(
+                              "{source}",
+                              [l.utm.source, l.utm.campaign].filter(Boolean).join(" · "),
+                            )}
+                          </div>
+                        )}
                         {l.tags && l.tags.length > 0 && (
                           <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                             {l.tags.map((tag) => (

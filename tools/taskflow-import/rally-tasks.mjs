@@ -298,7 +298,8 @@ export const epics = [
     ]),
     feature("Public forms and share links", "Fast pages for in-app browsers, no codes, spam protection and the submission pipeline.", [
       story("Fast forms that open from WhatsApp and Facebook", "As a client on a phone, I want the form to open instantly inside WhatsApp or Facebook, so that I finish it before I lose interest.", [
-        t("Public form pages: fast server rendering, link preview image, QR, Share on WhatsApp, prefill, UTM", "U", ["portal"], "FR-3.4", "LCP ≤ 2.5 s on slow 4G in the WhatsApp viewport; JS ≤ 70 KB", { pts: 5 }),
+        t("Public form pages: fast server rendering, link preview image, Share on WhatsApp and Facebook, prefill, UTM shown in the inbox", "U", ["portal"], "FR-3.4", "Pasting a form link in WhatsApp or Facebook shows a branded preview; tagged links show their source on each enquiry", { pts: 3, done: true }),
+        t("QR code for each form link, and a page-speed budget in the WhatsApp viewport", "H", ["portal"], "FR-3.4", "LCP ≤ 2.5 s on slow 4G in the WhatsApp viewport; JS ≤ 70 KB; QR downloads as PNG", { pts: 2, formerly: "Public form pages: fast server rendering, link preview image, QR, Share on WhatsApp, prefill, UTM" }),
         t("Lighthouse CI budgets for form pages", "M", ["testing", "portal"], "NFR-02, TEST-PLAN §10", "CI fails when a form page breaks the budget", { pts: 1 }),
       ]),
       story("Trusted submissions", "As a planner, I want real phone numbers and no spam, so that my team only follows up genuine enquiries.", [

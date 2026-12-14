@@ -20,6 +20,10 @@ export interface FormSettings {
 }
 
 const PORTAL = ((import.meta.env.VITE_PORTAL_URL as string | undefined) ?? "http://localhost:3001").replace(/\/+$/, "");
+
+/** A share link tagged with where it was shared (FR-3.4), so the Inbox can show "via facebook". */
+export const tagged = (link: string, source: "whatsapp" | "facebook") =>
+  `${link}?utm_source=${source}&utm_medium=social`;
 const STATE_COLOR: Record<FormSettings["state"], string> = {
   open: "#1e8e3e",
   "not-yet": "#2f5fe0",
@@ -126,11 +130,19 @@ function FormCard({ form, agencySlug }: { form: FormSettings; agencySlug: string
               </button>
               <a
                 style={{ ...btn, textDecoration: "none", color: "inherit" }}
-                href={`https://wa.me/?text=${encodeURIComponent(link)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(tagged(link, "whatsapp"))}`}
                 target="_blank"
                 rel="noreferrer"
               >
                 {t("forms.shareWhatsApp")}
+              </a>
+              <a
+                style={{ ...btn, textDecoration: "none", color: "inherit" }}
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(tagged(link, "facebook"))}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("forms.shareFacebook")}
               </a>
               <a href={link} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>
                 {t("forms.openForm")}

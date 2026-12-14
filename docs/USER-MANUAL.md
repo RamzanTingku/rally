@@ -117,12 +117,16 @@ Under every form and quote there are links to Rally's **Privacy**, **Terms** and
 2. Click **Copy link** and paste it wherever you like: your Facebook Page, Instagram bio, WhatsApp status, business card QR, or a reply to a customer.
 3. Or click **Share on WhatsApp** to send it straight from WhatsApp.
 
+When you paste the link in WhatsApp or Facebook, a **preview card** appears with your agency name, the form's title and a **Fill in the form** button in your brand colour. The form page itself has a **Share on WhatsApp** link, so a client can pass it on to a friend.
+
+**See where enquiries come from.** The **Share on WhatsApp** and **Share on Facebook** buttons on the Forms page add a small tag to the link. Enquiries that came through it show **via whatsapp** or **via facebook** under the name in the Inbox. You can tag your own links too: add `?utm_source=instagram&utm_campaign=winter-weddings` to the end, and the Inbox shows **via instagram · winter-weddings**. You can also fill in answers for the client: `?name=Tania&guests=200`.
+
 Your link looks like this: `https://<rally portal address>/<your agency address>/f/enquiry`
 
 **The Forms page** (left menu, **Forms**) lists your forms. Each one shows:
 - whether it's **Taking entries**, **Full**, **Closed**, or when it **Opens**
 - how many entries it has, out of its limit if it has one
-- its link, with **Copy link**, **Share on WhatsApp** and **Open the form**
+- its link, with **Copy link**, **Share on WhatsApp**, **Share on Facebook** and **Open the form**
 
 Click **Settings** on a form to choose:
 - **Taking entries:** untick to close the form now; tick to open it again.
