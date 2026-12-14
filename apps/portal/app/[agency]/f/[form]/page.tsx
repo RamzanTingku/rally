@@ -81,6 +81,8 @@ export default async function FormPage({
           form={form}
           lang={lang}
           prefill={prefill}
+          // When the page was made, for the time trap (FR-3.6).
+          startedAt={Date.now()}
           text={{
             send: t("send"),
             sending: t("sending"),

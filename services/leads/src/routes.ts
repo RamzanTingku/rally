@@ -54,6 +54,9 @@ const Tag = z
   .regex(/^[\p{L}\p{N} _-]+$/u, "Letters, numbers, spaces, - and _ only");
 const MAX_IMPORT_ROWS = 2000;
 
+/** Spam limits on public forms (FR-3.6). */
+export const SPAM_LIMITS = { perPhonePerHour: 5, perFormPerMinute: 30 } as const;
+
 export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
   const store = () => {
@@ -146,6 +149,19 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         throw new AppError("validation", "Please agree to be contacted", {
           errors: [{ path: "consent", message: "Tick the box so the agency can reply" }],
         });
+      }
+      // Flood limits that don't depend on the caller's IP (FR-3.6): one phone can't fill the inbox, and a form
+      // can't take more than a busy hour's worth in a minute. Real people never get near either.
+      const recent = await store().recentSubmissions(req.params.tenantId, form.id, phone);
+      if (recent.phoneHour >= SPAM_LIMITS.perPhonePerHour || recent.formMinute >= SPAM_LIMITS.perFormPerMinute) {
+        req.log.info(
+          {
+            form: req.params.form,
+            spam: recent.phoneHour >= SPAM_LIMITS.perPhonePerHour ? "phone-limit" : "form-limit",
+          },
+          "form submission blocked by spam limits",
+        );
+        throw new AppError("rate-limited", "Too many enquiries just now. Please try again in a little while.");
       }
       if (form.onePerPhone && (await store().alreadySent(req.params.tenantId, form.id, phone)))
         throw new AppError(

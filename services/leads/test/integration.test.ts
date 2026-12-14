@@ -5,6 +5,7 @@ import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
 import { service } from "../src/service.js";
 import { normalisePhone } from "../src/submissions.js";
+import { SPAM_LIMITS } from "../src/routes.js";
 
 // Runs against the local Docker Postgres as the superuser, in a throwaway database. Skipped without it.
 const ADMIN = process.env.TEST_PG_URL ?? "postgres://rally:rally-root@127.0.0.1:5432/rally";
@@ -57,6 +58,42 @@ describe("phone numbers without a code (FR-3.4)", () => {
 });
 
 describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", () => {
+  it("stops floods from one phone and on one form, without touching other people (FR-3.6)", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const send = (phone: string) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: contextHeaders(),
+        payload: {
+          answers: {
+            name: "Flood Test",
+            phone,
+            eventType: "wedding",
+            eventDate: "2027-02-14",
+            guests: "100",
+            email: "",
+          },
+          consent: true,
+        },
+      });
+    for (let i = 0; i < SPAM_LIMITS.perPhonePerHour; i++) expect((await send("01811000000")).statusCode).toBe(202);
+    const blocked = await send("+880 1811 000000");
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().detail).toMatch(/try again/);
+    // Someone else can still send.
+    expect((await send("01811000001")).statusCode).toBe(202);
+    // A burst of different phones on one form stops at the per-minute limit.
+    let accepted = SPAM_LIMITS.perPhonePerHour + 1;
+    for (let i = 2; accepted < SPAM_LIMITS.perFormPerMinute; i++, accepted++)
+      expect((await send(`018110000${String(i).padStart(2, "0")}`)).statusCode).toBe(202);
+    expect((await send("01911999999")).statusCode).toBe(429);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM leads WHERE tenant_id = $1", [tenantId]);
+    expect(rows[0].n).toBe(SPAM_LIMITS.perFormPerMinute);
+    await app.close();
+  }, 20_000);
+
   it("turns a submission into a lead with consent, folding phone formats into one contact", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = await newAgency();

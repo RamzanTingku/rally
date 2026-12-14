@@ -219,6 +219,23 @@ export function leadStore(pool: DbPool) {
     },
 
     /** True when this phone number already sent this form (for "one per phone"). */
+    /** How busy a form is right now (FR-3.6): this phone's enquiries in the last hour, the form's in the last minute. */
+    async recentSubmissions(
+      tenantId: string,
+      formId: string,
+      phone: string,
+    ): Promise<{ phoneHour: number; formMinute: number }> {
+      const { rows } = await pool.query<{ phone_hour: string; form_minute: string }>(
+        `SELECT
+           (SELECT count(*) FROM leads l JOIN contacts c ON c.id = l.contact_id
+             WHERE c.tenant_id = $1 AND c.phone = $3 AND l.created_at > now() - interval '1 hour') AS phone_hour,
+           (SELECT count(*) FROM leads
+             WHERE tenant_id = $1 AND form_id = $2 AND created_at > now() - interval '1 minute') AS form_minute`,
+        [tenantId, formId, phone],
+      );
+      return { phoneHour: Number(rows[0]!.phone_hour), formMinute: Number(rows[0]!.form_minute) };
+    },
+
     async alreadySent(tenantId: string, formId: string, phone: string): Promise<boolean> {
       const { rows } = await pool.query(
         `SELECT 1 FROM leads l JOIN contacts c ON c.id = l.contact_id

@@ -129,7 +129,10 @@ Then click **Save**. A closed, full or not-yet-open form still opens from its li
 
 > **Phone numbers:** Clients can type numbers in any common way (`01712-345678`, `+8801712345678`). Rally stores them in one standard format, so the same person is always recognised.
 >
-> **Spam:** The form has a hidden trap field that robots fill in and people don't. Robot submissions are quietly thrown away.
+> **Spam:** Rally blocks robots without ever making people solve a puzzle:
+> - A hidden field that robots fill in and people don't. Those submissions are quietly thrown away.
+> - A form sent within 2½ seconds of opening is thrown away too; nobody can fill it in that fast.
+> - One phone number can send at most 5 enquiries an hour, and one form takes at most 30 a minute. Past that, the sender sees "Too many enquiries just now. Please try again in a little while."
 
 ## 7. The Inbox: every enquiry in one list
 
