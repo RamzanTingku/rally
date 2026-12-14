@@ -486,6 +486,18 @@ describe.runIf(() => available)("team and invitations (FR-2.4)", () => {
     );
     expect((await call("PUT", `/team/members/${ownerId}`, asOwner, { role: "finance" })).statusCode).toBe(409);
     expect((await call("PUT", `/team/members/${rina.userId}`, asOwner, { role: "finance" })).statusCode).toBe(204);
+
+    // Suspend: Rina is shut out until resumed; owners can't suspend themselves or the last owner.
+    expect((await call("POST", `/team/members/${ownerId}/suspend`, asOwner)).statusCode).toBe(409);
+    expect((await call("POST", `/team/members/${rina.userId}/suspend`, asRina)).statusCode).toBe(403);
+    expect((await call("POST", `/team/members/${rina.userId}/suspend`, asOwner)).statusCode).toBe(204);
+    expect((await call("GET", "/team", asRina)).statusCode).toBe(403);
+    expect((await call("GET", "/team")).json().members).toContainEqual(
+      expect.objectContaining({ userId: rina.userId, suspended: true }),
+    );
+    expect((await call("POST", `/team/members/${rina.userId}/resume`, asOwner)).statusCode).toBe(204);
+    expect((await call("GET", "/team", asRina)).statusCode).toBe(200);
+
     expect((await call("DELETE", `/team/members/${rina.userId}`)).statusCode).toBe(204);
     expect((await call("GET", "/team", asRina)).statusCode).toBe(403);
     await app.close();

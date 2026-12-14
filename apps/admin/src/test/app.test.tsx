@@ -1633,10 +1633,14 @@ describe("team (FR-2.4)", () => {
         status: 200,
         body: {
           myRole: "owner",
-          members: [{ userId: "u_1", name: "Ayesha Rahman", email: "ayesha@example.test", role: "owner", you: true }],
+          members: [
+            { userId: "u_1", name: "Ayesha Rahman", email: "ayesha@example.test", role: "owner", you: true },
+            { userId: "u_2", name: "Karim", email: "karim@example.test", role: "planner", you: false, suspended: true },
+          ],
           invites: [],
         },
       }),
+      "/team/members/u_2/resume": () => ({ status: 204 }),
       "/team/invites": () => ({
         status: 201,
         body: { id: "i_1", email: "rina@example.test", role: "finance", expiresAt: "2026-12-20T00:00:00.000Z" },
@@ -1644,6 +1648,10 @@ describe("team (FR-2.4)", () => {
     });
     render(<App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     expect(await screen.findByText("Ayesha Rahman")).toBeTruthy();
+    // FR-2.4: a suspended member is marked, and the owner can resume them.
+    expect(screen.getByText("Suspended")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/team/members/u_2/resume")).toBe(true));
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "rina@example.test" } });
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "finance" } });
     fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));

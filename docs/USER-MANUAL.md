@@ -287,6 +287,17 @@ The preview below the form shows how clients will see it. Press **Save branding*
 
 Your branding shows on your booking page, enquiry forms, quote and invoice pages, and RSVP pages. Only the owner can change it.
 
+
+### Suspend someone for a while
+
+An owner can press **Suspend** beside a team member, for example while someone is on leave or under review.
+
+- They are signed out of your agency at once and can't sign in to it until you press **Resume**.
+- Their work, notes and history stay as they are.
+- You can't suspend yourself or the only owner.
+
+To take someone off the team for good, press **Remove** instead.
+
 ## 13. Running an event: agenda, checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.

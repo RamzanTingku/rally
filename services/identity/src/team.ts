@@ -29,7 +29,7 @@ export function teamRoutes(
     if (!userId) throw new AppError("unauthenticated", "Sign in first");
     if (!tenantId) throw new AppError("forbidden", "Choose an agency first");
     const { rows } = await d.pool.query<{ role: string }>(
-      "SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2",
+      "SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2 AND suspended_at IS NULL",
       [tenantId, userId],
     );
     if (!rows[0]) throw new AppError("forbidden", "You are not a member of this agency");
@@ -42,7 +42,7 @@ export function teamRoutes(
   }
   async function owners(tenantId: string) {
     const { rows } = await d.pool.query<{ n: string }>(
-      "SELECT count(*) AS n FROM memberships WHERE tenant_id = $1 AND role = 'owner'",
+      "SELECT count(*) AS n FROM memberships WHERE tenant_id = $1 AND role = 'owner' AND suspended_at IS NULL",
       [tenantId],
     );
     return Number(rows[0]!.n);
@@ -54,6 +54,7 @@ export function teamRoutes(
     email: z.string(),
     role: z.string(),
     you: z.boolean(),
+    suspended: z.boolean(),
   });
   const Invite = z.object({ id: z.string(), email: z.string(), role: z.string(), expiresAt: z.string() });
 
@@ -68,8 +69,14 @@ export function teamRoutes(
     },
     async (req) => {
       const m = await me(req);
-      const members = await d.pool.query<{ user_id: string; name: string; email: string; role: string }>(
-        `SELECT m.user_id, u.name, u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id
+      const members = await d.pool.query<{
+        user_id: string;
+        name: string;
+        email: string;
+        role: string;
+        suspended: boolean;
+      }>(
+        `SELECT m.user_id, u.name, u.email, m.role, m.suspended_at IS NOT NULL AS suspended FROM memberships m JOIN users u ON u.id = m.user_id
          WHERE m.tenant_id = $1 ORDER BY m.created_at`,
         [m.tenantId],
       );
@@ -86,6 +93,7 @@ export function teamRoutes(
           email: r.email,
           role: r.role,
           you: r.user_id === m.userId,
+          suspended: r.suspended,
         })),
         invites: invites.rows.map((r) => ({
           id: r.id,
@@ -220,6 +228,46 @@ export function teamRoutes(
       return reply.code(204).send(null);
     },
   );
+
+  for (const action of ["suspend", "resume"] as const) {
+    v1.post(
+      `/team/members/:userId/${action}`,
+      {
+        schema: {
+          tags: ["identity"],
+          summary:
+            action === "suspend"
+              ? "Suspend a member: they are signed out of this agency and can't come back until resumed"
+              : "Let a suspended member sign in to this agency again",
+          params: z.object({ userId: z.string().length(26) }),
+          response: { 204: z.null() },
+        },
+      },
+      async (req, reply) => {
+        const m = await owner(req);
+        if (req.params.userId === m.userId) throw new AppError("conflict", "You can't suspend yourself");
+        const cur = await d.pool.query<{ role: string }>(
+          "SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2",
+          [m.tenantId, req.params.userId],
+        );
+        if (!cur.rows[0]) throw new AppError("not-found", "No such member");
+        if (action === "suspend" && cur.rows[0].role === "owner" && (await owners(m.tenantId)) < 2)
+          throw new AppError("conflict", "The agency needs at least one owner");
+        await d.pool.query(
+          `UPDATE memberships SET suspended_at = ${action === "suspend" ? "COALESCE(suspended_at, now())" : "NULL"}
+           WHERE tenant_id = $1 AND user_id = $2`,
+          [m.tenantId, req.params.userId],
+        );
+        if (action === "suspend") {
+          await d.pool.query(
+            "UPDATE sessions SET revoked_at = now(), revoked_reason = 'suspended' WHERE user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL",
+            [req.params.userId, m.tenantId],
+          );
+        }
+        return reply.code(204).send(null);
+      },
+    );
+  }
 
   const tokenParams = z.object({ token: z.string().min(20).max(100) });
   async function openInvite(token: string) {

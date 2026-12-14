@@ -26,7 +26,7 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 16. Demo data | One command fills a demo agency with realistic data | Built |
 | 17. Documents | User manual in easy language, technical guide, tutorials | To do (tutorials on Sunday) |
 | 18. Inbox at scale | Tick many enquiries to move, assign or tag them; import and export CSV | Built |
-| 19. Team control | Suspend or remove a member, change roles, limit a planner to some events | To do |
+| 19. Team control | Suspend, resume or remove a member, change roles | Built |
 | 20. Client contact | WhatsApp and Call buttons with the planner's number on the client page | To do |
 | 21. Spam guard | Hidden honeypot field and rate limits on public forms; real people never see a challenge | To do |
 | 22. Safe links | The agency can reset a client or vendor link; links expire 90 days after the event | To do |
