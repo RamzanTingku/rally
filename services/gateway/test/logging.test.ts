@@ -24,7 +24,7 @@ describe("logs (TDD §23.3)", () => {
     expect(lines.map((l) => l.msg)).toEqual(["request completed"]);
     expect(lines[0]).toMatchObject({
       service: "rally-api",
-      env: "test",
+      env: "local",
       version: "abc1234",
       method: "GET",
       route: "/v1/test/ping",

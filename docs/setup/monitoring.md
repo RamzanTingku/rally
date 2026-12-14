@@ -48,7 +48,7 @@ flowchart TD
    | `TELEMETRY_BACKEND` | `datadog` |
    | `DD_API_KEY` | the key from step 1 |
    | `DD_SITE` | your site domain, for example `us5.datadoghq.com` |
-   | `DD_ENV` | `demo` |
+   | `DD_ENV` | `dev` or `live` (leave it out to use `RALLY_ENV`) |
    | `OTEL_SERVICE_NAME` | `rally-api` |
    | `TRACE_SAMPLE_RATE` | `1` for the demo |
 
@@ -180,7 +180,7 @@ To switch off server telemetry completely, set `TELEMETRY_BACKEND=none`.
 | `TELEMETRY_BACKEND` | You choose: `datadog`, `otlp` or `none` | Render (rally-api) |
 | `DD_API_KEY` | Datadog → API Keys | Render (rally-api) |
 | `DD_SITE` | Your Datadog URL, e.g. `us5.datadoghq.com` | Render; Vercel (`VITE_DD_SITE`, `NEXT_PUBLIC_DD_SITE`) |
-| `DD_ENV`, `OTEL_SERVICE_NAME`, `TRACE_SAMPLE_RATE`, `LOG_LEVEL` | You choose (`demo`, `rally-api`, `1`, `info`) | Render (rally-api) |
+| `DD_ENV`, `OTEL_SERVICE_NAME`, `TRACE_SAMPLE_RATE`, `LOG_LEVEL` | You choose (`dev`/`live`, `rally-api`, `1`, `info`) | Render (rally-api) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Grafana Cloud → OTLP connection | Render (rally-api), only with `otlp` |
 | `VITE_DD_RUM_APPLICATION_ID`, `VITE_DD_RUM_CLIENT_TOKEN` | Datadog RUM → rally-admin | Vercel (rally-admin) |
 | `NEXT_PUBLIC_DD_RUM_APPLICATION_ID`, `NEXT_PUBLIC_DD_RUM_CLIENT_TOKEN` | Datadog RUM → rally-portal | Vercel (rally-portal) |

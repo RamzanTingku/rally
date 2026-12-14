@@ -1,6 +1,14 @@
 // Shared building blocks for every Rally service (ADR-015, TDD §2.4): config, logs,
 // problem+json errors, request ids, health checks, connections and the server factory.
-export { ConfigError, loadConfig, parseEnv, type Config } from "./config.js";
+export {
+  checkEnvironment,
+  ConfigError,
+  loadConfig,
+  parseEnv,
+  RALLY_ENVS,
+  type Config,
+  type RallyEnv,
+} from "./config.js";
 export {
   CONTEXT_HEADER,
   CONTEXT_TTL_SECONDS,

@@ -18,7 +18,15 @@ describe("config", () => {
 
   it("applies defaults", () => {
     const c = loadConfig({ DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" });
-    expect(c).toMatchObject({ port: 4000, env: "development", version: "dev", service: "rally-api", corsOrigins: [] });
+    expect(c).toMatchObject({
+      rallyEnv: "local",
+      port: 4000,
+      env: "development",
+      deployEnv: "local",
+      version: "dev",
+      service: "rally-api",
+      corsOrigins: [],
+    });
   });
 
   it("uses verified TLS to Postgres in production and plain connections elsewhere", () => {
@@ -39,5 +47,19 @@ describe("config", () => {
     expect(parseEnv(schema, { STRIPE_KEY: "sk_test_1" })).toEqual({ STRIPE_KEY: "sk_test_1" });
     expect(() => parseEnv(schema, { STRIPE_KEY: "pk_secret" })).toThrow(ConfigError);
     expect(() => parseEnv(schema, { STRIPE_KEY: "pk_secret" })).not.toThrow(/pk_secret/);
+  });
+
+  it("keeps the three environments apart (docs/ENVIRONMENTS.md)", () => {
+    const base = { DATABASE_URL: "postgres://a:b@localhost/rally", REDIS_URL: "redis://localhost:6379" };
+    const dev = { ...base, RALLY_ENV: "dev", NODE_ENV: "production" };
+    expect(loadConfig(dev)).toMatchObject({ rallyEnv: "dev", deployEnv: "dev", databaseTls: "verify" });
+    // A hosted environment runs a production build with checked TLS.
+    expect(() => loadConfig({ ...base, RALLY_ENV: "dev" })).toThrow(/needs NODE_ENV=production/);
+    expect(() => loadConfig({ ...dev, DATABASE_TLS: "off" })).toThrow(/needs DATABASE_TLS=verify/);
+    // Real payments only on live.
+    expect(() => loadConfig({ ...dev, SSLCOMMERZ_LIVE: "true" })).toThrow(/only allowed with RALLY_ENV=live/);
+    expect(() => loadConfig({ ...base, SSLCOMMERZ_LIVE: "true" })).toThrow(/local uses the sandbox/);
+    expect(loadConfig({ ...dev, RALLY_ENV: "live", SSLCOMMERZ_LIVE: "true" }).rallyEnv).toBe("live");
+    expect(() => loadConfig({ ...base, RALLY_ENV: "staging" })).toThrow(/RALLY_ENV/);
   });
 });

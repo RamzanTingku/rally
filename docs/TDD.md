@@ -1883,7 +1883,8 @@ Every service reads the common variables below; each service reads only the prov
 | `TELEMETRY_BACKEND` | `datadog`, `otlp` or `none` (§23.9) |
 | `DD_API_KEY`, `DD_SITE` | Datadog intake (when `TELEMETRY_BACKEND=datadog`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Any other OTLP backend, such as Grafana Cloud or a Collector (when `otlp`) |
-| `OTEL_SERVICE_NAME`, `DD_ENV` | `rally-<service>`; `demo` or `production`. The version comes from `RENDER_GIT_COMMIT` |
+| `RALLY_ENV` | `local`, `dev` or `live` (docs/ENVIRONMENTS.md); start-up refuses unsafe combinations |
+| `OTEL_SERVICE_NAME`, `DD_ENV` | `rally-<service>`; `DD_ENV` defaults to `RALLY_ENV`. The version comes from `RENDER_GIT_COMMIT` |
 | `LOG_LEVEL`, `TRACE_SAMPLE_RATE` | `info`; `0.2` in production, `1` in the demo |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Error tracking |
 | `HEARTBEAT_URL_DEMO_RESET`, `HEARTBEAT_URL_RECONCILE`, `HEARTBEAT_URL_FX` | Better Stack heartbeats for nightly and daily jobs |

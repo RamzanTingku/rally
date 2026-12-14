@@ -179,6 +179,7 @@ export const epics = [
       ]),
       story("Safe automatic deploys", "As the owner, I want main deployed only after CI passes, with smoke tests and rollback, so that the live site never breaks silently.", [
         t("Hosting: Render (Docker), Render Key Value (noeviction), Aiven PostgreSQL, Vercel projects, R2 bucket", "H", ["infra"], "TDD §22", "All services exist; auto-deploy is off everywhere", { pts: 3, formerly: "Hosting: Render (Docker), Render Key Value (noeviction), Aiven PostgreSQL, Vercel projects, R2 bucket" }),
+        t("Three environments: local, dev (sandboxes, own database) and live, with a deploy and maintain guide", "H", ["infra", "docs"], "docs/ENVIRONMENTS.md", "RALLY_ENV local/dev/live; start-up refuses real payments outside live; a blueprint and settings list per environment; deploy.yml sends main to dev and live to live", { pts: 3, done: true }),
         t("cd.yml: Render deploy hook, wait for /health, Vercel CLI deploy, smoke tests, rollback", "H", ["ci", "infra"], "TDD §20.1, §20.4", "A merge to main deploys only after CI passes; a failed smoke test rolls back", { pts: 5 }),
         v("Create the hosting accounts: Render, Aiven PostgreSQL, Vercel and a Cloudflare R2 bucket", "H", ["accounts", "infra"], "TDD §22, PLAN.md hosting", "Each account exists; keys and deploy hooks saved in a password manager and as GitHub secrets", { pts: 1, hours: 1.5 }),
       ]),

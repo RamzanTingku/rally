@@ -33,6 +33,8 @@ async function runChecks(checks: Check[], timeoutMs: number): Promise<Record<str
 
 export interface HealthOptions {
   version: string;
+  /** local, dev or live (docs/ENVIRONMENTS.md), so tools can tell which Rally they are talking to */
+  environment?: string;
   /** /health: is the process able to serve? (DB and Redis reachable) */
   healthChecks: Check[];
   /** /ready: may traffic be sent here? (migrations done, queues connected; later tickets add theirs) */
@@ -54,6 +56,7 @@ export function registerHealthRoutes(app: FastifyInstance, opts: HealthOptions):
       .send({
         status: ok ? "ok" : "fail",
         version: opts.version,
+        ...(opts.environment ? { environment: opts.environment } : {}),
         uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
         checks,
       });

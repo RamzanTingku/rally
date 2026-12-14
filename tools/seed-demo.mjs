@@ -1,6 +1,7 @@
 // Fills a local Rally with a demo agency and a week of enquiries, through the real API (so every rule
 // runs): sign-up → confirmation link from Mailpit → agency on a trial → enquiries from its public form.
 // Local only: needs the services (pnpm dev or the bundle) and Mailpit. Safe to run again.
+// It refuses to run against the live environment (docs/ENVIRONMENTS.md): demo data never goes there.
 //   pnpm seed:demo            RALLY_API_URL (default http://localhost:4500), MAILPIT_URL (http://localhost:8025)
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, appendFileSync } from "node:fs";
@@ -19,6 +20,15 @@ function demoPassword() {
   const made = `Demo-${randomBytes(9).toString("base64url")}`;
   appendFileSync(envFile, `${current.endsWith("\n") || !current ? "" : "\n"}# Local demo account (pnpm seed:demo)\nSEED_DEMO_PASSWORD=${made}\n`);
   return made;
+}
+
+/** Stops before anything is written when the target is the live environment. */
+async function refuseLive() {
+  const health = await fetch(`${API}/health`).then((r) => r.json()).catch(() => null);
+  if (process.env.RALLY_ENV === "live" || health?.environment === "live") {
+    console.error("Refusing to seed: this is the live environment. Demo data goes to local or dev only.");
+    process.exit(1);
+  }
 }
 
 async function call(path, { method, body, token } = {}) {
@@ -50,6 +60,7 @@ async function confirmationLink() {
   throw new Error("No confirmation email arrived in Mailpit");
 }
 
+await refuseLive();
 const password = demoPassword();
 let login = await call("/auth/login", { body: { email: EMAIL, password } });
 if (login.status === 401 || login.status === 403) {

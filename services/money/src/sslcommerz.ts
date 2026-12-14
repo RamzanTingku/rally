@@ -33,7 +33,8 @@ export function sslcommerzFromEnv(env: Record<string, string | undefined>): Sslc
   return {
     storeId: env.SSLCOMMERZ_STORE_ID,
     storePassword: env.SSLCOMMERZ_STORE_PASSWORD,
-    sandbox: env.SSLCOMMERZ_LIVE !== "true",
+    // Real money only on live, and only when switched on there (docs/ENVIRONMENTS.md).
+    sandbox: !(env.RALLY_ENV === "live" && env.SSLCOMMERZ_LIVE === "true"),
   };
 }
 
