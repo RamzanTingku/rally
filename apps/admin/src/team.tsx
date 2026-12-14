@@ -9,7 +9,7 @@ import { btn, field, input, primaryBtn } from "./ui";
 const ROLES = ["owner", "planner", "finance"] as const;
 type Team = {
   myRole: string;
-  members: { userId: string; name: string; email: string; role: string; you: boolean }[];
+  members: { userId: string; name: string; email: string; role: string; you: boolean; suspended?: boolean }[];
   invites: { id: string; email: string; role: string; expiresAt: string }[];
 };
 
@@ -32,7 +32,7 @@ export function TeamPage() {
     },
   });
   const change = useMutation({
-    mutationFn: (v: { method: "PUT" | "DELETE"; path: string; body?: object }) =>
+    mutationFn: (v: { method: "PUT" | "DELETE" | "POST"; path: string; body?: object }) =>
       api(v.path, { token, method: v.method, ...(v.body ? { body: v.body } : {}) }),
     onSuccess: done,
   });
@@ -79,7 +79,20 @@ export function TeamPage() {
           {team.data?.members.map((m) => (
             <tr key={m.userId} style={{ borderTop: "1px solid var(--color-line)" }}>
               <td style={{ padding: 10 }}>
-                <b>{m.name}</b> {m.you && `(${t("team.you")})`}
+                <b>{m.name}</b> {m.you && `(${t("team.you")})`}{" "}
+                {m.suspended && (
+                  <span
+                    style={{
+                      fontSize: 12,
+                      padding: "1px 8px",
+                      borderRadius: 999,
+                      background: "#fdecea",
+                      color: "#8c1d18",
+                    }}
+                  >
+                    {t("team.suspended")}
+                  </span>
+                )}
                 <br />
                 <small>{m.email}</small>
               </td>
@@ -108,6 +121,19 @@ export function TeamPage() {
                 )}
               </td>
               <td style={{ padding: 10, textAlign: "right" }}>
+                {owner && !m.you && (
+                  <button
+                    type="button"
+                    style={{ ...btn, marginRight: 8 }}
+                    onClick={() => {
+                      if (m.suspended) change.mutate({ method: "POST", path: `/team/members/${m.userId}/resume` });
+                      else if (window.confirm(t("team.suspendAsk").replace("{name}", m.name)))
+                        change.mutate({ method: "POST", path: `/team/members/${m.userId}/suspend` });
+                    }}
+                  >
+                    {m.suspended ? t("team.resume") : t("team.suspend")}
+                  </button>
+                )}
                 {owner && !m.you && (
                   <button
                     type="button"

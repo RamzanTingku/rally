@@ -14,7 +14,9 @@ export function sessionStore(pool: DbPool) {
       const [m] = await db
         .select({ role: memberships.role })
         .from(memberships)
-        .where(and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId)));
+        .where(
+          and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId), isNull(memberships.suspendedAt)),
+        );
       return m?.role;
     },
 
@@ -22,7 +24,7 @@ export function sessionStore(pool: DbPool) {
       return db
         .select({ tenantId: memberships.tenantId, role: memberships.role })
         .from(memberships)
-        .where(eq(memberships.userId, userId))
+        .where(and(eq(memberships.userId, userId), isNull(memberships.suspendedAt)))
         .orderBy(memberships.createdAt);
     },
 
@@ -31,7 +33,9 @@ export function sessionStore(pool: DbPool) {
       const [member] = await db
         .select({ id: memberships.id })
         .from(memberships)
-        .where(and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId)));
+        .where(
+          and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId), isNull(memberships.suspendedAt)),
+        );
       if (!member) return false;
       const rows = await db
         .update(sessions)

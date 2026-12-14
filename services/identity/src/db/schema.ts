@@ -87,6 +87,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: varchar("role", { length: 30 }).notNull(),
+    /** FR-2.4: a suspended member can't sign in to this agency until an owner resumes them */
+    suspendedAt: at("suspended_at"),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId), index("memberships_user").on(t.userId)],
