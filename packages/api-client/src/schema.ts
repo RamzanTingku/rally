@@ -738,6 +738,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leads/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One action on many enquiries: change stage, assign, tag or untag (FR-3.17) */
+        post: operations["leads_postLeadsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads/contacts": {
         parameters: {
             query?: never;
@@ -752,6 +769,43 @@ export interface paths {
         get: operations["leads_getLeadsContacts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leads/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The enquiries as a CSV file, with the same filters as the list (FR-3.17) */
+        get: operations["leads_getLeadsExportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leads/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import enquiries from CSV: name and phone needed; email, stage and tags optional (FR-3.17)
+         * @description Every row is checked first. If any row fails, nothing is imported and the failed rows are listed, so the file can be fixed and sent again.
+         */
+        post: operations["leads_postLeadsImport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3778,6 +3832,7 @@ export interface operations {
                             answers: {
                                 [key: string]: unknown;
                             };
+                            assigneeUserId: string | null;
                             channel: string;
                             /** Format: date-time */
                             createdAt: string;
@@ -3789,7 +3844,43 @@ export interface operations {
                             name: string;
                             phone: string;
                             stage: string;
+                            tags: string[];
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_postLeadsBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "stage" | "assign" | "tag" | "untag";
+                    ids: string[];
+                    lostReason?: string;
+                    /** @enum {string} */
+                    stage?: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                    tag?: string;
+                    userId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        changed: number;
                     };
                 };
             };
@@ -3823,6 +3914,61 @@ export interface operations {
                             phone: string;
                             won: number;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_getLeadsExportCsv: {
+        parameters: {
+            query?: {
+                stage?: "new" | "contacted" | "qualified" | "quoted" | "won" | "lost";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    leads_postLeadsImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    csv: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        failed: {
+                            message: string;
+                            row: number;
+                        }[];
+                        imported: number;
                     };
                 };
             };
@@ -3876,6 +4022,7 @@ export interface operations {
                         answers: {
                             [key: string]: unknown;
                         };
+                        assigneeUserId: string | null;
                         channel: string;
                         /** Format: date-time */
                         createdAt: string;
@@ -3887,6 +4034,7 @@ export interface operations {
                         name: string;
                         phone: string;
                         stage: string;
+                        tags: string[];
                         timeline: {
                             actorUserId: string | null;
                             /** Format: date-time */

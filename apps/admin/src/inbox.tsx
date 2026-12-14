@@ -4,6 +4,7 @@ import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { Avatar, StagePill, WaitBadge } from "./ui";
 import { useSession } from "./session";
+import { BulkBar, ImportExport } from "./leads-bulk";
 
 export interface Lead {
   id: string;
@@ -18,6 +19,9 @@ export interface Lead {
   createdAt: string;
   /** When the agency first answered; null while the enquiry waits (FR-3.18). */
   firstReplyAt?: string | null;
+  /** FR-3.17 */
+  assigneeUserId?: string | null;
+  tags?: string[];
 }
 
 /** Waiting for the agency's first reply: not answered yet, and not already won or lost. */
@@ -82,6 +86,10 @@ export function InboxPage() {
   const link = session?.agencySlug ? `${PORTAL}/${session.agencySlug}/f/enquiry` : null;
   const [copied, setCopied] = useState(false);
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const [chosen, setChosen] = useState<string[]>([]);
+  const shown = leads.data?.leads ?? [];
+  const allChosen = shown.length > 0 && shown.every((l) => chosen.includes(l.id));
+  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
   return (
     <main className="r-page" style={{ maxWidth: 1200 }}>
@@ -197,7 +205,12 @@ export function InboxPage() {
             </button>
           </form>
         )}
+        <span style={{ marginLeft: "auto" }}>
+          <ImportExport query={query} />
+        </span>
       </div>
+
+      {chosen.length > 0 && <BulkBar ids={chosen} onDone={() => setChosen([])} />}
 
       {leads.isError && <p role="alert">{t("inbox.failed")}</p>}
       {leads.data && leads.data.leads.length === 0 && (
@@ -208,6 +221,14 @@ export function InboxPage() {
           <table className="r-table">
             <thead>
               <tr style={{ textAlign: "left", fontSize: 13, color: "var(--color-muted)" }}>
+                <th style={{ ...th, width: 32, paddingRight: 0 }}>
+                  <input
+                    type="checkbox"
+                    aria-label={t("bulk.chooseAll")}
+                    checked={allChosen}
+                    onChange={() => setChosen(allChosen ? [] : shown.map((l) => l.id))}
+                  />
+                </th>
                 <th style={th}>{t("inbox.who")}</th>
                 <th style={th}>{t("inbox.what")}</th>
                 <th style={th}>{t("inbox.stage")}</th>
@@ -217,6 +238,14 @@ export function InboxPage() {
             <tbody>
               {leads.data.leads.map((l) => (
                 <tr key={l.id}>
+                  <td style={{ ...td, width: 32, paddingRight: 0 }}>
+                    <input
+                      type="checkbox"
+                      aria-label={t("bulk.choose").replace("{name}", l.name)}
+                      checked={chosen.includes(l.id)}
+                      onChange={() => toggle(l.id)}
+                    />
+                  </td>
                   <td style={td}>
                     <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                       <Avatar name={l.name} size={36} />
@@ -233,6 +262,18 @@ export function InboxPage() {
                           </a>
                           {l.email ? ` · ${l.email}` : ""}
                         </div>
+                        {l.tags && l.tags.length > 0 && (
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                            {l.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                style={{ fontSize: 12, padding: "1px 8px", borderRadius: 999, background: "#eef2f7" }}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>

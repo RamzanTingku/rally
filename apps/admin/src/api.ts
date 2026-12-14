@@ -104,3 +104,18 @@ export function refreshTokens(): Promise<Tokens> {
   });
   return inFlight;
 }
+
+/** Downloads a file the API makes (a CSV export) and saves it in the browser. */
+export async function download(path: string, token: string, filename: string): Promise<void> {
+  const res = await fetch(`${BASE}/v1${path}`, {
+    credentials: "include",
+    headers: { "x-rally-client": "web", authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new ApiError({ status: res.status, title: res.statusText || "Download failed" });
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

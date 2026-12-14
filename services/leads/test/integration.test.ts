@@ -558,3 +558,92 @@ describe.runIf(() => available)("a quote made from an enquiry (FR-3.16)", () => 
     await app.close();
   });
 });
+
+describe.runIf(() => available)("bulk actions and CSV (FR-3.17)", () => {
+  it("imports a CSV, reports bad rows, acts on 200 enquiries at once and exports them", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const userId = ulid();
+    const as = contextHeaders({ userId, tenantId });
+    const call = (method: "GET" | "POST", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: as, ...(payload ? { payload } : {}) });
+
+    // A bad row stops the whole import and is reported by its row number.
+    const bad = await call("POST", "/leads/import", {
+      csv: "name,phone,email,stage\nRina,01711000001,,new\n,01711000002,,\nTanvir,12345,,\nMitu,01711000004,not-an-email,\nJoy,01711000005,,lost\n",
+    });
+    expect(bad.json()).toEqual({
+      imported: 0,
+      failed: [
+        { row: 3, message: "Name is empty" },
+        { row: 4, message: '"12345" isn\'t a valid mobile number' },
+        { row: 5, message: '"not-an-email" isn\'t an email' },
+        { row: 6, message: expect.stringContaining('Stage "lost"') },
+      ],
+    });
+    expect((await call("GET", "/leads")).json().leads).toEqual([]);
+    expect((await call("POST", "/leads/import", { csv: "who,number\nA,1\n" })).statusCode).toBe(400);
+
+    // 200 good rows, with quoted names, tags and an existing contact folded in by phone.
+    const rows = Array.from({ length: 200 }, (_, i) => `"Guest, ${i}",0171${String(2000000 + i)},,contacted,VIP;Dhaka`);
+    const ok = await call("POST", "/leads/import", { csv: ["Name,Phone,Email,Stage,Tags", ...rows].join("\r\n") });
+    expect(ok.json()).toEqual({ imported: 200, failed: [] });
+    const leads = (await call("GET", "/leads")).json().leads as {
+      id: string;
+      name: string;
+      stage: string;
+      tags: string[];
+    }[];
+    expect(leads).toHaveLength(200);
+    expect(leads[0]).toMatchObject({ stage: "contacted", tags: ["vip", "dhaka"], channel: "manual" });
+    expect(leads.some((l) => l.name === "Guest, 7")).toBe(true);
+
+    // Bulk actions: 200 at once, well inside 5 seconds.
+    const ids = leads.map((l) => l.id);
+    const started = Date.now();
+    expect((await call("POST", "/leads/bulk", { ids, action: "stage", stage: "quoted" })).json()).toEqual({
+      changed: 200,
+    });
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect((await call("POST", "/leads/bulk", { ids, action: "stage", stage: "quoted" })).json()).toEqual({
+      changed: 0,
+    });
+    expect((await call("POST", "/leads/bulk", { ids, action: "stage", stage: "lost" })).statusCode).toBe(400);
+    const owner = ulid();
+    expect(
+      (await call("POST", "/leads/bulk", { ids: ids.slice(0, 50), action: "assign", userId: owner })).json(),
+    ).toEqual({
+      changed: 50,
+    });
+    expect(
+      (await call("POST", "/leads/bulk", { ids: ids.slice(0, 10), action: "tag", tag: "Follow up" })).json(),
+    ).toEqual({
+      changed: 10,
+    });
+    expect((await call("POST", "/leads/bulk", { ids, action: "untag", tag: "vip" })).json()).toEqual({ changed: 200 });
+    const after = (await call("GET", `/leads/${ids[0]}`)).json();
+    expect(after).toMatchObject({ stage: "quoted", assigneeUserId: owner, tags: ["dhaka", "follow up"] });
+    // The stage move is in the timeline.
+    expect(JSON.stringify(after.timeline)).toContain('"to":"quoted"');
+
+    // Another agency's ids are left alone.
+    const other = contextHeaders({ userId: ulid(), tenantId: await newAgency() });
+    const foreign = await app.inject({
+      method: "POST",
+      url: "/v1/leads/bulk",
+      headers: other,
+      payload: { ids, action: "stage", stage: "new" },
+    });
+    expect(foreign.json()).toEqual({ changed: 0 });
+
+    // Export: a header row and one line per enquiry, phones as they are, formulas defused.
+    await call("POST", "/leads/import", { csv: "name,phone\n=HYPERLINK(1),01711999999\n" });
+    const csv = await call("GET", "/leads/export.csv");
+    expect(csv.headers["content-type"]).toContain("text/csv");
+    const lines = csv.body.replace(/^﻿/, "").trim().split("\r\n");
+    expect(lines[0]).toBe("name,phone,email,stage,channel,form,tags,assignee,created");
+    expect(lines).toHaveLength(202);
+    expect(lines[1]).toMatch(/^'=HYPERLINK\(1\),\+8801711999999,/);
+    await app.close();
+  });
+});

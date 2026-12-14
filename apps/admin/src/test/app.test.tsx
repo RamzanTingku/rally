@@ -238,6 +238,72 @@ describe("sign-in and sign-up", () => {
 });
 
 describe("inbox", () => {
+  it("acts on chosen enquiries at once and lists the rows a CSV import couldn't take (FR-3.17)", async () => {
+    const lead = (id: string, name: string, tags: string[] = []) => ({
+      id,
+      name,
+      phone: "+8801712345678",
+      email: null,
+      stage: "new",
+      channel: "form",
+      formTitle: null,
+      answers: {},
+      createdAt: "2026-12-13T09:00:00.000Z",
+      tags,
+    });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/leads": () => ({
+        status: 200,
+        body: { leads: [lead("l_1", "Rina", ["vip"]), lead("l_2", "Tanvir"), lead("l_3", "Mitu")] },
+      }),
+      "/team": () => ({
+        status: 200,
+        body: { myRole: "owner", members: [{ userId: "u_9", name: "Karim" }], invites: [] },
+      }),
+      "/leads/bulk": () => ({ status: 200, body: { changed: 2 } }),
+      "/leads/import": () => ({
+        status: 200,
+        body: { imported: 0, failed: [{ row: 3, message: '"12345" isn\'t a valid mobile number' }] },
+      }),
+    });
+    render(<App history={at("/inbox")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("vip")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Choose Rina" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Choose Mitu" }));
+    expect(screen.getByText("2 chosen")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Move to stage" }), { target: { value: "contacted" } });
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/leads/bulk")?.body).toEqual({
+        ids: ["l_1", "l_3"],
+        action: "stage",
+        stage: "contacted",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("2 chosen")).toBeNull());
+    // Choose all, then assign.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Choose all shown" }));
+    expect(screen.getByText("3 chosen")).toBeTruthy();
+    await screen.findByRole("option", { name: "Karim" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Assign to" }), { target: { value: "u_9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === "/leads/bulk")[1]?.body).toEqual({
+        ids: ["l_1", "l_2", "l_3"],
+        action: "assign",
+        userId: "u_9",
+      }),
+    );
+    // Import: the failed rows are listed.
+    const file = new File(["name,phone\nRina,01711000001\nTanvir,12345\n"], "leads.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText("Choose a CSV file to import"), { target: { files: [file] } });
+    expect((await screen.findByText(/Nothing was imported/)).textContent).toContain("Row 3");
+    expect(calls.find((c) => c.path === "/leads/import")?.body).toEqual({
+      csv: "name,phone\nRina,01711000001\nTanvir,12345\n",
+    });
+  });
+
   it("lists enquiries newest first with the form link to share", async () => {
     fakeApi({
       "/leads": () => ({
