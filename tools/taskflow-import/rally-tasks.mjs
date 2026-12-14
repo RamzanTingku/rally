@@ -617,7 +617,7 @@ export const epics = [
     ]),
     feature("Admin usability", "Audit log screen, global search, states and visual polish.", [
       story("Audit trail screen", "As an agency owner, I want to see who changed what, so that I can answer questions and spot mistakes.", [
-        t("Audit log screen with filters and export", "H", ["admin"], "FR-14.4", "Entries can't be edited", { pts: 2 }),
+        t("Audit log screen with filters and export", "H", ["admin"], "FR-14.4", "Entries can't be edited", { pts: 2, done: true }),
       ]),
       story("Find anything fast", "As an agency user, I want one search box for leads, clients and events, so that I never hunt through menus.", [
         t("Global search (Ctrl/⌘-K)", "M", ["admin", "api"], "FR-14.6", "Results within 300 ms for 50,000 records", { pts: 3 }),

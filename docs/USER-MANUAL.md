@@ -333,6 +333,16 @@ If the payment fails or is cancelled, nothing changes and the client can try aga
 
 **Setting it up (test mode, free):** register a sandbox store at developer.sslcommerz.com. Put the store ID and password from the email into `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in `.env`, then restart Rally. In the sandbox no real money moves: use SSLCommerz's test cards and test mobile wallets.
 
+### The audit log: who did what
+
+**Settings → Audit log** lists everything that happened in your agency for the last year, newest first: who did it, what they did, and when. Nobody can change or delete an entry, not even the owner.
+
+- **Who sees it:** the owner sees everything. Finance sees only the money entries (bills, expenses, invoices and payments). Planners don't see it.
+- **Filters:** pick dates, an action (for example "Vendor bill paid") or a person.
+- **"Rally or the client"** in the Who column means nobody on your team did it, for example a client sending a form or paying online.
+- **Download CSV** saves what you see, to open in Excel or Google Sheets.
+- **Show older** loads more when there are many entries.
+
 ## 13. Running an event: agenda, checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.
