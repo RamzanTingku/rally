@@ -15,6 +15,11 @@ declare module "fastify" {
 export const FILE_KINDS = {
   image: { types: { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }, maxBytes: 10 * 1024 * 1024 },
   document: { types: { "application/pdf": ".pdf" }, maxBytes: 20 * 1024 * 1024 },
+  /** An event's contracts, designs and menus (FR-6.5). */
+  "event-document": {
+    types: { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" },
+    maxBytes: 20 * 1024 * 1024,
+  },
   receipt: {
     types: { "image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf" },
     maxBytes: 10 * 1024 * 1024,

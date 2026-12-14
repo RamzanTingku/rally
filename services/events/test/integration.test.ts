@@ -711,3 +711,94 @@ describe.runIf(() => available)("plan limit: active events (FR-1.2)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("event documents (FR-6.5)", () => {
+  it("signs an upload limited to type and size, records it, shares it by flag, and keeps agencies apart", async () => {
+    const env = {
+      ...process.env,
+      S3_BUCKET: "rally-files",
+      S3_ENDPOINT: "http://127.0.0.1:9000",
+      S3_ACCESS_KEY_ID: "test-key",
+      S3_SECRET_ACCESS_KEY: "test-secret",
+    };
+    const { app, contextHeaders } = await testService(service, { pool, env });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const call = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const ev = (await call("POST", "/events", { name: "Rina & Arif", type: "wedding", clientName: "Rina" })).json().id;
+    const pdf = { name: "Venue contract.pdf", contentType: "application/pdf", size: 120_000 };
+
+    expect(
+      (await call("POST", `/events/${ev}/documents/uploads`, { ...pdf, contentType: "application/zip" })).statusCode,
+    ).toBe(400);
+    expect((await call("POST", `/events/${ev}/documents/uploads`, { ...pdf, size: 21 * 1024 * 1024 })).statusCode).toBe(
+      400,
+    );
+    const ticket = (await call("POST", `/events/${ev}/documents/uploads`, pdf)).json();
+    expect(ticket.key).toMatch(new RegExp(`^t:${tenantId}/event-document/[0-9A-Z]{26}\\.pdf$`));
+    expect(ticket.headers).toEqual({ "content-type": "application/pdf", "content-length": "120000" });
+    expect(ticket.url).toContain("X-Amz-Signature=");
+
+    // Another agency's key can't be claimed.
+    expect(
+      (await call("POST", `/events/${ev}/documents`, { ...pdf, key: `t:${ulid()}/event-document/x.pdf` })).statusCode,
+    ).toBe(400);
+    const doc = await call("POST", `/events/${ev}/documents`, { ...pdf, key: ticket.key });
+    expect(doc.statusCode).toBe(201);
+    expect(doc.json()).toMatchObject({ name: "Venue contract.pdf", sharedWithClient: false, sharedBookingIds: [] });
+    expect((await call("POST", `/events/${ev}/documents`, { ...pdf, key: ticket.key })).statusCode).toBe(409);
+    const id = doc.json().id;
+
+    // Share with the client and the caterer booked for this event, not with a stranger's booking.
+    const vendor = (await call("POST", "/vendors", { name: "Dhaka Kitchen", category: "catering" })).json();
+    const booking = (
+      await call("POST", `/events/${ev}/bookings`, {
+        vendorId: vendor.id,
+        service: "Dinner for 80",
+        amountMinor: 5_000_000,
+      })
+    ).json();
+    expect((await call("PATCH", `/events/${ev}/documents/${id}`, { sharedBookingIds: [ulid()] })).statusCode).toBe(400);
+    const shared = await call("PATCH", `/events/${ev}/documents/${id}`, {
+      sharedWithClient: true,
+      sharedBookingIds: [booking.id],
+    });
+    expect(shared.json()).toMatchObject({ sharedWithClient: true, sharedBookingIds: [booking.id] });
+
+    const download = (await call("GET", `/events/${ev}/documents/${id}/download`)).json();
+    expect(download.url).toContain(encodeURIComponent(ticket.key).replace(/%2F/g, "/"));
+    expect(download.url).toContain("Venue%20contract.pdf");
+
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await call("GET", `/events/${ev}/documents`, undefined, other)).statusCode).toBe(404);
+    expect((await call("GET", `/events/${ev}/documents/${id}/download`, undefined, other)).statusCode).toBe(404);
+    expect((await call("GET", `/events/${ev}/documents`)).json().documents).toHaveLength(1);
+    expect((await call("DELETE", `/events/${ev}/documents/${id}`)).statusCode).toBe(204);
+    expect((await call("GET", `/events/${ev}/documents`)).json().documents).toHaveLength(0);
+    await app.close();
+  });
+
+  it("says so plainly when file storage isn't set up", async () => {
+    const { app, contextHeaders } = await testService(service, { pool, env: { ...process.env, S3_BUCKET: "" } });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const ev = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/events",
+        headers: as,
+        payload: { name: "X", type: "other", clientName: "Y" },
+      })
+    ).json().id;
+    const res = await app.inject({
+      method: "POST",
+      url: `/v1/events/${ev}/documents/uploads`,
+      headers: as,
+      payload: { name: "a.pdf", contentType: "application/pdf", size: 10 },
+    });
+    expect(res.statusCode).toBe(502);
+    expect(res.json().detail).toBe("File storage isn't set up on this Rally server");
+    await app.close();
+  });
+});

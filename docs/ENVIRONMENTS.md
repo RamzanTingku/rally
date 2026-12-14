@@ -146,6 +146,7 @@ Dev sends **real** emails. Sign up and invite only addresses you control or peop
 1. In Cloudflare, under **R2**, create a private bucket `rally-dev`.
 2. Create an API token limited to that bucket.
 3. Fill in `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+4. Browsers upload event documents straight to the bucket, so add a CORS rule under the bucket's **Settings → CORS policy**: allow `PUT` and `GET` from the admin's address (for example `https://dev-admin.example.com`), with the headers `content-type` and `content-length`. Locally, MinIO allows any origin, so nothing is needed.
 
 ### 4.7 Payments (SSLCommerz sandbox)
 

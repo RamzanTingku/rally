@@ -361,6 +361,7 @@ A map for developers: for each step in [MVP.md](MVP.md), the service that owns i
 |---|---|---|---|---|
 | Sign up, sign in | identity, tenancy | `users`, `sessions`, `tenants` | `/auth/*`, `/tenant` | `apps/admin/src/auth-pages.tsx` |
 | Team and roles | identity, gateway | `memberships`, `invites` | `/team`, `/team/invites`, `/public/invites/:token` | `apps/admin/src/team.tsx` (Settings), `JoinPage` |
+| Event documents | events | `event_documents` (files in the private bucket) | `/events/:id/documents`, `/events/:id/documents/uploads` | `documents.tsx` on the event page |
 | Enquiries | leads | `forms`, `contacts`, `leads`, `lead_events`, `reminders`, `assignment_rules` | `/public/forms/*`, `/leads`, `/leads/assignment-rules` | `inbox.tsx`, `pipeline.tsx`, `assignment.tsx` (Settings) |
 | Quotes | sales | `quotes`, `quote_lines`, `catalog_*` | `/quotes`, `/quotes/:id/send`, `/public/quotes/:token` | `quotes.tsx`, portal `app/q/[token]` |
 | Booking on acceptance | events, money (bus handlers) | `events`, `invoices` | event `quote.accepted` → event + 30/50/20 invoices; `invoice.paid` → Confirmed | `events.tsx` |

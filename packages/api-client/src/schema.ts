@@ -318,6 +318,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The event's documents, newest first */
+        get: operations["events_getEventsIdDocuments"];
+        put?: never;
+        /** Record an uploaded document on the event */
+        post: operations["events_postEventsIdDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/documents/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a signed URL to upload an event document (PDF or image, up to 20 MB) */
+        post: operations["events_postEventsIdDocumentsUploads"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a document from the event */
+        delete: operations["events_deleteEventsIdDocumentsDocId"];
+        options?: never;
+        head?: never;
+        /** Rename a document or choose who it is shared with: the client, and vendor bookings */
+        patch: operations["events_patchEventsIdDocumentsDocId"];
+        trace?: never;
+    };
+    "/v1/events/{id}/documents/{docId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A 10-minute link to download the document */
+        get: operations["events_getEventsIdDocumentsDocIdDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{id}/guests": {
         parameters: {
             query?: never;
@@ -2601,6 +2671,210 @@ export interface operations {
                         status: string;
                         vendorId: string;
                         vendorName: string;
+                    };
+                };
+            };
+        };
+    };
+    events_getEventsIdDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documents: {
+                            contentType: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            id: string;
+                            name: string;
+                            sharedBookingIds: string[];
+                            sharedWithClient: boolean;
+                            sizeBytes: number;
+                            uploadedBy: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    contentType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+                    key: string;
+                    name: string;
+                    size: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contentType: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        id: string;
+                        name: string;
+                        sharedBookingIds: string[];
+                        sharedWithClient: boolean;
+                        sizeBytes: number;
+                        uploadedBy: string;
+                    };
+                };
+            };
+        };
+    };
+    events_postEventsIdDocumentsUploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    contentType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+                    name: string;
+                    size: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        expiresAt: string;
+                        headers: {
+                            [key: string]: string;
+                        };
+                        key: string;
+                        /** @enum {string} */
+                        method: "PUT";
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    events_deleteEventsIdDocumentsDocId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                docId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_patchEventsIdDocumentsDocId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                docId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    sharedBookingIds?: string[];
+                    sharedWithClient?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contentType: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        id: string;
+                        name: string;
+                        sharedBookingIds: string[];
+                        sharedWithClient: boolean;
+                        sizeBytes: number;
+                        uploadedBy: string;
+                    };
+                };
+            };
+        };
+    };
+    events_getEventsIdDocumentsDocIdDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                docId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        expiresAt: string;
+                        url: string;
                     };
                 };
             };
