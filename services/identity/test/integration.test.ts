@@ -640,6 +640,27 @@ describe.runIf(() => available)("trial reminders and read-only mode (FR-1.4)", (
     });
     expect(mail.sent[0]!.text).toMatch(/15 January 2027/);
 
+    // A new enquiry given to the planner by the agency's rule (FR-3.15) reaches them by email.
+    const leadId = ulid();
+    await deliver("lead.assigned", { leadId, assigneeUserId: plannerId, rule: "round-robin" });
+    expect(mail.sent).toHaveLength(2);
+    expect(mail.sent[1]).toMatchObject({
+      to: `${plannerId.toLowerCase()}@example.com`,
+      subject: "A new enquiry is yours in Rally",
+    });
+    expect(mail.sent[1]!.text).toContain(`http://app.test/pipeline?lead=${leadId}`);
+    // Someone suspended since then gets nothing.
+    await pool.query("UPDATE memberships SET suspended_at = now() WHERE tenant_id = $1 AND user_id = $2", [
+      tenantId,
+      plannerId,
+    ]);
+    await deliver("lead.assigned", { leadId: ulid(), assigneeUserId: plannerId, rule: "form" });
+    expect(mail.sent).toHaveLength(2);
+    await pool.query("UPDATE memberships SET suspended_at = NULL WHERE tenant_id = $1 AND user_id = $2", [
+      tenantId,
+      plannerId,
+    ]);
+
     const s = await tokens.startSession(plannerId);
     const before = await tokens.switchTenant(plannerId, s.sessionId, tenantId);
     expect(verifyAccessToken(before.accessToken, keys.publicKey).readOnly).toBeUndefined();

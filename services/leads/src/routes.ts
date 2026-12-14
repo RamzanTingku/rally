@@ -1,13 +1,14 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError, checkPlanLimit } from "@rally/service-kit";
+import { AppError, checkPlanLimit, hasRole } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { leadStore, STAGES, type FormRow } from "./db/store.js";
 import { CONSENT_TEXT } from "./forms.js";
 import { normalisePhone, validateAnswers } from "./submissions.js";
 import { csvLine, parseCsv } from "./csv.js";
 import type { ImportRow } from "./db/store.js";
+import { ASSIGN_MODES, getRules, saveRules } from "./db/assignment.js";
 
 const Label = z.object({ en: z.string(), bn: z.string() });
 const Field = z.object({
@@ -725,6 +726,54 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
       const form = await store().updateForm(inAgency(req), req.params.id, req.body);
       if (!form) throw new AppError("not-found", "No such form");
       return settingsOf(form);
+    },
+  );
+
+  const Rules = z.object({
+    mode: z.enum(ASSIGN_MODES),
+    /** Who takes turns, in order. */
+    members: z.array(z.string().length(26)).max(100),
+    /** Form id to the member who gets that form's enquiries (by-form). */
+    byForm: z.record(z.string().length(26), z.string().length(26)),
+  });
+  v1.get(
+    "/leads/assignment-rules",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Who gets new enquiries: off, round-robin, or by form (FR-3.15)",
+        response: { 200: Rules },
+      },
+    },
+    async (req) => getRules(pool(), inAgency(req)),
+  );
+  v1.put(
+    "/leads/assignment-rules",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "Set who gets new enquiries (owners only)",
+        description:
+          "round-robin takes turns through members; by-form sends each listed form to its person and takes turns for the rest.",
+        body: Rules,
+        response: { 200: Rules },
+      },
+    },
+    async (req) => {
+      const tenantId = inAgency(req);
+      if (!req.rallyContext || !hasRole(req.rallyContext, "owner"))
+        throw new AppError("forbidden", "Only an owner can change who gets new enquiries");
+      const rules = { ...req.body, members: [...new Set(req.body.members)] };
+      if (rules.mode === "round-robin" && !rules.members.length)
+        throw new AppError("validation", "Choose at least one person to take turns", {
+          errors: [{ path: "members", message: "Choose at least one person" }],
+        });
+      if (rules.mode === "by-form" && !rules.members.length && !Object.keys(rules.byForm).length)
+        throw new AppError("validation", "Choose a person for at least one form, or people to take turns", {
+          errors: [{ path: "byForm", message: "Choose at least one person" }],
+        });
+      await saveRules(pool(), tenantId, rules);
+      return rules;
     },
   );
 }

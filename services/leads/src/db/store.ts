@@ -3,6 +3,7 @@ import { leadCreated } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbClient, type DbPool, type Queryable } from "@rally/service-kit/db";
 import { DEFAULT_ENQUIRY, type FormField } from "../forms.js";
+import { assignNewLead } from "./assignment.js";
 
 export interface FormRow {
   id: string;
@@ -302,6 +303,7 @@ export function leadStore(pool: DbPool) {
           { leadId, channel: "form", formId: s.form.id, ...(s.utm ? { utm: s.utm } : {}) },
           { tenantId: s.tenantId },
         );
+        await assignNewLead(tx, { tenantId: s.tenantId, leadId, formId: s.form.id });
         return { leadId, contactId };
       });
     },

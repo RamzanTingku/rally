@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
+import { AssignmentSettings } from "./assignment";
 import { AuditLog } from "./audit";
 import { BrandingSettings } from "./branding";
 import { useI18n, type MessageKey } from "./i18n";
@@ -189,6 +190,7 @@ export function TeamPage() {
           ))}
         </tbody>
       </table>
+      {team.data && <AssignmentSettings people={team.data.members} owner={owner} />}
       <BrandingSettings />
       {(team.data?.myRole === "owner" || team.data?.myRole === "finance") && (
         <AuditLog role={team.data.myRole} people={team.data.members.map((m) => ({ userId: m.userId, name: m.name }))} />

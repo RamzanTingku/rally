@@ -324,7 +324,7 @@ export const epics = [
       ]),
       story("Keep the lead list clean", "As an agency owner, I want duplicates merged, leads assigned fairly and bulk tools, so that the list stays useful as it grows.", [
         t("Duplicate detection and merge", "M", ["api", "admin"], "FR-3.14", "Merge keeps every timeline entry", { pts: 3, done: true }),
-        t("Assignment rules: round-robin or by form", "M", ["api"], "FR-3.15", "9 leads across 3 planners → 3 each", { pts: 2 }),
+        t("Assignment rules: round-robin or by form", "M", ["api"], "FR-3.15", "9 leads across 3 planners → 3 each", { pts: 2, done: true }),
         t("Bulk actions and CSV import/export for leads", "M", ["admin", "api"], "FR-3.17", "200 leads updated within 5 s; import reports failed rows", { pts: 3, done: true }),
       ]),
     ]),

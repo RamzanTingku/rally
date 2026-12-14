@@ -154,3 +154,19 @@ export const tenantPlans = pgTable("tenant_plans", {
   plan: varchar("plan", { length: 20 }).notNull(),
   updatedAt: at("updated_at").notNull().defaultNow(),
 });
+
+/**
+ * Who gets new enquiries (FR-3.15). round-robin takes turns through `members`; by-form sends each form's
+ * enquiries to its person in `byForm` and takes turns for the rest. `turn` counts assignments so far.
+ */
+export const assignmentRules = pgTable("assignment_rules", {
+  tenantId: char("tenant_id", { length: 26 }).primaryKey(),
+  mode: varchar("mode", { length: 12 }).notNull().default("off"),
+  members: char("members", { length: 26 })
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
+  byForm: jsonb("by_form").$type<Record<string, string>>().notNull().default({}),
+  turn: integer("turn").notNull().default(0),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
