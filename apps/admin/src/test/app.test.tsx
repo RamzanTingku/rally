@@ -1652,13 +1652,14 @@ describe("team (FR-2.4)", () => {
         },
       }),
       "/team/members/u_2/resume": () => ({ status: 204 }),
+      "/audit-log": () => ({ status: 200, body: { entries: [], actions: [] } }),
       "/team/invites": () => ({
         status: 201,
         body: { id: "i_1", email: "rina@example.test", role: "finance", expiresAt: "2026-12-20T00:00:00.000Z" },
       }),
     });
     render(<App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
-    expect(await screen.findByText("Ayesha Rahman")).toBeTruthy();
+    expect(await screen.findByText("Ayesha Rahman", { selector: "b" })).toBeTruthy();
     // FR-2.4: a suspended member is marked, and the owner can resume them.
     expect(screen.getByText("Suspended")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
@@ -1684,6 +1685,85 @@ describe("team (FR-2.4)", () => {
         footer: "Gulshan 2, Dhaka",
       }),
     );
+  });
+
+  it("shows the audit log to the owner with names, filters and a CSV, and hides it from planners (FR-14.4)", async () => {
+    const team = (myRole: string) => ({
+      status: 200,
+      body: {
+        myRole,
+        members: [{ userId: "u_1", name: "Ayesha Rahman", email: "ayesha@example.test", role: myRole, you: true }],
+        invites: [],
+      },
+    });
+    let role = "owner";
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/tenant/branding": () => ({
+        status: 200,
+        body: { color: null, logoUrl: null, senderName: null, footer: null, contactPhone: null },
+      }),
+      "/team": () => team(role),
+      "/audit-log": () => ({
+        status: 200,
+        body: {
+          entries: [
+            {
+              id: "a_2",
+              at: "2026-12-13T05:00:00.000Z",
+              actorId: "u_1",
+              action: "bill.paid",
+              entity: "bill",
+              entityId: "b_1",
+              summary: {
+                billId: "b_1",
+                vendorName: "Dhaka Kitchen",
+                amount: { amountMinor: 1_500_000, currency: "BDT" },
+                method: "cash",
+              },
+            },
+            {
+              id: "a_1",
+              at: "2026-12-12T05:00:00.000Z",
+              actorId: null,
+              action: "lead.created",
+              entity: "lead",
+              entityId: "l_1",
+              summary: { leadId: "l_1", channel: "form" },
+            },
+          ],
+          actions: ["bill.paid", "lead.created"],
+        },
+      }),
+    });
+    const { unmount } = render(
+      <App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />,
+    );
+    const rows = await screen.findAllByTestId("audit-entry");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toContain("Ayesha Rahman");
+    expect(rows[0]!.textContent).toContain("Vendor bill paid");
+    expect(rows[0]!.textContent).toContain("Dhaka Kitchen");
+    expect(rows[0]!.textContent).toContain("15,000.00");
+    expect(rows[0]!.textContent).not.toContain("b_1");
+    expect(rows[1]!.textContent).toContain("Rally or the client");
+    expect(rows[1]!.textContent).toContain("New enquiry");
+    // Filters go to the API.
+    fireEvent.change(screen.getByLabelText("Action"), { target: { value: "bill.paid" } });
+    fireEvent.change(screen.getByLabelText("Person"), { target: { value: "u_1" } });
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/audit-log" && c.query === "action=bill.paid&actorId=u_1")).toBe(true),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download CSV" })).toHaveProperty("disabled", false));
+    unmount();
+
+    // A planner doesn't see it, and the screen never asks for it.
+    role = "planner";
+    calls.length = 0;
+    render(<App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    expect(await screen.findByText("Ayesha Rahman", { selector: "b" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Audit log" })).toBeNull();
+    expect(calls.some((c) => c.path === "/audit-log")).toBe(false);
   });
 
   it("joins from the emailed link with a name and password", async () => {

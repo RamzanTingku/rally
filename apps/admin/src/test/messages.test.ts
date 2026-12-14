@@ -31,3 +31,23 @@ describe("admin messages (NFR-10)", () => {
     expect(keys.filter((k) => bn[k] === en[k] && words(en[k]).length > 2 && !SAME.has(en[k].trim()))).toEqual([]);
   });
 });
+
+describe("audit log details (FR-14.4)", () => {
+  it("shows names, amounts and methods, never ids", async () => {
+    const { details } = await import("../audit");
+    const money = (m: number, c: string) => `${c} ${(m / 100).toFixed(2)}`;
+    expect(
+      details(
+        {
+          billId: "b_1",
+          vendorName: "Dhaka Kitchen",
+          amount: { amountMinor: 1500, currency: "BDT" },
+          method: "cash",
+          note: "",
+        },
+        money,
+      ),
+    ).toBe("Dhaka Kitchen · BDT 15.00 · cash");
+    expect(details({ leadId: "l_1" }, money)).toBe("");
+  });
+});
