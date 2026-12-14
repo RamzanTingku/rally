@@ -53,6 +53,8 @@ export function teamRoutes(
     name: z.string(),
     email: z.string(),
     role: z.string(),
+    /** Every role, main role first (FR-2.10). */
+    roles: z.array(z.string()),
     you: z.boolean(),
     suspended: z.boolean(),
   });
@@ -74,9 +76,10 @@ export function teamRoutes(
         name: string;
         email: string;
         role: string;
+        extra_roles: string[];
         suspended: boolean;
       }>(
-        `SELECT m.user_id, u.name, u.email, m.role, m.suspended_at IS NOT NULL AS suspended FROM memberships m JOIN users u ON u.id = m.user_id
+        `SELECT m.user_id, u.name, u.email, m.role, m.extra_roles, m.suspended_at IS NOT NULL AS suspended FROM memberships m JOIN users u ON u.id = m.user_id
          WHERE m.tenant_id = $1 ORDER BY m.created_at`,
         [m.tenantId],
       );
@@ -92,6 +95,7 @@ export function teamRoutes(
           name: r.name,
           email: r.email,
           role: r.role,
+          roles: [r.role, ...r.extra_roles.filter((x) => x !== r.role)],
           you: r.user_id === m.userId,
           suspended: r.suspended,
         })),
@@ -188,9 +192,13 @@ export function teamRoutes(
     {
       schema: {
         tags: ["identity"],
-        summary: "Change a member's role",
+        summary: "Change a member's roles",
+        description:
+          "Send `roles` to give several (FR-2.10): the member may do what any of them allows. Owner can't be combined. `role` alone still works.",
         params: z.object({ userId: z.string().length(26) }),
-        body: z.object({ role: Role }),
+        body: z
+          .object({ role: Role.optional(), roles: z.array(Role).min(1).max(3).optional() })
+          .refine((b) => b.role || b.roles, "Give role or roles"),
         response: { 204: z.null() },
       },
     },
@@ -201,12 +209,17 @@ export function teamRoutes(
         [m.tenantId, req.params.userId],
       );
       if (!cur.rows[0]) throw new AppError("not-found", "No such member");
-      if (cur.rows[0].role === "owner" && req.body.role !== "owner" && (await owners(m.tenantId)) < 2)
+      const roles = [...new Set(req.body.roles ?? [req.body.role!])];
+      if (roles.includes("owner") && roles.length > 1)
+        throw new AppError("validation", "An owner can already do everything; give owner on its own");
+      const [main, ...extra] = roles as [string, ...string[]];
+      if (cur.rows[0].role === "owner" && main !== "owner" && (await owners(m.tenantId)) < 2)
         throw new AppError("conflict", "The agency needs at least one owner");
-      await d.pool.query("UPDATE memberships SET role = $3 WHERE tenant_id = $1 AND user_id = $2", [
+      await d.pool.query("UPDATE memberships SET role = $3, extra_roles = $4 WHERE tenant_id = $1 AND user_id = $2", [
         m.tenantId,
         req.params.userId,
-        req.body.role,
+        main,
+        extra,
       ]);
       return reply.code(204).send(null);
     },

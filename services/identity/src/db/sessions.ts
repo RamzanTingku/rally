@@ -18,6 +18,16 @@ export function sessionStore(pool: DbPool) {
         .where(eq(tenantPlans.tenantId, tenantId));
       return t?.status === "read_only";
     },
+    /** Every role the member holds in the agency, main role first (FR-2.10); empty when not an active member. */
+    async rolesIn(userId: string, tenantId: string): Promise<string[]> {
+      const [m] = await db
+        .select({ role: memberships.role, extra: memberships.extraRoles })
+        .from(memberships)
+        .where(
+          and(eq(memberships.userId, userId), eq(memberships.tenantId, tenantId), isNull(memberships.suspendedAt)),
+        );
+      return m ? [m.role, ...m.extra.filter((r) => r !== m.role)] : [];
+    },
     async roleIn(userId: string, tenantId: string): Promise<string | undefined> {
       const [m] = await db
         .select({ role: memberships.role })

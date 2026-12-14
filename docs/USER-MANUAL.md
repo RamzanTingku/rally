@@ -280,7 +280,7 @@ Until they join, the invitation shows in grey under your team, with the date the
 | **Planner** | everything | enquiries, quotes, catalogue, events, checklists, vendors and expenses |
 | **Finance** | everything | invoices, payments and expenses |
 
-If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
+If someone tries something their role can't do, Rally says so and asks them to ask an owner. Owners can change a person's role or **Remove** them. A person can be **Planner + Finance**: they can then do what either role allows. Every agency always keeps at least one owner. A role change takes effect within 15 minutes.
 
 ### Your branding
 

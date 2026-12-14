@@ -1,0 +1,1 @@
+ALTER TABLE "memberships" ADD COLUMN "extra_roles" varchar(30)[] DEFAULT '{}'::varchar[] NOT NULL;

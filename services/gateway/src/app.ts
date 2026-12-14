@@ -56,7 +56,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
           const token = bearerToken(req.headers.authorization);
           if (!token) throw new AppError("unauthenticated", "Sign in first");
           principal = await verify(token);
-          checkRole(principal.role, req.method, path);
+          checkRole(principal.role, req.method, path, principal.roles);
           checkReadOnly(principal.readOnly, req.method, path);
         }
 
@@ -95,6 +95,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
             ...(principal?.tenantId ? { tenantId: principal.tenantId } : {}),
             ...(principal?.sessionId ? { sessionId: principal.sessionId } : {}),
             ...(principal?.role ? { role: principal.role } : {}),
+            ...(principal?.roles ? { roles: principal.roles } : {}),
             permissions: principal?.permissions ?? [],
             ...(typeof traceparent === "string" ? { traceparent } : {}),
           },

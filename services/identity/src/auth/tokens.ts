@@ -35,7 +35,8 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
   // The role in the agency rides in the token, so the gateway can apply role limits (FR-2.10).
   // A role change reaches the user at their next refresh, within 15 minutes.
   const access = async (userId: string, sessionId: string, tenantId: string | null | undefined) => {
-    const role = tenantId ? await store.roleIn(userId, tenantId) : undefined;
+    const roles = tenantId ? await store.rolesIn(userId, tenantId) : [];
+    const role = roles[0];
     // A read-only agency (FR-1.4) reaches its members at their next refresh, within 15 minutes.
     const readOnly = tenantId ? await store.tenantReadOnly(tenantId) : false;
     return signAccessToken(
@@ -44,6 +45,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
         sessionId,
         ...(tenantId ? { tenantId } : {}),
         ...(role ? { role } : {}),
+        ...(roles.length > 1 ? { roles } : {}),
         ...(readOnly ? { readOnly } : {}),
       },
       signingKey,

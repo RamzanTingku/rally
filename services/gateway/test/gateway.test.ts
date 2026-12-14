@@ -132,6 +132,27 @@ describe("gateway", () => {
     await app.close();
   });
 
+  it("lets a member with several roles do what any of them allows, and passes the roles on (FR-2.10)", async () => {
+    const access = generateContextKeys();
+    const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });
+    const both = signAccessToken(
+      { userId: "u_3", tenantId: "t_beta", role: "planner", roles: ["planner", "finance"] },
+      access.privateKey,
+    );
+    const call = (token: string, url: string) =>
+      app.inject({ method: "POST", url, headers: { authorization: `Bearer ${token}` }, payload: {} });
+    expect((await call(both, "/v1/quotes")).statusCode).not.toBe(403);
+    expect((await call(both, "/v1/invoices")).statusCode).not.toBe(403);
+    await app.inject({ method: "GET", url: "/v1/quotes", headers: { authorization: `Bearer ${both}` } });
+    expect(seen.at(-1)!.ctx).toMatchObject({ role: "planner", roles: ["planner", "finance"] });
+    const tenancy = await call(both, "/v1/tenant/branding");
+    expect(tenancy.statusCode).toBe(403);
+    expect(tenancy.json().detail).toMatch(/planner and finance can't make this change/);
+    const financeOnly = signAccessToken({ userId: "u_4", tenantId: "t_beta", role: "finance" }, access.privateKey);
+    expect((await call(financeOnly, "/v1/quotes")).statusCode).toBe(403);
+    await app.close();
+  });
+
   it("keeps a read-only agency to reading, sign-in and billing, with a 402 (FR-1.4)", async () => {
     const access = generateContextKeys();
     const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });

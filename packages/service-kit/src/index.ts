@@ -13,6 +13,7 @@ export {
   CONTEXT_HEADER,
   CONTEXT_TTL_SECONDS,
   generateContextKeys,
+  hasRole,
   privateKeyFrom,
   publicKeyFrom,
   requireContext,

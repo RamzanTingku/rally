@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { EVENTS, type EventDefinition } from "@rally/contracts";
-import { AppError, on, type Handler } from "@rally/service-kit";
+import { AppError, hasRole, on, type Handler } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 
 /** The id field that names what an event is about, in order of preference. */
@@ -78,7 +78,8 @@ export function auditRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
       if (!tenantId) throw new AppError("forbidden", "Choose an agency first");
       if (!deps.pool) throw new AppError("internal", "No database");
       // The owner sees everything, finance the money entries, planners nothing (SRS role matrix).
-      const role = req.rallyContext.role;
+      const ctx = req.rallyContext;
+      const role = hasRole(ctx, "owner") ? "owner" : hasRole(ctx, "finance") ? "finance" : ctx.role;
       if (role !== "owner" && role !== "finance")
         throw new AppError("forbidden", "Only the owner and finance can see the audit log");
       const only = role === "finance" ? [...MONEY_ENTITIES] : null;

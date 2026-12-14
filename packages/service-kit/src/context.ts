@@ -15,10 +15,16 @@ export interface RallyContext {
   sessionId?: string;
   /** The member's role in the agency: owner, planner or finance (FR-2.10) */
   role?: string;
+  /** Every role when the member holds more than one (FR-2.10); use hasRole() to check. */
+  roles?: string[];
   permissions: string[];
   /** W3C traceparent, so the service's spans join the gateway's trace. */
   traceparent?: string;
 }
+
+/** True when the member holds this role, as their main role or one of several (FR-2.10). */
+export const hasRole = (c: Pick<RallyContext, "role" | "roles">, role: string): boolean =>
+  c.role === role || (c.roles ?? []).includes(role);
 
 export const CONTEXT_HEADER = "x-rally-context";
 export const CONTEXT_TTL_SECONDS = 60;
@@ -90,6 +96,7 @@ export function verifyContext(
     ...(c.tenantId ? { tenantId: c.tenantId } : {}),
     ...(c.sessionId ? { sessionId: c.sessionId } : {}),
     ...(typeof c.role === "string" ? { role: c.role } : {}),
+    ...(Array.isArray(c.roles) ? { roles: c.roles.filter((r): r is string => typeof r === "string") } : {}),
     permissions: Array.isArray(c.permissions) ? c.permissions : [],
     ...(c.traceparent ? { traceparent: c.traceparent } : {}),
   };

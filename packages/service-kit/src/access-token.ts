@@ -6,6 +6,8 @@ export interface AccessClaims {
   userId: string;
   tenantId?: string;
   role?: string;
+  /** Every role when the member holds more than one, main role first (FR-2.10). */
+  roles?: string[];
   plan?: string;
   sessionId?: string;
   /** The agency can only be read, e.g. its trial ended unpaid (FR-1.4); the gateway refuses changes. */
@@ -25,6 +27,7 @@ interface Wire {
   sub: string;
   tid?: string;
   role?: string;
+  rls?: string[];
   plan?: string;
   sid?: string;
   ro?: true;
@@ -41,6 +44,7 @@ export function signAccessToken(c: AccessClaims, key: KeyObject, now = Date.now(
     sub: c.userId,
     ...(c.tenantId ? { tid: c.tenantId } : {}),
     ...(c.role ? { role: c.role } : {}),
+    ...(c.roles?.length ? { rls: c.roles } : {}),
     ...(c.plan ? { plan: c.plan } : {}),
     ...(c.sessionId ? { sid: c.sessionId } : {}),
     ...(c.readOnly ? { ro: true as const } : {}),
@@ -75,6 +79,7 @@ export function verifyAccessToken(token: unknown, key: KeyObject, now = Date.now
     userId: w.sub,
     ...(w.tid ? { tenantId: w.tid } : {}),
     ...(w.role ? { role: w.role } : {}),
+    ...(Array.isArray(w.rls) && w.rls.every((r) => typeof r === "string") ? { roles: w.rls } : {}),
     ...(w.plan ? { plan: w.plan } : {}),
     ...(w.sid ? { sessionId: w.sid } : {}),
     ...(w.ro === true ? { readOnly: true } : {}),
