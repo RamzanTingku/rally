@@ -8767,6 +8767,12 @@
                         "null"
                       ]
                     },
+                    "contactPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "footer": {
                       "type": [
                         "string",
@@ -8794,6 +8800,7 @@
                     "logoUrl",
                     "senderName",
                     "footer",
+                    "contactPhone",
                     "name"
                   ],
                   "type": "object"
@@ -12378,6 +12385,12 @@
                         "null"
                       ]
                     },
+                    "contactPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "footer": {
                       "type": [
                         "string",
@@ -12401,7 +12414,8 @@
                     "color",
                     "logoUrl",
                     "senderName",
-                    "footer"
+                    "footer",
+                    "contactPhone"
                   ],
                   "type": "object"
                 }
@@ -12426,6 +12440,17 @@
                     "anyOf": [
                       {
                         "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactPhone": {
+                    "anyOf": [
+                      {
+                        "maxLength": 24,
                         "type": "string"
                       },
                       {
@@ -12497,6 +12522,12 @@
                         "null"
                       ]
                     },
+                    "contactPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "footer": {
                       "type": [
                         "string",
@@ -12520,7 +12551,8 @@
                     "color",
                     "logoUrl",
                     "senderName",
-                    "footer"
+                    "footer",
+                    "contactPhone"
                   ],
                   "type": "object"
                 }

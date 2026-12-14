@@ -80,7 +80,11 @@
     "nextAllSet": "All set! See you on {date}.",
     "nextLater": "Nothing to pay right now. Your planner will send the next invoice before it's due.",
     "payOnline": "Pay {amount} online (bKash, Nagad, card)",
-    "paidOnline": "Thank you! Your payment went through, and the invoice is marked paid."
+    "paidOnline": "Thank you! Your payment went through, and the invoice is marked paid.",
+    "contactTitle": "Contact your planner",
+    "contactWhatsapp": "Message on WhatsApp",
+    "contactCall": "Call",
+    "contactMessage": "Hello, this is {name} about booking #{n}: {title}."
   },
   "legal": {
     "updated": "Last updated 13 December 2026",

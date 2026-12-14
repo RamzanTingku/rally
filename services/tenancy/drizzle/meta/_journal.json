@@ -15,6 +15,13 @@
       "when": 1797182244684,
       "tag": "0001_lucky_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797243881829,
+      "tag": "0002_brave_cargill",
+      "breakpoints": true
     }
   ]
 }

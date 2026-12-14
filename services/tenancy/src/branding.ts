@@ -9,9 +9,22 @@ const Branding = z.object({
   logoUrl: z.string().nullable(),
   senderName: z.string().nullable(),
   footer: z.string().nullable(),
+  contactPhone: z.string().nullable(),
 });
 type Branding = z.infer<typeof Branding>;
-const NONE: Branding = { color: null, logoUrl: null, senderName: null, footer: null };
+const NONE: Branding = { color: null, logoUrl: null, senderName: null, footer: null, contactPhone: null };
+
+/**
+ * A phone number in +international form, for wa.me links and the dialler. Spaces and dashes are dropped;
+ * a Bangladeshi mobile written locally (01711-223344) gets +880 in front.
+ */
+export function normalisePhone(raw: string): string | null {
+  const s = raw.replace(/[\s().-]/g, "");
+  if (/^01[3-9]\d{8}$/.test(s)) return `+88${s}`;
+  if (/^\+[1-9]\d{7,14}$/.test(s)) return s;
+  if (/^00[1-9]\d{7,14}$/.test(s)) return `+${s.slice(2)}`;
+  return null;
+}
 const optional = (max: number) =>
   z
     .string()
@@ -27,14 +40,22 @@ async function load(pool: DbPool, tenantId: string): Promise<Branding & { name: 
     logo_url: string | null;
     sender_name: string | null;
     footer: string | null;
+    contact_phone: string | null;
   }>(
-    `SELECT t.name, b.color, b.logo_url, b.sender_name, b.footer FROM tenants t
+    `SELECT t.name, b.color, b.logo_url, b.sender_name, b.footer, b.contact_phone FROM tenants t
      LEFT JOIN branding b ON b.tenant_id = t.id WHERE t.id = $1 AND t.status NOT IN ('closed', 'suspended')`,
     [tenantId],
   );
   const r = rows[0];
   if (!r) throw new AppError("not-found", "No such agency");
-  return { name: r.name, color: r.color, logoUrl: r.logo_url, senderName: r.sender_name, footer: r.footer };
+  return {
+    name: r.name,
+    color: r.color,
+    logoUrl: r.logo_url,
+    senderName: r.sender_name,
+    footer: r.footer,
+    contactPhone: r.contact_phone,
+  };
 }
 
 /** Branding settings (FR-1.6). The admin warns about colours that fail WCAG AA; the API keeps what the owner chose. */
@@ -83,6 +104,18 @@ export function brandingRoutes(app: FastifyInstance, deps: { pool?: DbPool | und
             .transform((v) => v || null),
           senderName: optional(80),
           footer: optional(300),
+          // Empty clears it.
+          contactPhone: z
+            .string()
+            .trim()
+            .max(24)
+            .nullish()
+            .transform((v, ctx) => {
+              if (!v) return null;
+              const p = normalisePhone(v);
+              if (!p) ctx.addIssue({ code: "custom", message: "Use a phone number like +8801711223344" });
+              return p;
+            }),
         }),
         response: { 200: Branding },
       },
@@ -92,10 +125,12 @@ export function brandingRoutes(app: FastifyInstance, deps: { pool?: DbPool | und
       if (req.rallyContext?.role !== "owner") throw new AppError("forbidden", "Only the owner can change branding");
       const b = req.body;
       await pool().query(
-        `INSERT INTO branding (tenant_id, color, logo_url, sender_name, footer) VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO branding (tenant_id, color, logo_url, sender_name, footer, contact_phone)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (tenant_id) DO UPDATE SET color = EXCLUDED.color, logo_url = EXCLUDED.logo_url,
-           sender_name = EXCLUDED.sender_name, footer = EXCLUDED.footer, updated_at = now()`,
-        [tenantId, b.color, b.logoUrl, b.senderName, b.footer],
+           sender_name = EXCLUDED.sender_name, footer = EXCLUDED.footer, contact_phone = EXCLUDED.contact_phone,
+           updated_at = now()`,
+        [tenantId, b.color, b.logoUrl, b.senderName, b.footer, b.contactPhone ?? null],
       );
       const { name: _name, ...saved } = await load(pool(), tenantId);
       return saved;

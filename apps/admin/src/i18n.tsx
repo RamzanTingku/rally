@@ -158,6 +158,9 @@ const en = {
   "brand.logo": "Logo image link (https)",
   "brand.sender": "Emails come from",
   "brand.footer": "Footer (address, phone)",
+  "brand.phone": "WhatsApp and phone number for clients",
+  "brand.phoneHelp":
+    "Clients see Message on WhatsApp and Call buttons on their booking page. Leave empty to hide them.",
   "brand.save": "Save branding",
   "brand.saved": "Saved",
   "brand.preview": "How clients see it",
@@ -811,6 +814,8 @@ const bn: Record<Key, string> = {
   "brand.logo": "লোগো ছবির লিংক (https)",
   "brand.sender": "ইমেইল যার নামে যাবে",
   "brand.footer": "ফুটার (ঠিকানা, ফোন)",
+  "brand.phone": "ক্লায়েন্টদের জন্য হোয়াটসঅ্যাপ ও ফোন নম্বর",
+  "brand.phoneHelp": "ক্লায়েন্টরা তাদের বুকিং পেজে হোয়াটসঅ্যাপে মেসেজ ও কল করার বোতাম দেখবেন। লুকাতে খালি রাখুন।",
   "brand.save": "ব্র্যান্ডিং সেভ করুন",
   "brand.saved": "সেভ হয়েছে",
   "brand.preview": "ক্লায়েন্টরা যেভাবে দেখবেন",
