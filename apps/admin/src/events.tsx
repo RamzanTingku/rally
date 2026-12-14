@@ -122,9 +122,10 @@ export function EventPage() {
   });
   const spent = expenses.data?.totalMinor ?? 0;
   const invoices = useQuery({
-    queryKey: ["invoices", "quote", quoteId],
-    queryFn: () => api<{ invoices: Invoice[] }>(`/invoices?quoteId=${quoteId}`, { token }),
-    enabled: Boolean(quoteId),
+    queryKey: ["invoices", "event", eventId, quoteId],
+    queryFn: () =>
+      api<{ invoices: Invoice[] }>(`/invoices?eventId=${eventId}${quoteId ? `&quoteId=${quoteId}` : ""}`, { token }),
+    enabled: Boolean(token),
   });
   const move = useMutation({
     mutationFn: (status: Status) => api<RallyEvent>(`/events/${eventId}/status`, { token, body: { status } }),
@@ -283,7 +284,7 @@ export function EventPage() {
       <EventTickets eventId={eventId} currency={e.currency} />
       <EventVendors eventId={eventId} currency={e.currency} />
       <EventBills eventId={eventId} currency={e.currency} />
-      <Expenses eventId={eventId} currency={e.currency} />
+      <Expenses eventId={eventId} currency={e.currency} clientName={e.clientName} />
       {e.status === "planning" && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("ev.waitingDeposit")}
@@ -443,10 +444,16 @@ type Expense = {
   mine?: boolean;
   canReview?: boolean;
   paidPersonally?: boolean;
+  splitGroup?: string | null;
+  rebillable?: boolean;
+  rebilledInvoiceId?: string | null;
 };
 
-/** Money paid out for the event (FR-11.1). Its total feeds the event's profit. */
-function Expenses({ eventId, currency }: { eventId: string; currency: string }) {
+/**
+ * Money paid out for the event (FR-11.1). Its total feeds the event's profit. An expense can be split
+ * evenly with other events, or charged on to the client on a new invoice (FR-11.5).
+ */
+function Expenses({ eventId, currency, clientName }: { eventId: string; currency: string; clientName: string }) {
   const { t, lang } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
@@ -461,8 +468,46 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
     enabled: Boolean(token),
   });
   const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
-  const blank = { description: "", paidTo: "", amount: "", method: "cash", paidOn: today, paidPersonally: false };
+  const blank = {
+    description: "",
+    paidTo: "",
+    amount: "",
+    method: "cash",
+    paidOn: today,
+    paidPersonally: false,
+    rebillable: false,
+    splitWith: [] as string[],
+  };
   const [f, setF] = useState(blank);
+  const others = useQuery({
+    queryKey: ["events", session?.tenantId],
+    queryFn: () => api<{ events: { id: string; name: string; status: string }[] }>("/events", { token }),
+    enabled: Boolean(token),
+  });
+  const splitChoices = (others.data?.events ?? []).filter((x) => x.id !== eventId && x.status !== "cancelled");
+  const toBill = (list.data?.expenses ?? []).filter(
+    (x) => x.rebillable && x.status === "approved" && !x.rebilledInvoiceId,
+  );
+  const navigate = useNavigate();
+  const bill = useMutation({
+    mutationFn: () =>
+      api<{ id: string }>("/invoices", {
+        token,
+        body: {
+          clientName,
+          title: t("exp.billTitle"),
+          dueDate: new Date(Date.now() + 6 * 3_600_000 + 7 * 86_400_000).toISOString().slice(0, 10),
+          currency,
+          eventId,
+          lines: [],
+        },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["invoices"] });
+      void navigate({ to: "/finance" as "/" });
+    },
+  });
   // FR-11.2: the recorder fixes a rejected or waiting expense and sends it again.
   const [fixing, setFixing] = useState<string | null>(null);
   const done = () => {
@@ -484,6 +529,7 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           method: f.method,
           paidOn: f.paidOn,
           paidPersonally: f.paidPersonally,
+          ...(fixing ? {} : { rebillable: f.rebillable, splitWith: f.splitWith }),
         },
       }),
     onSuccess: () => {
@@ -522,6 +568,8 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
             {x.description}
             {x.paidTo ? ` · ${x.paidTo}` : ""} <small>· {x.paidOn}</small>
             {x.paidPersonally && <small> · {t("exp.personal")}</small>}
+            {x.splitGroup && <small> · {t("exp.splitPart")}</small>}
+            {x.rebillable && <small> · {x.rebilledInvoiceId ? t("exp.onInvoice") : t("exp.toCharge")}</small>}
             {x.status === "submitted" && (
               <b style={{ marginLeft: 8, fontSize: 12, color: "#a05a00" }}>{t("exp.waiting")}</b>
             )}
@@ -562,6 +610,8 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
                   method: x.method,
                   paidOn: x.paidOn,
                   paidPersonally: x.paidPersonally ?? false,
+                  rebillable: x.rebillable ?? false,
+                  splitWith: [],
                 });
               }}
             >
@@ -635,12 +685,54 @@ function Expenses({ eventId, currency }: { eventId: string; currency: string }) 
           />
           {t("exp.paidMyself")}
         </label>
+        {!fixing && (
+          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={f.rebillable}
+              onChange={(ev) => setF({ ...f, rebillable: ev.target.checked })}
+            />
+            {t("exp.chargeClient")}
+          </label>
+        )}
+        {!fixing && splitChoices.length > 0 && (
+          <details style={{ flexBasis: "100%", fontSize: 13 }}>
+            <summary>
+              {t("exp.splitWith")}
+              {f.splitWith.length > 0 && ` (${f.splitWith.length})`}
+            </summary>
+            <p style={{ margin: "4px 0", color: "var(--color-muted)" }}>{t("exp.splitHelp")}</p>
+            {splitChoices.map((x) => (
+              <label key={x.id} style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  checked={f.splitWith.includes(x.id)}
+                  onChange={(ev) =>
+                    setF({
+                      ...f,
+                      splitWith: ev.target.checked ? [...f.splitWith, x.id] : f.splitWith.filter((id) => id !== x.id),
+                    })
+                  }
+                />{" "}
+                {x.name}
+              </label>
+            ))}
+          </details>
+        )}
         <button type="submit" style={btn} disabled={add.isPending}>
           {fixing ? t("exp.resend") : t("exp.add")}
         </button>
       </form>
-      {(add.error ?? remove.error ?? review.error) && (
-        <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error ?? review.error)!.message}</p>
+      {toBill.length > 0 && (
+        <p style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 0 }}>
+          <span>{t("exp.toBill").replace("{amount}", money(toBill.reduce((a, x) => a + x.amountMinor, 0)))}</span>
+          <button type="button" style={btn} disabled={bill.isPending} onClick={() => bill.mutate()}>
+            {t("exp.bill")}
+          </button>
+        </p>
+      )}
+      {(add.error ?? remove.error ?? review.error ?? bill.error) && (
+        <p style={{ color: "#b3261e" }}>{(add.error ?? remove.error ?? review.error ?? bill.error)!.message}</p>
       )}
     </section>
   );

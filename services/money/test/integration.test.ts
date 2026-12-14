@@ -638,3 +638,82 @@ describe.runIf(() => available)("vendor bill payments (FR-7.5)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("split and rebillable expenses (FR-11.5)", () => {
+  it("splits so the parts add up exactly, approves a split as one, and charges rebillable costs on the next invoice", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const [planner, finance] = [ulid(), ulid()];
+    const as = (userId: string, role: string) => contextHeaders({ userId, tenantId, role });
+    const call = (h: Record<string, string>, method: "GET" | "POST" | "DELETE", url: string, payload?: object) =>
+      app.inject({ method, url: `/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const [a, b, c] = [ulid(), ulid(), ulid()];
+    const listOf = async (eventId: string) =>
+      (await call(as(finance, "finance"), "GET", `/expenses?eventId=${eventId}`)).json();
+
+    // ৳100.00 across three events: 33.34 + 33.33 + 33.33, the remainder on the first.
+    const split = await call(as(finance, "finance"), "POST", "/expenses", {
+      eventId: a,
+      description: "Shared generator",
+      amountMinor: 10_000,
+      method: "cash",
+      paidOn: "2026-12-13",
+      splitWith: [b, c, a],
+    });
+    expect(split.statusCode).toBe(201);
+    expect(split.json().parts).toEqual([
+      { eventId: a, amountMinor: 3_334 },
+      { eventId: b, amountMinor: 3_333 },
+      { eventId: c, amountMinor: 3_333 },
+    ]);
+    expect((await listOf(b)).expenses[0]).toMatchObject({ amountMinor: 3_333, splitGroup: split.json().splitGroup });
+
+    // A planner's split is judged on its whole amount: ৳30,000 split two ways still waits for approval.
+    const big = (
+      await call(as(planner, "planner"), "POST", "/expenses", {
+        eventId: a,
+        description: "Two venues' deposits",
+        amountMinor: 3_000_000,
+        method: "bank",
+        paidOn: "2026-12-13",
+        splitWith: [b],
+      })
+    ).json();
+    expect(big.status).toBe("submitted");
+    expect((await call(as(finance, "finance"), "POST", `/expenses/${big.id}/approve`)).statusCode).toBe(204);
+    const bParts = (await listOf(b)).expenses.filter((x: { splitGroup: string }) => x.splitGroup === big.splitGroup);
+    expect(bParts[0].status).toBe("approved");
+
+    // Deleting one part removes the whole split from every event.
+    expect((await call(as(finance, "finance"), "DELETE", `/expenses/${split.json().id}`)).statusCode).toBe(204);
+    expect((await listOf(c)).expenses).toHaveLength(0);
+
+    // Rebillable: lands on the event's next invoice once, and comes back if that invoice is voided.
+    await call(as(finance, "finance"), "POST", "/expenses", {
+      eventId: c,
+      description: "Extra chairs the client asked for",
+      amountMinor: 450_000,
+      method: "cash",
+      paidOn: "2026-12-13",
+      rebillable: true,
+    });
+    const draft = { clientName: "Rina", title: "Costs charged on", dueDate: "2027-01-10", eventId: c, lines: [] };
+    const inv = (await call(as(finance, "finance"), "POST", "/invoices", draft)).json();
+    expect(inv.status).toBe("draft");
+    expect(inv.lines).toEqual([
+      expect.objectContaining({ description: "Extra chairs the client asked for", unitPriceMinor: 450_000, vatBp: 0 }),
+    ]);
+    expect(inv.totalMinor).toBe(450_000);
+    expect((await listOf(c)).expenses[0].rebilledInvoiceId).toBe(inv.id);
+    expect((await call(as(finance, "finance"), "GET", `/invoices?eventId=${c}`)).json().invoices).toHaveLength(1);
+    // Not twice, and it can't be deleted while it is on an invoice.
+    expect((await call(as(finance, "finance"), "POST", "/invoices", draft)).json().lines).toEqual([]);
+    const rebilled = (await listOf(c)).expenses[0].id;
+    expect((await call(as(finance, "finance"), "DELETE", `/expenses/${rebilled}`)).statusCode).toBe(409);
+    expect(
+      (await call(as(finance, "finance"), "POST", `/invoices/${inv.id}/void`, { reason: "Wrong client" })).statusCode,
+    ).toBe(200);
+    expect((await listOf(c)).expenses[0].rebilledInvoiceId).toBeNull();
+    await app.close();
+  });
+});

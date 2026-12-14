@@ -57,6 +57,13 @@
       "when": 1797243135726,
       "tag": "0007_wide_roland_deschain",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797269481182,
+      "tag": "0008_cooing_ultimatum",
+      "breakpoints": true
     }
   ]
 }
