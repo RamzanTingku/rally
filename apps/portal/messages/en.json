@@ -78,7 +78,9 @@
     "nextRespond": "Next: check the quote below, then accept it or ask for changes.",
     "nextPay": "Next: pay {title}, {amount}, by {date}.",
     "nextAllSet": "All set! See you on {date}.",
-    "nextLater": "Nothing to pay right now. Your planner will send the next invoice before it's due."
+    "nextLater": "Nothing to pay right now. Your planner will send the next invoice before it's due.",
+    "payOnline": "Pay {amount} online (bKash, Nagad, card)",
+    "paidOnline": "Thank you! Your payment went through, and the invoice is marked paid."
   },
   "legal": {
     "updated": "Last updated 13 December 2026",

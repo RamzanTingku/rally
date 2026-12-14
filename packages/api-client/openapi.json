@@ -4463,7 +4463,8 @@
                       "cash",
                       "bank",
                       "bkash",
-                      "nagad"
+                      "nagad",
+                      "sslcommerz"
                     ],
                     "type": "string"
                   },
@@ -4652,7 +4653,8 @@
                       "cash",
                       "bank",
                       "bkash",
-                      "nagad"
+                      "nagad",
+                      "sslcommerz"
                     ],
                     "type": "string"
                   },
@@ -6552,7 +6554,8 @@
                       "cash",
                       "bank",
                       "bkash",
-                      "nagad"
+                      "nagad",
+                      "sslcommerz"
                     ],
                     "type": "string"
                   },
@@ -8440,7 +8443,8 @@
                 "cash",
                 "bank",
                 "bkash",
-                "nagad"
+                "nagad",
+                "sslcommerz"
               ],
               "type": "string"
             }
@@ -9268,6 +9272,138 @@
           }
         },
         "summary": "The client reports a payment made by bKash, Nagad, bank or cash, with its transaction ID",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/public/invoices/pay": {
+      "post": {
+        "description": "The quote ID comes from the client's private link; the whole balance is charged.",
+        "operationId": "money_postPublicInvoicesPay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "number": {
+                    "maxLength": 20,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "quote": {
+                    "maxLength": 26,
+                    "minLength": 26,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "quote",
+                  "number"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Start paying an invoice online; returns the payment page to open",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/public/payments/online": {
+      "get": {
+        "operationId": "money_getPublicPaymentsOnline",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "provider": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "provider"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Whether clients can pay online (the agency's payment gateway is set up)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/public/payments/sslcommerz/return": {
+      "post": {
+        "operationId": "money_postPublicPaymentsSslcommerzReturn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "properties": {
+                  "tran_id": {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  "val_id": {
+                    "maxLength": 80,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tran_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        },
+        "summary": "Where SSLCommerz sends the browser and its IPN after a payment, a failure or a cancel",
         "tags": [
           "money"
         ]

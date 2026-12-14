@@ -298,6 +298,18 @@ An owner can press **Suspend** beside a team member, for example while someone i
 
 To take someone off the team for good, press **Remove** instead.
 
+### Clients pay online
+
+When online payment is set up, each unpaid invoice on the client's page has a **Pay online** button.
+
+1. The client presses **Pay online**. SSLCommerz's payment page opens.
+2. They pay by bKash, Nagad, Rocket or card. Rally never sees card details.
+3. They come back to their page, which says the payment went through. The invoice is marked paid at once, and the payment shows in your ledger as **Online (SSLCommerz)**. Nobody has to verify it.
+
+If the payment fails or is cancelled, nothing changes and the client can try again, or report a payment by hand as before.
+
+**Setting it up (test mode, free):** register a sandbox store at developer.sslcommerz.com. Put the store ID and password from the email into `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in `.env`, then restart Rally. In the sandbox no real money moves: use SSLCommerz's test cards and test mobile wallets.
+
 ## 13. Running an event: agenda, checklist, guests, vendors and expenses
 
 Open **Events** and click an event. Everything for that event is on one page.

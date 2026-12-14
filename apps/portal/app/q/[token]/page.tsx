@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PrintButton } from "./print-button";
-import { reportPaid } from "./actions";
+import { payOnline, reportPaid } from "./actions";
 import { formatMoney } from "@rally/shared";
-import { loadInvoices, loadQuote } from "../../../lib/quotes";
+import { loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
 import { brandingFor, brandVars } from "../../../lib/branding";
@@ -28,7 +28,9 @@ export default async function QuotePage({
   if (!q) notFound();
   const brand = await brandingFor(q.tenantId);
   const t = await getTranslations("quote");
-  const invoices = q.quoteId ? await loadInvoices(q.quoteId) : [];
+  const [invoices, canPayOnline] = q.quoteId
+    ? await Promise.all([loadInvoices(q.quoteId), onlinePaymentAvailable()])
+    : [[], false];
   // Booking progress for the client (FR-5.1): from the quote and its issued invoices.
   const paidSoFar = invoices.reduce((sum, i) => sum + i.paidMinor, 0);
   const nextInvoice = invoices.find((i) => i.status !== "paid");
@@ -165,15 +167,23 @@ export default async function QuotePage({
           </h2>
           {paid && (
             <p
-              role={paid === "ok" ? "status" : "alert"}
+              role={paid === "ok" || paid === "online" ? "status" : "alert"}
               style={{
                 ...notice,
-                ...(paid === "ok"
+                ...(paid === "ok" || paid === "online"
                   ? { background: "#eaf6ee", borderColor: "#a9d8b8" }
                   : { background: "#fdeceb", borderColor: "#f0b7b2" }),
               }}
             >
-              {t(paid === "ok" ? "paidThanks" : paid === "invalid" ? "paidInvalid" : "error.failed")}
+              {t(
+                paid === "ok"
+                  ? "paidThanks"
+                  : paid === "online"
+                    ? "paidOnline"
+                    : paid === "invalid"
+                      ? "paidInvalid"
+                      : "error.failed",
+              )}
             </p>
           )}
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
@@ -187,6 +197,13 @@ export default async function QuotePage({
                   </div>
                 </div>
                 <div style={amount}>{i.status === "paid" ? `✓ ${money(i.totalMinor)}` : money(i.balanceMinor)}</div>
+                {i.status !== "paid" && q.quoteId && canPayOnline && (
+                  <form action={payOnline.bind(null, token, q.quoteId, i.number)} className="no-print">
+                    <button type="submit" style={payButton}>
+                      {t("payOnline", { amount: money(i.balanceMinor) })}
+                    </button>
+                  </form>
+                )}
                 {i.status !== "paid" && q.quoteId && (
                   <details className="no-print" style={{ flexBasis: "100%" }}>
                     <summary style={{ cursor: "pointer", fontWeight: 600 }}>{t("paidIt")}</summary>
@@ -381,3 +398,15 @@ function BookingProgress({
     </section>
   );
 }
+
+const payButton = {
+  minHeight: 48,
+  padding: "0 20px",
+  borderRadius: 10,
+  border: 0,
+  background: "var(--color-brand, #1f4e8c)",
+  color: "var(--color-on-brand, #fff)",
+  fontWeight: 600,
+  fontSize: 16,
+  cursor: "pointer",
+} as const;

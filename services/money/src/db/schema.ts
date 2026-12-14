@@ -188,3 +188,26 @@ export const expenseLimits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.role] })],
 );
+
+/**
+ * An online payment through SSLCommerz (FR-10.3): one row per checkout session. The transaction ID is the row ID.
+ * Pending until SSLCommerz's validation API confirms it; then exactly one payment is recorded.
+ */
+export const onlinePayments = pgTable(
+  "online_payments",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    invoiceId: char("invoice_id", { length: 26 }).notNull(),
+    /** The client's private link it was started from, to send them back */
+    quoteId: char("quote_id", { length: 26 }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    /** pending, paid, failed */
+    status: varchar("status", { length: 10 }).notNull().default("pending"),
+    valId: varchar("val_id", { length: 80 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("online_payments_invoice").on(t.tenantId, t.invoiceId)],
+);

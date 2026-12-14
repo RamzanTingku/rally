@@ -7,7 +7,9 @@ import { planOverdue } from "../overdue.js";
 
 export const INVOICE_STATUSES = ["draft", "sent", "partially_paid", "paid", "void"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
-export const PAY_METHODS = ["cash", "bank", "bkash", "nagad"] as const;
+export const PAY_METHODS = ["cash", "bank", "bkash", "nagad", "sslcommerz"] as const;
+/** What a client may report by hand; online payments are confirmed by the gateway itself. */
+export const CLAIM_METHODS = ["cash", "bank", "bkash", "nagad"] as const;
 
 export interface InvoiceLine {
   description: string;
