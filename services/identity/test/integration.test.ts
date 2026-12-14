@@ -7,7 +7,7 @@ import { testService } from "@rally/service-kit/testing";
 import { service } from "../src/service.js";
 import { sessionStore } from "../src/db/sessions.js";
 import { tokenService } from "../src/auth/tokens.js";
-import { accounts } from "../src/auth/accounts.js";
+import { accounts, SIGN_IN_LIMIT } from "../src/auth/accounts.js";
 import { memoryMailer } from "../src/mail.js";
 
 // Runs against the local Docker Postgres as the superuser, in a throwaway database. Skipped without it.
@@ -317,6 +317,46 @@ describe.runIf(() => available)("my account: profile, password and devices (FR-2
     await tokens.refresh(here.refreshToken); // this device stays signed in
     await expect(acc.login({ email: e, password: "correct horse battery" })).rejects.toThrow(/wrong/);
     await acc.login({ email: e, password: "a brand new phrase" });
+  });
+});
+
+describe.runIf(() => available)("sign-in lockout (FR-2.9)", () => {
+  it("pauses an account or an IP after 10 wrong passwords in 15 minutes, and tells the account holder once", async () => {
+    const store = sessionStore(pool);
+    const mail = memoryMailer();
+    const acc = accounts({
+      store,
+      tokens: tokenService(store, keys.privateKey),
+      mail,
+      breached: async () => false,
+      appUrl: "http://admin.test",
+    });
+    const e = `${ulid().toLowerCase()}@example.com`;
+    await acc.register({ email: e, password: "correct horse battery", name: "Dana" });
+    await acc.verifyEmail(/token=([\w-]+)/.exec(mail.sent.at(-1)!.text)![1]!);
+    const ip = `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+    const login = (password: string, from = ip, email = e) => acc.login({ email, password, ip: from });
+
+    // A right password clears earlier mistakes.
+    for (let i = 0; i < 5; i++) await expect(login("nope")).rejects.toThrow(/wrong/);
+    await login("correct horse battery");
+    const sentBefore = mail.sent.length;
+    for (let i = 0; i < SIGN_IN_LIMIT; i++) await expect(login("nope", `10.8.0.${i}`)).rejects.toThrow(/wrong/);
+    expect(mail.sent.length).toBe(sentBefore + 1);
+    expect(mail.sent.at(-1)).toMatchObject({ to: e, subject: "Someone kept trying to sign in to your Rally account" });
+    // Now even the right password waits, from any IP, and no more emails go out.
+    await expect(login("correct horse battery", "10.7.0.1")).rejects.toMatchObject({ type: "rate-limited" });
+    await expect(login("nope", "10.7.0.2")).rejects.toThrow(/Too many sign-in attempts/);
+    expect(mail.sent.length).toBe(sentBefore + 1);
+    // After 15 minutes it works again.
+    await pool.query("UPDATE sign_in_failures SET at = at - interval '16 minutes' WHERE email = $1", [e]);
+    await login("correct horse battery", "10.7.0.3");
+
+    // One IP trying many accounts is paused too, but other IPs aren't.
+    for (let i = 0; i < SIGN_IN_LIMIT; i++)
+      await expect(login("nope", ip, `nobody${i}-${ulid().toLowerCase()}@example.com`)).rejects.toThrow(/wrong/);
+    await expect(login("correct horse battery", ip)).rejects.toMatchObject({ type: "rate-limited" });
+    await login("correct horse battery", "10.7.0.4");
   });
 });
 

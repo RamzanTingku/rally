@@ -246,6 +246,7 @@ Click a client to open their page: how much they've **paid you so far**, how muc
 
 ## 11. Your password and signing in
 
+- **Too many wrong passwords?** After 10 wrong tries in 15 minutes, signing in to that account (or from that connection) pauses for 15 minutes, and the account's owner gets an email about it. Wait, or use **Forgot password?**.
 - **Forgot your password?** On the sign-in page click **Forgot password?**, type your email and click **Email me a link**. The link works once and only for one hour. Choose a new password; for your safety you'll be signed out on every device, so sign in again.
 - **Staying signed in:** Rally keeps you signed in safely and renews your session in the background. If you sign out, you are signed out on that device.
 - **Several agencies:** if you are a member of more than one agency, you can switch between them; each agency's data is kept fully separate.

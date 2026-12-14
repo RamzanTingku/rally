@@ -28,6 +28,11 @@ export interface ServerDeps {
   context?: { publicKey: KeyObject; service: string };
   /** Serve this document as the OpenAPI spec instead of one built from the app's own routes (the gateway's merged spec). */
   openapiDocument?: Record<string, unknown>;
+  /**
+   * Which x-forwarded-for entries to believe. Services behind the gateway trust it (the default, true). The
+   * gateway faces the internet, so it trusts only its host's own proxies, by count: a caller can't pick its IP.
+   */
+  trustProxy?: boolean | ((address: string, hop: number) => boolean);
   /** Turns on Idempotency-Key handling for /v1 POSTs (TDD §7.1). */
   idempotency?: { store: IdempotencyStore; service: string };
 }
@@ -43,7 +48,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     genReqId: genRequestId,
     // One line per request, written below, instead of Fastify's two (TDD §23.3).
     logController: new LogController({ requestIdLogLabel: "requestId", disableRequestLogging: true }),
-    trustProxy: true,
+    trustProxy: deps.trustProxy ?? true,
     bodyLimit: 1_048_576,
   });
 

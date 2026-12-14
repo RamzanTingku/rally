@@ -223,7 +223,7 @@ export const epics = [
         // Not needed for now (owner, 13 Dec 2026). Its My account switch and trusted-devices list come with it.
         t("Optional two-step sign-in by email code, turned on or off by each user", "L", ["api", "admin", "auth", "security"], "FR-2.6, TDD §17.1", "Off by default; 6-digit code expires in 10 min and works once; 5 wrong codes end the attempt; trust this device for 30 days, listed on My account; Owner or Admin can turn it off for a member (audited)", { pts: 3, formerly: "Two-factor sign-in (TOTP) for owners with recovery codes" }),
         t("My account: profile, language, password and signed-in devices", "M", ["admin", "auth"], "FR-2.7, SRS §5.1", "Matches docs/design/screens/admin/MyAccount.dc.html, apart from two-step sign-in", { pts: 3, done: true, formerly: "My account: profile, language, two-step on or off, trusted devices, sessions" }),
-        t("Sign-in rate limits and lockout", "H", ["api", "security"], "FR-2.9", "10 failures in 15 min → 429 for 15 min; owner emailed", { pts: 2 }),
+        t("Sign-in rate limits and lockout", "H", ["api", "security"], "FR-2.9", "10 failures in 15 min → 429 for 15 min; owner emailed", { pts: 2, done: true }),
         v("Click through sign-in: sign up, confirm the email, sign in, sign out, reset the password", "H", ["auth", "admin"], "FR-2.1, docs/design/screens/admin/", "Each step works in the browser and matches the design; anything odd noted on this ticket", { pts: 1, hours: 0.5 }),
       ]),
       story("Client and vendor access without passwords", "As a client or vendor, I want to open my page straight from a link, so that I never need a password or a code.", [

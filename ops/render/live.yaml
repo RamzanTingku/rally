@@ -27,6 +27,9 @@ services:
         value: info
       - key: TELEMETRY_BACKEND
         value: none
+      # Render's proxy is the one hop in front: the caller's real IP is the entry it adds (rate limits).
+      - key: TRUST_PROXY_HOPS
+        value: "1"
       - key: SSLCOMMERZ_LIVE
         value: "true"
       - key: REDIS_URL

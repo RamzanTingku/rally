@@ -121,7 +121,7 @@ export function authRoutes(
     },
     async (req, reply) => {
       const ua = req.headers["user-agent"];
-      const pair = await deps.accounts.login({ ...req.body, ...(ua ? { userAgent: ua } : {}) });
+      const pair = await deps.accounts.login({ ...req.body, ...(ua ? { userAgent: ua } : {}), ip: req.ip });
       return sendPair(req, reply, pair);
     },
   );

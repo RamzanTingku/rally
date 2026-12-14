@@ -69,6 +69,28 @@ export function sessionStore(pool: DbPool) {
         .where(eq(users.id, userId));
     },
 
+    /** Failed sign-ins in the last 15 minutes for this email and for this IP (FR-2.9). */
+    async recentSignInFailures(email: string, ip: string | null): Promise<{ email: number; ip: number }> {
+      const { rows } = await pool.query<{ by_email: string; by_ip: string }>(
+        `SELECT (SELECT count(*) FROM sign_in_failures WHERE email = $1 AND at > now() - interval '15 minutes') AS by_email,
+                (SELECT count(*) FROM sign_in_failures WHERE $2::text IS NOT NULL AND ip = $2
+                   AND at > now() - interval '15 minutes') AS by_ip`,
+        [email, ip],
+      );
+      return { email: Number(rows[0]!.by_email), ip: Number(rows[0]!.by_ip) };
+    },
+
+    /** Notes a failed sign-in; rows older than a day are cleared on the way. */
+    async recordSignInFailure(email: string, ip: string | null): Promise<void> {
+      await pool.query("INSERT INTO sign_in_failures (email, ip) VALUES ($1, $2)", [email, ip]);
+      await pool.query("DELETE FROM sign_in_failures WHERE at < now() - interval '1 day'");
+    },
+
+    /** A good sign-in wipes the slate for that email. */
+    async clearSignInFailures(email: string): Promise<void> {
+      await pool.query("DELETE FROM sign_in_failures WHERE email = $1", [email]);
+    },
+
     async findUserByEmail(email: string) {
       const [row] = await db
         .select({
