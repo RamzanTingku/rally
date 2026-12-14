@@ -35,6 +35,11 @@ submission appears there within seconds.
 ## Documents
 | Document | What it covers |
 |---|---|
+| [Running Rally](docs/RUNNING.md) | **Start here:** run it locally, on dev, and what to do for live. Same code everywhere; only settings change |
+| [Technical overview](docs/TECHNICAL.md) | Rally as built today: services, packages, design rules, stack, quality gates |
+| [Feature story](docs/FEATURE-STORY.md) | One agency's journey through every built feature, from first enquiry to profit |
+| [Roadmap](docs/ROADMAP.md) | What we build next, in order, with effort |
+| [Demo videos](docs/demo/README.md) | End-to-end videos of each feature |
 | [User manual](docs/USER-MANUAL.md) | How to use Rally, step by step, in plain language |
 | [Technical guide](docs/OPERATIONS.md) | Running Rally locally; settings and secrets; looking at every database schema |
 | [Environments guide](docs/ENVIRONMENTS.md) | Local, dev and live: setting each up, deploying, releasing, rolling back and looking after them |
