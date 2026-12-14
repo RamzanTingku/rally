@@ -36,7 +36,8 @@ submission appears there within seconds.
 | Document | What it covers |
 |---|---|
 | [User manual](docs/USER-MANUAL.md) | How to use Rally, step by step, in plain language |
-| [Technical guide](docs/OPERATIONS.md) | Running local, dev and live; settings and secrets; looking at every database schema |
+| [Technical guide](docs/OPERATIONS.md) | Running Rally locally; settings and secrets; looking at every database schema |
+| [Environments guide](docs/ENVIRONMENTS.md) | Local, dev and live: setting each up, deploying, releasing, rolling back and looking after them |
 | [Brief plan](docs/PLAN.md) | One-page summary: users, money flows, stack, build order |
 | [BRD](docs/BRD.md) | Business requirements: problem, goals, market, personas, processes, rules, risks, roadmap |
 | [SRS](docs/SRS.md) | Software requirements: use cases, permissions, 120 functional requirements, screens, non-functional requirements |

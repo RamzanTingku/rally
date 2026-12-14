@@ -1,7 +1,15 @@
 import { z } from "zod";
 
 /** Environment variables every service reads (TDD §22.3). A service parses its own extra keys with parseEnv. */
+/**
+ * Which Rally this is (docs/ENVIRONMENTS.md): `local` on a laptop, `dev` the hosted copy shown to people
+ * (sandboxes only, its own database), `live` real production. NODE_ENV only says how the code is built.
+ */
+export const RALLY_ENVS = ["local", "dev", "live"] as const;
+export type RallyEnv = (typeof RALLY_ENVS)[number];
+
 const EnvSchema = z.object({
+  RALLY_ENV: z.enum(RALLY_ENVS).default("local"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("0.0.0.0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -29,6 +37,7 @@ const EnvSchema = z.object({
 });
 
 export interface Config {
+  rallyEnv: RallyEnv;
   env: "development" | "test" | "production";
   host: string;
   port: number;
@@ -52,7 +61,9 @@ export class ConfigError extends Error {
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, opts: { service?: string } = {}): Config {
   const e = parseEnv(EnvSchema, env);
+  checkEnvironment(e.RALLY_ENV, env);
   return {
+    rallyEnv: e.RALLY_ENV,
     env: e.NODE_ENV,
     host: e.HOST,
     port: e.PORT,
@@ -62,7 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, opts: { service
     redisUrl: e.REDIS_URL,
     corsOrigins: e.CORS_ORIGINS,
     service: e.OTEL_SERVICE_NAME ?? opts.service ?? "rally-api",
-    deployEnv: e.DD_ENV ?? e.NODE_ENV,
+    deployEnv: e.DD_ENV ?? e.RALLY_ENV,
     version: e.RENDER_GIT_COMMIT ?? "dev",
   };
 }
@@ -75,4 +86,20 @@ export function parseEnv<S extends z.ZodType>(schema: S, env: NodeJS.ProcessEnv 
     throw new ConfigError(`Invalid environment:\n  ${problems.join("\n  ")}`);
   }
   return parsed.data;
+}
+
+/**
+ * Guard rails between environments, checked at start-up so a wrong setting stops the service instead of
+ * touching real money or real data: hosted environments run production builds with checked TLS, and only
+ * live may use real payment credentials or skip the demo guards.
+ */
+export function checkEnvironment(rallyEnv: RallyEnv, env: NodeJS.ProcessEnv = process.env): void {
+  const problems: string[] = [];
+  if (rallyEnv !== "local" && env.NODE_ENV !== "production")
+    problems.push(`RALLY_ENV=${rallyEnv} needs NODE_ENV=production`);
+  if (rallyEnv !== "local" && env.DATABASE_TLS && env.DATABASE_TLS !== "verify")
+    problems.push(`RALLY_ENV=${rallyEnv} needs DATABASE_TLS=verify (or unset)`);
+  if (rallyEnv !== "live" && env.SSLCOMMERZ_LIVE === "true")
+    problems.push(`SSLCOMMERZ_LIVE=true is only allowed with RALLY_ENV=live; ${rallyEnv} uses the sandbox`);
+  if (problems.length) throw new ConfigError(`Wrong settings for this environment:\n  ${problems.join("\n  ")}`);
 }

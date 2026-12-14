@@ -1,0 +1,76 @@
+# Render Blueprint for Rally's LIVE environment (docs/ENVIRONMENTS.md). Not in use yet. In Render: New → Blueprint → pick this repo,
+# and set the Blueprint path to ops/render/live.yaml. Paid plans: the free web service sleeps when idle
+# and has no backups, which is fine for dev but not for paying clients.
+# Secrets are marked `sync: false`: Render asks for them once and never reads them from this file.
+# The full list of settings, with notes, is ops/env/live.env.example.
+services:
+  - type: web
+    name: rally-api-live
+    runtime: docker
+    # The branch this environment deploys from: push main here to release.
+    branch: live
+    plan: starter
+    region: singapore
+    dockerfilePath: ops/docker/services.Dockerfile
+    dockerContext: .
+    # Every service in one process (bundle mode), with background jobs inside it.
+    dockerCommand: sh -c "cd services/bundle && exec node --import @rally/service-kit/instrument dist/main.js"
+    healthCheckPath: /ready
+    # Deploys go through .github/workflows/deploy.yml after CI passes, not on every push.
+    autoDeploy: false
+    envVars:
+      - key: RALLY_ENV
+        value: live
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: TELEMETRY_BACKEND
+        value: none
+      - key: SSLCOMMERZ_LIVE
+        value: "true"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: rally-redis-live
+          property: connectionString
+      # One connection string per service, each with its own role, on this environment's own server.
+      - { key: DATABASE_URL_IDENTITY, sync: false }
+      - { key: DATABASE_URL_TENANCY, sync: false }
+      - { key: DATABASE_URL_LEADS, sync: false }
+      - { key: DATABASE_URL_SALES, sync: false }
+      - { key: DATABASE_URL_EVENTS, sync: false }
+      - { key: DATABASE_URL_LOGISTICS, sync: false }
+      - { key: DATABASE_URL_MONEY, sync: false }
+      - { key: DATABASE_URL_COMMS, sync: false }
+      - { key: DATABASE_URL_MARKETING, sync: false }
+      - { key: DATABASE_URL_REPORTS, sync: false }
+      # Signing keys: a fresh set for this environment only (docs/ENVIRONMENTS.md).
+      - { key: ACCESS_TOKEN_SIGNING_KEY, sync: false }
+      - { key: ACCESS_TOKEN_PUBLIC_KEY, sync: false }
+      - { key: CONTEXT_SIGNING_KEY, sync: false }
+      - { key: CONTEXT_PUBLIC_KEY, sync: false }
+      # Public addresses: this API, and the admin and portal sites, for links, payments and CORS.
+      - { key: API_PUBLIC_URL, sync: false }
+      - { key: WEB_ADMIN_URL, sync: false }
+      - { key: PORTAL_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      # Email (Brevo SMTP, e.g. smtps://login:key@smtp-relay.brevo.com:465)
+      - { key: SMTP_URL, sync: false }
+      - { key: MAIL_FROM, sync: false }
+      # Files (Cloudflare R2)
+      - { key: S3_ENDPOINT, sync: false }
+      - { key: S3_BUCKET, sync: false }
+      - { key: S3_ACCESS_KEY_ID, sync: false }
+      - { key: S3_SECRET_ACCESS_KEY, sync: false }
+      # SSLCommerz LIVE store (real money)
+      - { key: SSLCOMMERZ_STORE_ID, sync: false }
+      - { key: SSLCOMMERZ_STORE_PASSWORD, sync: false }
+
+  - type: keyvalue
+    name: rally-redis-live
+    plan: starter
+    region: singapore
+    # Queued jobs must never be dropped.
+    maxmemoryPolicy: noeviction
+    ipAllowList: []

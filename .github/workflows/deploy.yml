@@ -1,0 +1,100 @@
+# Deploys Rally after CI passes (docs/ENVIRONMENTS.md §5).
+#   main → dev   on every merge, by itself
+#   live → live  only when someone pushes main to the `live` branch (a release); live is not in use yet
+# Each target is a GitHub Environment ("dev", "live") holding its own secrets. Until an environment's
+# secrets are filled in, its deploy is skipped with a note instead of failing.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, live]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy the chosen branch (dev from main, live from live)
+        type: choice
+        options: [dev, live]
+
+concurrency:
+  group: deploy-${{ github.event.workflow_run.head_branch || inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.workflow_run.head_branch == 'live' && 'live' || 'dev') }}
+    env:
+      TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.workflow_run.head_branch == 'live' && 'live' || 'dev') }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      API_URL: ${{ vars.API_URL }}
+      ADMIN_URL: ${{ vars.ADMIN_URL }}
+      PORTAL_URL: ${{ vars.PORTAL_URL }}
+    steps:
+      - name: Right branch for this environment
+        run: |
+          want=$([ "$TARGET" = live ] && echo live || echo main)
+          if [ "$BRANCH" != "$want" ]; then
+            echo "::error::$TARGET deploys only from the $want branch (got $BRANCH)."; exit 1
+          fi
+
+      - name: Is this environment set up yet?
+        id: ready
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ] || [ -z "$API_URL" ]; then
+            echo "::notice::The $TARGET environment has no RENDER_DEPLOY_HOOK or API_URL yet (docs/ENVIRONMENTS.md §4). Skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: API (Render), migrations run as it starts
+        if: steps.ready.outputs.go == 'true'
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+
+      - name: Admin and portal (Vercel)
+        if: steps.ready.outputs.go == 'true' && env.VERCEL_TOKEN != ''
+        env:
+          ADMIN_PROJECT: ${{ vars.VERCEL_PROJECT_ID_ADMIN }}
+          PORTAL_PROJECT: ${{ vars.VERCEL_PROJECT_ID_PORTAL }}
+        run: |
+          for project in "$ADMIN_PROJECT" "$PORTAL_PROJECT"; do
+            [ -n "$project" ] || continue
+            VERCEL_PROJECT_ID="$project" npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" > /dev/null
+          done
+
+      - name: Wait for the new API version
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          for i in $(seq 1 60); do
+            body=$(curl -fsS "$API_URL/health" || true)
+            if echo "$body" | grep -q "\"version\":\"$SHA\"" && echo "$body" | grep -q "\"environment\":\"$TARGET\""; then
+              echo "API is on $SHA in $TARGET"; exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The API did not report version $SHA within 15 minutes. Check Render → rally-api-$TARGET → Events, and roll back if needed."
+          exit 1
+
+      - name: Smoke test
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          curl -fsS "$API_URL/ready" > /dev/null
+          [ -z "$ADMIN_URL" ] || curl -fsS -o /dev/null "$ADMIN_URL"
+          [ -z "$PORTAL_URL" ] || curl -fsS -o /dev/null "$PORTAL_URL"
+          echo "$TARGET is up on $SHA"

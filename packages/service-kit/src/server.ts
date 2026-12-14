@@ -101,6 +101,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   registerErrorHandling(app);
   registerHealthRoutes(app, {
+    environment: deps.config.rallyEnv,
     version: deps.config.version,
     healthChecks: deps.healthChecks,
     readinessChecks: deps.readinessChecks ?? [],

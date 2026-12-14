@@ -640,7 +640,10 @@ describe.runIf(() => available)("bulk actions and CSV (FR-3.17)", () => {
     await call("POST", "/leads/import", { csv: "name,phone\n=HYPERLINK(1),01711999999\n" });
     const csv = await call("GET", "/leads/export.csv");
     expect(csv.headers["content-type"]).toContain("text/csv");
-    const lines = csv.body.replace(/^\uFEFF/, "").trim().split("\r\n");
+    const lines = csv.body
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split("\r\n");
     expect(lines[0]).toBe("name,phone,email,stage,channel,form,tags,assignee,created");
     expect(lines).toHaveLength(202);
     expect(lines[1]).toMatch(/^'=HYPERLINK\(1\),\+8801711999999,/);

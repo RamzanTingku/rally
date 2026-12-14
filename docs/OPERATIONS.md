@@ -22,22 +22,21 @@ The design behind it is in [TDD §2, §17 and §22](TDD.md). Monitoring has its 
 
 ## 1. The three environments at a glance
 
-| | **Local** | **Dev** (CI and previews) | **Live** (production) |
-|---|---|---|---|
-| What it is | Your laptop | GitHub Actions on every pull request | The public demo on the internet |
-| Status today | ✅ Works | ✅ CI runs on every PR | ⏳ Not deployed yet ([§6](#6-live-production)) |
-| API | `services/bundle` on :4500, or each service in its own container | The same Compose stack, built from the PR | Render web service running `services/bundle` |
-| Admin | Vite on :5173 | Vercel preview per PR (planned) | Vercel |
-| Portal (forms) | Next.js on :3001 | Vercel preview per PR (planned) | Vercel |
-| PostgreSQL | Docker `rally-postgres-1` on :5432 | Fresh container per run | Aiven PostgreSQL 17 (free plan) |
-| Redis | Docker on :6379 | Fresh container | Render Key Value |
-| Files | MinIO on :9000 (console :9001) | MinIO | Cloudflare R2 |
-| Email | Mailpit: everything is caught at :8025 | Not sent | Brevo |
-| Payments | stripe-mock | Fakes | Stripe and SSLCommerz test mode |
-| Data | `pnpm seed:demo` | Created by each test, thrown away | Demo agency, reset nightly |
-| Settings | `.env` in the repo folder (never committed) | Workflow file and GitHub secrets | Render and Vercel environment settings |
+Rally runs in three places: **local** (your laptop), **dev** (a hosted copy with sandboxes and its own database, shown to people) and **live** (real clients, not in use yet). How to set up, deploy and look after dev and live is in **[ENVIRONMENTS.md](ENVIRONMENTS.md)**. This guide is mostly about local.
 
-There is no separate staging server on the free tier. The CI stack in [§4](#4-dev-pull-requests-and-the-test-pipeline) is the gate before production (TDD §22.2).
+| | **Local** | **Dev** | **Live** |
+|---|---|---|---|
+| `RALLY_ENV` | `local` | `dev` | `live` |
+| Status today | ✅ Works | ⏳ Ready to set up | 💤 Later |
+| API | `services/bundle` on :4500, or each service in its own container | Render `rally-api-dev` ([`render.yaml`](../render.yaml)) | Render `rally-api-live` ([`ops/render/live.yaml`](../ops/render/live.yaml)) |
+| Admin and portal | Vite on :5173, Next.js on :3001 | Vercel `rally-admin-dev`, `rally-portal-dev` | Vercel, on your own domain |
+| PostgreSQL | Docker `rally-postgres-1` on :5432 | Its own free server (Aiven or Neon) | Its own paid server with backups |
+| Email | Mailpit catches everything at :8025 | Brevo (real emails) | Brevo, your verified domain |
+| Payments | SSLCommerz sandbox, if set in `.env` | SSLCommerz sandbox | SSLCommerz live store |
+| Deployed | — | By itself after each merge to `main` | When `main` is pushed to `live` |
+| Settings | `.env` (never committed) | Render and Vercel ([list](../ops/env/dev.env.example)) | Render and Vercel ([list](../ops/env/live.env.example)) |
+
+Every pull request is also checked by CI in GitHub Actions ([§4](#4-dev-pull-requests-and-the-test-pipeline)) before it can reach dev.
 
 ## 2. How Rally is put together
 
@@ -159,7 +158,7 @@ pnpm prettier --check . && pnpm turbo build lint typecheck && pnpm lint:deps && 
 
 The working rule for this repo: when all checks pass, the PR is merged into `main` with a **merge commit** (not squash), so each commit keeps its `TaskFlow: <ticket>` line, which the TaskFlow board picks up.
 
-**Planned, not built yet:** Vercel preview links for the admin and portal on each PR, and the `cd.yml` deploy job ([§6](#6-live-production)).
+After a merge, `deploy.yml` deploys dev by itself once CI passes ([ENVIRONMENTS.md §2](ENVIRONMENTS.md#2-how-a-change-moves-from-local-to-live)).
 
 ## 5. Look at the database: every schema
 
@@ -292,56 +291,14 @@ Then connect with any tool from §5.2–5.4 using the host, port and database fr
 
 ## 6. Live: production
 
-> **Status:** Rally is not deployed yet. The hosting accounts have to be created by the owner first. This section is the plan from TDD §22, written as steps.
-
-### 6.1 What runs where
-
-| Part | Host | Notes |
-|---|---|---|
-| API (all services, bundle mode) | Render, free web service, Docker | Sleeps after 15 minutes idle; the first request wakes it (about 30–60 s) |
-| Background jobs | Inside the API process | Free tier has no separate worker |
-| Redis | Render Key Value | `noeviction` policy, so queued jobs are never dropped |
-| PostgreSQL 17 | Aiven, free plan | Same schemas and roles as locally, with long random passwords and TLS |
-| Admin | Vercel | Static site |
-| Portal and forms | Vercel | Next.js; agencies' own domains later |
-| Files | Cloudflare R2 | Private bucket, signed links |
-| Email | Brevo | |
-
-### 6.2 One-time setup (owner)
-
-1. **Aiven:** create a PostgreSQL 17 service. In its SQL console, run `ops/postgres/init/10-service-schemas.sql` **after replacing every `-dev` password** with a long random one. Save each service's connection string in your password manager.
-2. **Render:** choose **New → Blueprint** and pick the repo. `render.yaml` makes two things: the Key Value store `rally-redis` (`noeviction`) and the web service `rally-api`. The web service is built from `ops/docker/services.Dockerfile`, runs `services/bundle`, checks `/ready`, and has auto-deploy off. Render then asks for each secret marked `sync: false`:
-   - the ten `DATABASE_URL_*` strings from step 1
-   - four signing keys: make a fresh set in a spare copy of the repo with `cp .env.example .env && pnpm keys:dev`, copy the four values, then delete that `.env`
-   - `WEB_ADMIN_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the Vercel addresses from step 3)
-   - `SMTP_URL` and `MAIL_FROM` (Brevo)
-3. **Vercel:** import the repo twice: project `rally-admin` (root `apps/admin`) and `rally-portal` (root `apps/portal`). Set `VITE_API_URL` and `RALLY_API_URL` to the Render address.
-4. **Cloudflare R2:** create a private bucket and an access key limited to it.
-5. **GitHub:** add the Render deploy hook URL and the Vercel token as repository secrets for the deploy job.
-
-### 6.3 How a change will reach production
-
-```mermaid
-flowchart LR
-  pr["Pull request"] --> ci["CI passes"] --> merge["Merge to main"] --> cd["cd.yml"]
-  cd --> render["Render deploy hook<br/>API starts, migrations run"]
-  cd --> vercel["Vercel deploy<br/>admin + portal"]
-  render & vercel --> smoke["Smoke test on the live site"]
-  smoke -->|fails| rollback["Roll back to the previous deploy"]
-```
-
-- **Deploy:** merging to `main` runs `cd.yml` (to be written). It calls Render's deploy hook and `vercel deploy --prod`.
-- **Migrations:** each service applies its own migrations when it starts. Only ever *add* columns and tables in one release; remove old ones in a later release, so the previous version still works during a rollback.
-- **Roll back:** in Render, open the service → **Events** → pick the previous deploy → **Rollback**. In Vercel, open the project → **Deployments** → previous one → **Promote to Production**.
-- **Check it's healthy:** `https://<render address>/health` (process is up) and `/ready` (database and Redis reachable). Monitoring and alerts: [setup/monitoring.md](setup/monitoring.md).
-- **Logs:** Render → service → **Logs** (or Datadog once connected).
+Moved to **[ENVIRONMENTS.md](ENVIRONMENTS.md)**: setting up dev ([§4](ENVIRONMENTS.md#4-dev-set-up-once)) and live ([§6](ENVIRONMENTS.md#6-live-when-you-are-ready)), releasing ([§7](ENVIRONMENTS.md#7-releasing-to-live)), and rolling back, rotating secrets and monitoring ([§8](ENVIRONMENTS.md#8-looking-after-all-three)).
 
 ## 7. Settings and secrets
 
 | Where | What goes there |
 |---|---|
 | `.env` (local) | Copied from `.env.example`. Local-only values plus keys from `pnpm keys:dev`. **Never commit it.** |
-| GitHub → Settings → Secrets | Only what the deploy job needs: the Render deploy hook and the Vercel token |
+| GitHub → Settings → Environments (`dev`, `live`) | Only what the deploy job needs, per environment: the Render deploy hook, the Vercel token and the addresses ([ENVIRONMENTS.md §4.8](ENVIRONMENTS.md#48-github-let-the-workflow-deploy-dev)) |
 | Render → Environment | Every API variable: database URLs, `REDIS_URL`, signing keys, provider keys. The full list is in [TDD §22.3](TDD.md#223-service-environment-variables) |
 | Vercel → Settings → Environment Variables | `VITE_API_URL` (admin), `RALLY_API_URL` (portal), monitoring keys |
 | Your password manager | A copy of every production secret |
