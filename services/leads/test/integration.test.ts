@@ -55,6 +55,18 @@ describe("phone numbers without a code (FR-3.4)", () => {
     }
     expect(() => normalisePhone("12345")).toThrow(/mobile number/);
   });
+
+  it("accepts Bangla digits and refuses a landline with a clear reason", () => {
+    expect(normalisePhone("০১৭১২-৩৪৫৬৭৮")).toBe("+8801712345678");
+    expect(normalisePhone("+44 7911 123456")).toBe("+447911123456");
+    let reason = "";
+    try {
+      normalisePhone("02-9876543");
+    } catch (e) {
+      reason = JSON.stringify(e);
+    }
+    expect(reason).toMatch(/looks like a landline/);
+  });
 });
 
 describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", () => {

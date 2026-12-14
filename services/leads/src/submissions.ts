@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
+// The full metadata (server only) knows which numbers are mobiles, so a landline is caught (FR-3.4).
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import { AppError } from "@rally/service-kit";
 import type { FormField } from "./forms.js";
 
@@ -66,11 +67,31 @@ const messageFor = (f: FormField | undefined, fallback: string) => (f && MESSAGE
  * A phone number in E.164, without a one-time code (FR-3.4): format and country checked here,
  * duplicates folded into one contact by the store. Numbers without a country code are read as local.
  */
+/** Bangla digits (০–৯) typed on a Bangla keyboard become 0–9. */
+export const asciiDigits = (s: string) => s.replace(/[\u09E6-\u09EF]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+
+/** Types that can receive a call back or a WhatsApp message; some countries don't tell mobiles from landlines. */
+const REACHABLE = new Set(["MOBILE", "FIXED_LINE_OR_MOBILE", "PERSONAL_NUMBER", undefined]);
+
+/**
+ * A valid mobile number in E.164 (FR-3.4, FR-3.6), without a one-time code: format, country and type are
+ * checked; Bangla digits are accepted. Duplicates are merged into one contact by the store.
+ */
 export function normalisePhone(raw: string, country: CountryCode = "BD"): string {
-  const p = parsePhoneNumberFromString(raw.trim(), country);
+  const p = parsePhoneNumberFromString(asciiDigits(raw.trim()), country);
   if (!p || !p.isValid()) {
     throw new AppError("validation", "Check the mobile number", {
       errors: [{ path: "phone", message: "Enter a valid mobile number, e.g. 01712 345678 or +880 1712 345678" }],
+    });
+  }
+  if (!REACHABLE.has(p.getType())) {
+    throw new AppError("validation", "Check the mobile number", {
+      errors: [
+        {
+          path: "phone",
+          message: "This looks like a landline. Enter a mobile number so the agency can reach you on WhatsApp",
+        },
+      ],
     });
   }
   return p.number;
