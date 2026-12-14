@@ -11149,6 +11149,435 @@
         ]
       }
     },
+    "/v1/quotes/{id}/link/reset": {
+      "post": {
+        "description": "For a link that was forwarded to the wrong person. Share the new link with the client again (FR-2.8).",
+        "operationId": "sales_postQuotesIdLinkReset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "link": {
+                      "type": "string"
+                    },
+                    "quote": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "acceptedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "acceptedName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changeNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changesRequestedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "clientEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "clientName": {
+                          "maxLength": 120,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "clientPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "discountBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "eventDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstOpenedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "guests": {
+                          "maximum": 100000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastOpenedAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "leadId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "catalogItemId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "discountBp": {
+                                "type": "number"
+                              },
+                              "name": {
+                                "maxLength": 160,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "qtyMilli": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "section": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unit": {
+                                "enum": [
+                                  "each",
+                                  "per_guest",
+                                  "per_day",
+                                  "per_hour"
+                                ],
+                                "type": "string"
+                              },
+                              "unitCostMinor": {
+                                "maximum": 10000000000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "unitPriceMinor": {
+                                "maximum": 10000000000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "section",
+                              "catalogItemId",
+                              "name",
+                              "description",
+                              "unit",
+                              "qtyMilli",
+                              "unitPriceMinor",
+                              "unitCostMinor",
+                              "discountBp"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "link": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nextId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "openCount": {
+                          "type": "number"
+                        },
+                        "previousId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "revision": {
+                          "type": "number"
+                        },
+                        "sentAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sentVia": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "draft",
+                            "sent",
+                            "accepted",
+                            "declined",
+                            "expired",
+                            "revised"
+                          ],
+                          "type": "string"
+                        },
+                        "terms": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "title": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "costMinor": {
+                              "type": "number"
+                            },
+                            "discountMinor": {
+                              "type": "number"
+                            },
+                            "lines": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "costMinor": {
+                                    "type": "number"
+                                  },
+                                  "discountMinor": {
+                                    "type": "number"
+                                  },
+                                  "grossMinor": {
+                                    "type": "number"
+                                  },
+                                  "netMinor": {
+                                    "type": "number"
+                                  },
+                                  "qtyMilli": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "qtyMilli",
+                                  "grossMinor",
+                                  "discountMinor",
+                                  "netMinor",
+                                  "costMinor"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "marginBp": {
+                              "type": "number"
+                            },
+                            "marginMinor": {
+                              "type": "number"
+                            },
+                            "netMinor": {
+                              "type": "number"
+                            },
+                            "subtotalMinor": {
+                              "type": "number"
+                            },
+                            "totalMinor": {
+                              "type": "number"
+                            },
+                            "vatMinor": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "lines",
+                            "subtotalMinor",
+                            "discountMinor",
+                            "netMinor",
+                            "vatMinor",
+                            "totalMinor",
+                            "costMinor",
+                            "marginMinor",
+                            "marginBp"
+                          ],
+                          "type": "object"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "validUntil": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        },
+                        "vatBp": {
+                          "maximum": 10000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "clientName",
+                        "clientPhone",
+                        "clientEmail",
+                        "title",
+                        "eventDate",
+                        "guests",
+                        "discountBp",
+                        "vatBp",
+                        "notes",
+                        "terms",
+                        "validUntil",
+                        "id",
+                        "number",
+                        "leadId",
+                        "currency",
+                        "status",
+                        "version",
+                        "lines",
+                        "totals",
+                        "sentAt",
+                        "sentVia",
+                        "link",
+                        "firstOpenedAt",
+                        "lastOpenedAt",
+                        "openCount",
+                        "revision",
+                        "previousId",
+                        "nextId",
+                        "changeNote",
+                        "changesRequestedAt",
+                        "acceptedAt",
+                        "acceptedName",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "link",
+                    "quote"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Give the client a new private link; the old one stops working",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes/{id}/margin": {
       "get": {
         "operationId": "sales_getQuotesIdMargin",

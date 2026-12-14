@@ -164,6 +164,11 @@ const toLine = (r: Row): QuoteLine => ({
 });
 
 /** Reads and writes quotes. Every query names the agency. */
+/** How long a client's link keeps working after the event (FR-2.8). */
+export const LINK_DAYS_AFTER_EVENT = 90;
+/** A link works until 90 days after the event; a quote with no event date keeps its link. */
+const LINK_LIVE = `(event_date IS NULL OR event_date::date >= current_date - ${LINK_DAYS_AFTER_EVENT})`;
+
 export function quoteStore(pool: DbPool) {
   return {
     /**
@@ -221,6 +226,19 @@ export function quoteStore(pool: DbPool) {
       return this.get(tenantId, id);
     },
 
+    /**
+     * A new private link for the client (FR-2.8): the old one stops working at once. Only for a quote that
+     * already has a link; the quote's other revisions never hold one at the same time.
+     */
+    async resetLink(tenantId: string, id: string): Promise<boolean> {
+      const { rowCount } = await pool.query(
+        `UPDATE quotes SET share_token = $3, updated_at = now()
+         WHERE tenant_id = $1 AND id = $2 AND share_token IS NOT NULL`,
+        [tenantId, id, randomBytes(24).toString("base64url")],
+      );
+      return Boolean(rowCount);
+    },
+
     /** The client's view by link: counts the open while the quote is out (not after it is decided). */
     async openByToken(
       token: string,
@@ -229,7 +247,7 @@ export function quoteStore(pool: DbPool) {
         `UPDATE quotes SET open_count = open_count + CASE WHEN status = 'sent' THEN 1 ELSE 0 END,
            first_opened_at = CASE WHEN status = 'sent' THEN coalesce(first_opened_at, now()) ELSE first_opened_at END,
            last_opened_at = CASE WHEN status = 'sent' THEN now() ELSE last_opened_at END
-         WHERE share_token = $1 RETURNING tenant_id, id`,
+         WHERE share_token = $1 AND ${LINK_LIVE} RETURNING tenant_id, id`,
         [token],
       );
       const r = rows[0];
@@ -251,7 +269,10 @@ export function quoteStore(pool: DbPool) {
      */
     async accept(token: string, name: string, ip: string | null): Promise<"ok" | "expired" | "locked" | undefined> {
       return withTransaction(pool, async (db) => {
-        const { rows } = await db.query<Row>("SELECT * FROM quotes WHERE share_token = $1 FOR UPDATE", [token]);
+        const { rows } = await db.query<Row>(
+          `SELECT * FROM quotes WHERE share_token = $1 AND ${LINK_LIVE} FOR UPDATE`,
+          [token],
+        );
         const r = rows[0];
         if (!r) return undefined;
         if (r.status === "accepted") return "ok"; // a double click
@@ -294,7 +315,10 @@ export function quoteStore(pool: DbPool) {
      */
     async requestChanges(token: string, comment: string): Promise<"ok" | "locked" | undefined> {
       return withTransaction(pool, async (db) => {
-        const { rows } = await db.query<Row>("SELECT * FROM quotes WHERE share_token = $1 FOR UPDATE", [token]);
+        const { rows } = await db.query<Row>(
+          `SELECT * FROM quotes WHERE share_token = $1 AND ${LINK_LIVE} FOR UPDATE`,
+          [token],
+        );
         const r = rows[0];
         if (!r) return undefined;
         if (r.status !== "sent") return "locked";

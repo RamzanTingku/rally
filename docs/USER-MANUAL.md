@@ -301,6 +301,16 @@ An owner can press **Suspend** beside a team member, for example while someone i
 
 To take someone off the team for good, press **Remove** instead.
 
+### If a client's link went to the wrong person
+
+Each client's link opens their booking without a password, so treat it like a key. If it was forwarded to someone who shouldn't see it:
+
+1. Open the quote and press **♻️ New link**, then **OK**.
+2. The old link stops working at once.
+3. Press **🔗 Copy link** and send the new one to your client.
+
+Links also stop working by themselves **90 days after the event date**. A quote with no event date keeps its link.
+
 ### Clients message or call you
 
 In **Settings → Branding**, fill in **WhatsApp and phone number for clients** (for example 01711-223344 or +8801711223344) and press **Save**.

@@ -576,6 +576,7 @@ export function QuoteEditorPage() {
               : t("quote.notOpened")}
           </span>
           {form.link && <CopyLink link={form.link} />}
+          {form.link && <ResetLink quoteId={form.id} />}
         </p>
       )}
       {!editable && !["sent", "accepted", "revised"].includes(form.status) && (
@@ -931,6 +932,38 @@ function CopyLink({ link }: { link: string }) {
     >
       🔗 {copied ? t("inbox.copied") : t("quote.copyLink")}
     </button>
+  );
+}
+
+/** FR-2.8: a new private link when the old one went to the wrong person; the old one stops at once. */
+function ResetLink({ quoteId }: { quoteId: string }) {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const reset = useMutation({
+    mutationFn: () =>
+      api<{ link: string }>(`/quotes/${quoteId}/link/reset`, { token: session?.accessToken ?? "", method: "POST" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["quote", quoteId] }),
+  });
+  return (
+    <>
+      <button
+        type="button"
+        style={btn}
+        disabled={reset.isPending}
+        onClick={() => {
+          if (window.confirm(t("quote.resetLinkAsk"))) reset.mutate();
+        }}
+      >
+        ♻️ {t("quote.resetLink")}
+      </button>
+      {reset.isSuccess && <span role="status">{t("quote.resetLinkDone")}</span>}
+      {reset.isError && (
+        <span role="alert" style={{ color: "#b3261e" }}>
+          {reset.error.message}
+        </span>
+      )}
+    </>
   );
 }
 
