@@ -220,8 +220,10 @@ export function sessionStore(pool: DbPool) {
         );
         if (!recent.rowCount) return false;
         // The successor: issued by that very use (rotation stamps both with the same transaction time).
+        // Deleted, not marked used: it never reached the browser, and a used copy would itself qualify
+        // as "the newest predecessor" and could be replayed.
         const retired = await tx.query(
-          `UPDATE refresh_tokens SET used_at = now()
+          `DELETE FROM refresh_tokens
            WHERE session_id = $1 AND used_at IS NULL
              AND created_at = (SELECT used_at FROM refresh_tokens WHERE id = $2)
            RETURNING id`,

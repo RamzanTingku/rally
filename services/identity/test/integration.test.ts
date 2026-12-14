@@ -65,7 +65,7 @@ describe.runIf(() => available)("tokens and sessions (FR-2.7, TDD §17.1)", () =
     expect(await sessionStore(pool).listSessions(userId)).toEqual([]);
   });
 
-  it("recovers when a refresh reply was lost: the old token works once more, briefly", async () => {
+  it("recovers when a refresh reply was lost: the old token works once more", async () => {
     const tokens = tokenService(sessionStore(pool), keys.privateKey);
     const s = await tokens.startSession(await newUser());
     await tokens.refresh(s.refreshToken); // the reply never reaches the browser
@@ -77,14 +77,25 @@ describe.runIf(() => available)("tokens and sessions (FR-2.7, TDD §17.1)", () =
     await expect(tokens.refresh(next.refreshToken)).rejects.toThrow(/not valid/);
   });
 
-  it("gives no grace once the window has passed", async () => {
+  it("keeps the person signed in when the browser closed mid-refresh and comes back days later", async () => {
     const tokens = tokenService(sessionStore(pool), keys.privateKey);
     const s = await tokens.startSession(await newUser());
-    await tokens.refresh(s.refreshToken);
+    const lost = await tokens.refresh(s.refreshToken); // the browser closed before the cookie was saved
     await pool.query(
-      "UPDATE refresh_tokens SET used_at = used_at - interval '31 seconds' WHERE session_id = $1 AND used_at IS NOT NULL",
+      "UPDATE refresh_tokens SET used_at = used_at - interval '3 days', created_at = created_at - interval '3 days' WHERE session_id = $1",
       [s.sessionId],
     );
+    const back = await tokens.refresh(s.refreshToken);
+    expect(back.sessionId).toBe(s.sessionId);
+    // The undelivered token is retired, and the new one keeps working.
+    await expect(tokens.refresh(lost.refreshToken)).rejects.toThrow(/not valid/);
+  });
+
+  it("gives no grace once the newer token has been used", async () => {
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const s = await tokens.startSession(await newUser());
+    const second = await tokens.refresh(s.refreshToken);
+    await tokens.refresh(second.refreshToken); // the real browser moved on
     await expect(tokens.refresh(s.refreshToken)).rejects.toThrow(/already used/);
   });
 
