@@ -486,6 +486,7 @@ Your client never needs an account. Everything is on the private link you send w
 - **Your booking:** four steps that tick as the booking moves on: **Quote accepted**, **Deposit paid**, **Fully paid**, **Event day**.
 - **The next thing to do**, in one line: check and accept the quote, or pay a named invoice by its date, or "nothing to pay right now".
 - **Payments:** every invoice you've sent, what's paid and what's left, and the **I've paid this** form.
+- **The plan:** the event's agenda, day by day, with times and places (not who on your team is working each part). It updates as soon as you change the agenda.
 - **Your documents:** every event document you shared with the client (the floor plan, the contract), to open or download. Documents you didn't share never appear. Each click makes a fresh download link that works for 10 minutes, so a forwarded file link stops working.
 - A **Print or save as PDF** button.
 

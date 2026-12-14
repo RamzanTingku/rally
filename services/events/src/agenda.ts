@@ -234,4 +234,53 @@ export function agendaRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       return reply.code(204).send(null);
     },
   );
+
+  // The client's booking page (FR-5.5): the plan of the event made from this quote, without staff names.
+  // The quote ID comes from the client's private link, as for its invoices and documents.
+  v1.get(
+    "/public/agenda",
+    {
+      schema: {
+        tags,
+        summary: "The event's plan for the client's booking page",
+        querystring: z.object({ quote: z.string().length(26) }),
+        response: {
+          200: z.object({
+            items: z.array(
+              z.object({
+                title: z.string(),
+                day: z.string(),
+                startMin: z.number().int(),
+                endMin: z.number().int(),
+                place: z.string().nullable(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const { rows } = await pool().query<{
+        title: string;
+        day: string;
+        start_min: number;
+        end_min: number;
+        place: string | null;
+      }>(
+        `SELECT i.title, to_char(i.day, 'YYYY-MM-DD') AS day, i.start_min, i.end_min, i.place
+         FROM agenda_items i JOIN events e ON e.tenant_id = i.tenant_id AND e.id = i.event_id
+         WHERE e.quote_id = $1 ORDER BY i.day, i.start_min, i.id LIMIT 200`,
+        [req.query.quote],
+      );
+      return {
+        items: rows.map((r) => ({
+          title: r.title,
+          day: r.day,
+          startMin: r.start_min,
+          endMin: r.end_min,
+          place: r.place,
+        })),
+      };
+    },
+  );
 }

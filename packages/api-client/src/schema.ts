@@ -1113,6 +1113,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The event's plan for the client's booking page */
+        get: operations["events_getPublicAgenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/branding/{tenantId}": {
         parameters: {
             query?: never;
@@ -4887,6 +4904,36 @@ export interface operations {
                         name: string;
                         slug: string;
                         tenantId: string;
+                    };
+                };
+            };
+        };
+    };
+    events_getPublicAgenda: {
+        parameters: {
+            query: {
+                quote: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            day: string;
+                            endMin: number;
+                            place: string | null;
+                            startMin: number;
+                            title: string;
+                        }[];
                     };
                 };
             };
