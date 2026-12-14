@@ -86,7 +86,9 @@
     "contactTitle": "আপনার প্ল্যানারের সাথে যোগাযোগ",
     "contactWhatsapp": "হোয়াটসঅ্যাপে মেসেজ করুন",
     "contactCall": "কল করুন",
-    "contactMessage": "হ্যালো, আমি {name}, বুকিং #{n} নিয়ে: {title}।"
+    "contactMessage": "হ্যালো, আমি {name}, বুকিং #{n} নিয়ে: {title}।",
+    "docsTitle": "আপনার নথি",
+    "docsImage": "ছবি"
   },
   "legal": {
     "updated": "সর্বশেষ হালনাগাদ ১৩ ডিসেম্বর ২০২৬",

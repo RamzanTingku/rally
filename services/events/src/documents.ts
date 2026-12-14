@@ -229,4 +229,63 @@ export function documentRoutes(
       return reply.code(204).send(null);
     },
   );
+
+  // The client's booking page (FR-6.5, FR-5.1): only documents the agency shared with the client, on the event
+  // made from this quote. The quote ID comes from the client's private link, as for its invoices.
+  const ByQuote = z.object({ quote: z.string().length(26) });
+  const ClientDoc = z.object({
+    id: z.string(),
+    name: z.string(),
+    contentType: z.string(),
+    sizeBytes: z.number().int(),
+    createdAt: z.iso.datetime(),
+  });
+  const sharedWithClient = async (quoteId: string, docId?: string) =>
+    (
+      await pool().query<Row & { tenant_id: string }>(
+        `SELECT d.*, d.tenant_id FROM event_documents d JOIN events e ON e.tenant_id = d.tenant_id AND e.id = d.event_id
+         WHERE e.quote_id = $1 AND d.shared_with_client AND ($2::char(26) IS NULL OR d.id = $2)
+         ORDER BY d.created_at DESC, d.id DESC LIMIT 100`,
+        [quoteId, docId ?? null],
+      )
+    ).rows;
+
+  v1.get(
+    "/public/documents",
+    {
+      schema: {
+        tags,
+        summary: "Documents shared with the client, for the booking page",
+        querystring: ByQuote,
+        response: { 200: z.object({ documents: z.array(ClientDoc) }) },
+      },
+    },
+    async (req) => ({
+      documents: (await sharedWithClient(req.query.quote)).map((r) => ({
+        id: r.id,
+        name: r.name,
+        contentType: r.content_type,
+        sizeBytes: r.size_bytes,
+        createdAt: r.created_at.toISOString(),
+      })),
+    }),
+  );
+
+  v1.get(
+    "/public/documents/:docId/download",
+    {
+      schema: {
+        tags,
+        summary: "A 10-minute link to a document shared with the client",
+        params: z.object({ docId: z.string().length(26) }),
+        querystring: ByQuote,
+        response: { 200: z.object({ url: z.string(), expiresAt: z.string() }) },
+      },
+    },
+    async (req) => {
+      const [d] = await sharedWithClient(req.query.quote, req.params.docId);
+      if (!d) throw new AppError("not-found", "This document isn't shared with you");
+      return storage().downloadUrl({ tenantId: d.tenant_id.trim() }, d.file_key, { fileName: d.name });
+    },
+  );
 }

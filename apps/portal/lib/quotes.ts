@@ -111,6 +111,35 @@ export async function loadInvoices(quoteId: string): Promise<ClientInvoice[]> {
   return ((await res.json()) as { invoices: ClientInvoice[] }).invoices;
 }
 
+export interface ClientDocument {
+  id: string;
+  name: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+/** Documents the agency shared with the client on this booking's event (FR-6.5). Empty when none or offline. */
+export async function loadDocuments(quoteId: string): Promise<ClientDocument[]> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return [];
+  const res = await fetch(`${base}/v1/public/documents?quote=${encodeURIComponent(quoteId)}`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return ((await res.json()) as { documents: ClientDocument[] }).documents;
+}
+
+/** A short-lived download link for one shared document, or null if it isn't shared with this booking. */
+export async function documentLink(quoteId: string, docId: string): Promise<string | null> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return null;
+  const res = await fetch(
+    `${base}/v1/public/documents/${encodeURIComponent(docId)}/download?quote=${encodeURIComponent(quoteId)}`,
+    { cache: "no-store" },
+  );
+  if (!res.ok) return null;
+  return ((await res.json()) as { url: string }).url;
+}
+
 /** Whether the agency takes online payment (SSLCommerz is set up on the API). */
 export async function onlinePaymentAvailable(): Promise<boolean> {
   const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");

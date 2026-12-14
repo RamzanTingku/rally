@@ -446,7 +446,7 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 
 **To change the budget**, click **Edit date, venue and guests**, change **Budget**, and click **Save**. Warnings already given stay on the event.
 
-**Documents.** Keep the event's contracts, designs and menus under **Documents**. Click **Add a document** and choose a PDF or a picture (JPG, PNG or WebP) up to 20 MB. Click a document's name to open it. Under each one, tick **The client** or a booked vendor to share it with them; nothing is shared until you tick. Showing shared documents on the client's booking page is still to come. Click **Remove** to take a document off the event.
+**Documents.** Keep the event's contracts, designs and menus under **Documents**. Click **Add a document** and choose a PDF or a picture (JPG, PNG or WebP) up to 20 MB. Click a document's name to open it. Under each one, tick **The client** or a booked vendor to share it with them; nothing is shared until you tick. Documents shared with the client appear on their booking page under **Your documents**; showing them on a vendor's link is still to come. Click **Remove** to take a document off the event.
 
 ## 14. Money: payments clients report, and profit
 
@@ -486,6 +486,7 @@ Your client never needs an account. Everything is on the private link you send w
 - **Your booking:** four steps that tick as the booking moves on: **Quote accepted**, **Deposit paid**, **Fully paid**, **Event day**.
 - **The next thing to do**, in one line: check and accept the quote, or pay a named invoice by its date, or "nothing to pay right now".
 - **Payments:** every invoice you've sent, what's paid and what's left, and the **I've paid this** form.
+- **Your documents:** every event document you shared with the client (the floor plan, the contract), to open or download. Documents you didn't share never appear. Each click makes a fresh download link that works for 10 minutes, so a forwarded file link stops working.
 - A **Print or save as PDF** button.
 
 The page works in English and Bangla.

@@ -770,6 +770,30 @@ describe.runIf(() => available)("event documents (FR-6.5)", () => {
     expect(download.url).toContain(encodeURIComponent(ticket.key).replace(/%2F/g, "/"));
     expect(download.url).toContain("Venue%20contract.pdf");
 
+    // The client's booking page (from the quote's private link) sees only what is shared with the client.
+    const quoteId = ulid();
+    await pool.query("UPDATE events SET quote_id = $1 WHERE id = $2", [quoteId, ev]);
+    const pub = contextHeaders();
+    const second = (
+      await call("POST", `/events/${ev}/documents/uploads`, { ...pdf, name: "Internal costs.pdf" })
+    ).json();
+    const internal = (
+      await call("POST", `/events/${ev}/documents`, { ...pdf, name: "Internal costs.pdf", key: second.key })
+    ).json();
+    const forClient = (await call("GET", `/public/documents?quote=${quoteId}`, undefined, pub)).json().documents;
+    expect(forClient).toEqual([
+      expect.objectContaining({ id, name: "Venue contract.pdf", contentType: "application/pdf" }),
+    ]);
+    const link = await call("GET", `/public/documents/${id}/download?quote=${quoteId}`, undefined, pub);
+    expect(link.json().url).toContain("Venue%20contract.pdf");
+    expect(
+      (await call("GET", `/public/documents/${internal.id}/download?quote=${quoteId}`, undefined, pub)).statusCode,
+    ).toBe(404);
+    expect((await call("GET", `/public/documents/${id}/download?quote=${ulid()}`, undefined, pub)).statusCode).toBe(
+      404,
+    );
+    await call("DELETE", `/events/${ev}/documents/${internal.id}`);
+
     const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
     expect((await call("GET", `/events/${ev}/documents`, undefined, other)).statusCode).toBe(404);
     expect((await call("GET", `/events/${ev}/documents/${id}/download`, undefined, other)).statusCode).toBe(404);
