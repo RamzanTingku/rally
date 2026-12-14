@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, checkPlanLimit } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { EVENT_STATUSES, EVENT_TYPES, MOVES, eventStore } from "./db/events.js";
@@ -123,6 +123,15 @@ export function eventRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
     },
     async (req, reply) => {
       const tenantId = member(req).tenantId;
+      // The plan's active-events limit (FR-1.2). Events made from an accepted quote are never refused.
+      await checkPlanLimit(
+        deps.pool!,
+        tenantId,
+        "activeEvents",
+        await store().activeCount(tenantId),
+        (max, plan) =>
+          `Your ${plan} plan runs ${max} events at a time. Complete or close one, or upgrade, to add another.`,
+      );
       const id = (await store().create(tenantId, req.body))!;
       return reply.code(201).send(await one(tenantId, id));
     },

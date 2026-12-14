@@ -246,6 +246,7 @@ export const epics = [
       story("Plans and limits", "As the platform owner, I want plans with clear limits, so that agencies pay for what they use.", [
         t("Plans, entitlements and limits (402 plan-limit)", "H", ["api"], "FR-1.2, TDD §5.4", "Hitting a limit blocks creation and keeps data", { pts: 3 }),
         t("Plan limit: new leads a month (402 plan-limit)", "H", ["api"], "FR-1.2", "Forms and imports stop at the plan's monthly limit; plan changes apply at once", { pts: 2, done: true }),
+        t("Plan limit: active events (402 plan-limit)", "H", ["api"], "FR-1.2", "A new event past the plan's active events is refused; events from accepted quotes never are", { pts: 1, done: true }),
       ]),
       story("Pay for Rally", "As an agency owner, I want to pay by card or invoice and get reminded before my trial ends, so that the service never stops by surprise.", [
         t("Stripe Billing: checkout, customer portal, subscription webhooks", "H", ["api", "payments"], "FR-1.3, TDD §10.6", "Plan updates within 1 min of the webhook", { pts: 5 }),
