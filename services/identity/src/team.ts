@@ -3,7 +3,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, checkPlanLimit } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import type { Mailer } from "./mail.js";
 import { assertGoodPassword, checkPassword, hashPassword, type BreachCheck } from "./auth/passwords.js";
@@ -123,6 +123,21 @@ export function teamRoutes(
         [m.tenantId, email],
       );
       if (already.rows[0]) throw new AppError("conflict", "This person is already in your team");
+      // The plan's user limit (FR-1.2): active members plus open invitations (one to this email is replaced).
+      const seats = await d.pool.query<{ n: string }>(
+        `SELECT (SELECT count(*) FROM memberships WHERE tenant_id = $1 AND suspended_at IS NULL)
+              + (SELECT count(*) FROM invites WHERE tenant_id = $1 AND accepted_at IS NULL
+                   AND expires_at > now() AND email <> $2) AS n`,
+        [m.tenantId, email],
+      );
+      await checkPlanLimit(
+        d.pool,
+        m.tenantId,
+        "users",
+        Number(seats.rows[0]!.n),
+        (max, plan) =>
+          `Your ${plan} plan has room for ${max} people, counting open invitations. Remove someone, or upgrade.`,
+      );
       const inviter = await d.pool.query<{ name: string }>("SELECT name FROM users WHERE id = $1", [m.userId]);
       const token = randomBytes(32).toString("base64url");
       const id = ulid();

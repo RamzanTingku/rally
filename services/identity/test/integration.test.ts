@@ -560,3 +560,44 @@ describe.runIf(() => available)("role in the access token (FR-2.10)", () => {
     expect(verifyAccessToken(switched.accessToken, keys.publicKey)).toMatchObject({ tenantId, role: "finance" });
   });
 });
+
+describe.runIf(() => available)("plan limit: users (FR-1.2)", () => {
+  it("counts members and open invitations against the plan, and refuses one more with a 402", async () => {
+    const { defineService } = await import("@rally/service-kit");
+    const { teamRoutes } = await import("../src/team.js");
+    const { noBreachCheck } = await import("../src/auth/passwords.js");
+    const mail = memoryMailer();
+    const team = defineService({
+      name: "identity",
+      port: 4101,
+      database: true,
+      routes: (v1, { pool: p }) =>
+        teamRoutes(v1, { pool: p!, mail, appUrl: "http://app.test", breached: noBreachCheck }),
+    });
+    const { app, contextHeaders } = await testService(team, { pool });
+    const tenantId = ulid();
+    const ownerId = await newUser();
+    await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')", [
+      ulid(),
+      tenantId,
+      ownerId,
+    ]);
+    await pool.query("INSERT INTO tenant_plans (tenant_id, plan) VALUES ($1, 'starter')", [tenantId]);
+    const invite = (email: string) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/team/invites",
+        headers: contextHeaders({ userId: ownerId, tenantId }),
+        payload: { email, role: "planner" },
+      });
+    // Starter has room for 3: the owner and two invitations.
+    expect((await invite("a@example.test")).statusCode).toBe(201);
+    expect((await invite("b@example.test")).statusCode).toBe(201);
+    const refused = await invite("c@example.test");
+    expect(refused.statusCode).toBe(402);
+    expect(refused.json().detail).toMatch(/room for 3 people/);
+    // Sending an invitation again to someone already invited replaces it, so it still fits.
+    expect((await invite("b@example.test")).statusCode).toBe(201);
+    await app.close();
+  });
+});

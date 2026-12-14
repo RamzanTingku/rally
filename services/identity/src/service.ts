@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
-import { tenantCreated } from "@rally/contracts";
-import { ConfigError, defineService, generateContextKeys, on, privateKeyFrom } from "@rally/service-kit";
+import { tenantCreated, tenantPlanChanged } from "@rally/contracts";
+import { ConfigError, defineService, generateContextKeys, on, privateKeyFrom, rememberPlan } from "@rally/service-kit";
 import { sessionStore } from "./db/sessions.js";
 import { tokenService } from "./auth/tokens.js";
 import { authRoutes } from "./routes.js";
@@ -22,6 +22,7 @@ export const service = defineService({
   handlers: [
     on(tenantCreated, async (event, db) => {
       const { tenantId, ownerUserId } = event.data;
+      await rememberPlan(db, tenantId, event.data.plan);
       if (!ownerUserId) return;
       await db.query(
         `INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')
@@ -29,6 +30,8 @@ export const service = defineService({
         [ulid(), tenantId, ownerUserId],
       );
     }),
+    // The plan decides how many people the agency can have (FR-1.2).
+    on(tenantPlanChanged, async (event, db) => rememberPlan(db, event.data.tenantId, event.data.to)),
   ],
   routes: (v1, { env, config, logger, pool }) => {
     if (!pool) return; // a test built without a database registers no routes
