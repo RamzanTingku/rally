@@ -1,4 +1,5 @@
-import { defineService } from "@rally/service-kit";
+import { documentRoutes } from "./documents.js";
+import { defineService, fileStorageFromEnv } from "@rally/service-kit";
 import { eventRoutes } from "./event-routes.js";
 import { taskRoutes } from "./tasks.js";
 import { vendorRoutes } from "./vendors.js";
@@ -19,7 +20,7 @@ export const service = defineService({
   database: true,
   migrations: new URL("../drizzle", import.meta.url),
   // Every route sits under /v1 behind the gateway's context token.
-  routes: (v1, { pool }) => {
+  routes: (v1, { pool, env }) => {
     eventRoutes(v1, { pool });
     taskRoutes(v1, { pool });
     vendorRoutes(v1, { pool });
@@ -28,6 +29,7 @@ export const service = defineService({
     agendaRoutes(v1, { pool });
     ticketRoutes(v1, { pool });
     templateRoutes(v1, { pool });
+    documentRoutes(v1, { pool, files: fileStorageFromEnv(env) });
   },
   handlers: [createFromQuote, confirmOnDeposit, alertOnSpend, planOnCreate, planOnChange],
 });

@@ -428,6 +428,8 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 
 **To change the budget**, click **Edit date, venue and guests**, change **Budget**, and click **Save**. Warnings already given stay on the event.
 
+**Documents.** Keep the event's contracts, designs and menus under **Documents**. Click **Add a document** and choose a PDF or a picture (JPG, PNG or WebP) up to 20 MB. Click a document's name to open it. Under each one, tick **The client** or a booked vendor to share it with them; nothing is shared until you tick. Showing shared documents on the client's booking page is still to come. Click **Remove** to take a document off the event.
+
 ## 14. Money: payments clients report, and profit
 
 Clients often pay by bKash, Nagad or bank transfer. Rally lets them tell you, and you check before it counts.
