@@ -86,7 +86,9 @@
     "contactTitle": "Contact your planner",
     "contactWhatsapp": "Message on WhatsApp",
     "contactCall": "Call",
-    "contactMessage": "Hello, this is {name} about booking #{n}: {title}."
+    "contactMessage": "Hello, this is {name} about booking #{n}: {title}.",
+    "docsTitle": "Your documents",
+    "docsImage": "Image"
   },
   "legal": {
     "updated": "Last updated 13 December 2026",

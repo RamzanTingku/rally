@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PrintButton } from "./print-button";
 import { payOnline, reportPaid } from "./actions";
 import { formatMoney } from "@rally/shared";
-import { loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
+import { loadDocuments, loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
 import { brandingFor, brandVars, contactLinks } from "../../../lib/branding";
@@ -34,9 +34,9 @@ export default async function QuotePage({
     brand?.contactPhone,
     t("contactMessage", { n: String(q.number).padStart(4, "0"), title: q.title, name: q.clientName }),
   );
-  const [invoices, canPayOnline] = q.quoteId
-    ? await Promise.all([loadInvoices(q.quoteId), onlinePaymentAvailable()])
-    : [[], false];
+  const [invoices, canPayOnline, documents] = q.quoteId
+    ? await Promise.all([loadInvoices(q.quoteId), onlinePaymentAvailable(), loadDocuments(q.quoteId)])
+    : [[], false, []];
   // Booking progress for the client (FR-5.1): from the quote and its issued invoices.
   const paidSoFar = invoices.reduce((sum, i) => sum + i.paidMinor, 0);
   const nextInvoice = invoices.find((i) => i.status !== "paid");
@@ -183,6 +183,43 @@ export default async function QuotePage({
         <section>
           <h2 style={{ fontSize: 16 }}>{t("terms")}</h2>
           <p style={{ whiteSpace: "pre-line" }}>{q.terms}</p>
+        </section>
+      )}
+      {documents.length > 0 && (
+        <section style={{ marginTop: 28 }} aria-labelledby="docs">
+          <h2 id="docs" style={{ fontSize: 18 }}>
+            {t("docsTitle")}
+          </h2>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+            {documents.map((d) => (
+              <li key={d.id}>
+                <a
+                  href={`/q/${token}/docs/${d.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    border: "1px solid var(--color-line)",
+                    background: "#fff",
+                    color: "inherit",
+                    textDecoration: "none",
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>{d.name}</span>
+                  <span style={{ color: "var(--color-muted)", whiteSpace: "nowrap" }}>
+                    {d.contentType === "application/pdf" ? "PDF" : t("docsImage")} ·{" "}
+                    {d.sizeBytes >= 1_000_000
+                      ? `${(d.sizeBytes / 1_000_000).toFixed(1)} MB`
+                      : `${Math.max(1, Math.round(d.sizeBytes / 1000))} KB`}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {invoices.length > 0 && (
