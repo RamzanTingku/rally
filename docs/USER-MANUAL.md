@@ -152,6 +152,24 @@ Then click **Save**. A closed, full or not-yet-open form still opens from its li
 
 Click an enquiry to open its details on the right: all the answers, the timeline, notes and reminders.
 
+### Act on many enquiries at once
+
+Tick the box beside each enquiry, or the box at the top to choose every enquiry shown. A bar appears above the list:
+
+- **Move to stage**, then **Move**. Moving to Lost asks why. Each move shows in the enquiry's timeline.
+- **Assign to** a team member, then **Assign**. Pick **Nobody** to take the assignment off.
+- Type a **Tag**, such as `vip` or `dhaka`, then **Add tag** or **Remove tag**. Tags show under the person's name.
+- **Clear** unticks everything.
+
+### Export and import a CSV file
+
+- **Export CSV** saves the enquiries in the list as a spreadsheet file. Your search and stage filter apply.
+- **Import CSV** adds enquiries from a spreadsheet file:
+  - The first row names the columns. You need `name` and `phone`. You can also add `email`, `stage` and `tags` (separate several tags with `;`).
+  - Rally checks every row first. If any row has a problem, nothing is imported, and Rally lists each bad row by its number. Fix those rows and import the file again.
+  - A phone number that already exists joins that person's record, as with the enquiry form.
+  - You can import up to 2,000 rows at a time.
+
 ## 8. The Pipeline: move enquiries towards a booking
 
 **Pipeline** shows your enquiries as cards in six columns:

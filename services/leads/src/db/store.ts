@@ -102,6 +102,24 @@ export interface LeadListItem {
   createdAt: string;
   /** When the agency first answered: moved the enquiry on from New, or sent a quote (FR-3.18). */
   firstReplyAt: string | null;
+  /** FR-3.17 */
+  assigneeUserId: string | null;
+  tags: string[];
+}
+
+/** FR-3.17: what a bulk action does to every chosen enquiry. */
+export type BulkAction =
+  | { action: "stage"; stage: Stage; lostReason?: string | undefined }
+  | { action: "assign"; userId: string | null }
+  | { action: "tag" | "untag"; tag: string };
+
+/** FR-3.17: one row of an import, already checked. */
+export interface ImportRow {
+  name: string;
+  phone: string;
+  email: string | undefined;
+  stage: Stage;
+  tags: string[];
 }
 
 /**
@@ -281,8 +299,11 @@ export function leadStore(pool: DbPool) {
         lost_reason: string | null;
         created_at: Date;
         first_reply_at: Date | null;
+        assignee_user_id: string | null;
+        tags: string[];
       }>(
         `SELECT l.id, c.name, c.phone, c.email, l.stage, l.channel, f.title AS form_title, l.answers, l.lost_reason, l.created_at,
+                l.assignee_user_id, l.tags,
                 ${FIRST_REPLY} AS first_reply_at
          FROM leads l JOIN contacts c ON c.id = l.contact_id LEFT JOIN forms f ON f.id = l.form_id
          WHERE l.tenant_id = $1 AND ($3::char(26) IS NULL OR l.id = $3)
@@ -313,7 +334,101 @@ export function leadStore(pool: DbPool) {
         lostReason: r.lost_reason,
         createdAt: r.created_at.toISOString(),
         firstReplyAt: r.first_reply_at?.toISOString() ?? null,
+        assigneeUserId: r.assignee_user_id?.trim() ?? null,
+        tags: r.tags ?? [],
       }));
+    },
+
+    /**
+     * FR-3.17: one action on many enquiries, in one transaction with set-based updates (200 in well under
+     * 5 s). Stage moves are recorded in each timeline. Returns how many enquiries changed.
+     */
+    async bulk(c: { tenantId: string; ids: string[]; actorUserId: string } & BulkAction): Promise<number> {
+      return withTransaction(pool, async (tx) => {
+        const live = `tenant_id = $1 AND id = ANY($2::char(26)[]) AND merged_into IS NULL`;
+        if (c.action === "stage") {
+          const { rows } = await tx.query<{ id: string; stage: string }>(
+            `SELECT id, stage FROM leads WHERE ${live} AND stage <> $3 FOR UPDATE`,
+            [c.tenantId, c.ids, c.stage],
+          );
+          if (!rows.length) return 0;
+          const ids = rows.map((r) => r.id);
+          await tx.query(`UPDATE leads SET stage = $3, lost_reason = $4 WHERE ${live}`, [
+            c.tenantId,
+            ids,
+            c.stage,
+            c.stage === "lost" ? (c.lostReason ?? null) : null,
+          ]);
+          await tx.query(
+            `INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id)
+             SELECT e.id, $1, e.lead_id, 'stage-changed', e.data::jsonb, $5
+             FROM unnest($2::char(26)[], $3::char(26)[], $4::text[]) AS e(id, lead_id, data)`,
+            [
+              c.tenantId,
+              rows.map(() => ulid()),
+              ids,
+              rows.map((r) =>
+                JSON.stringify({
+                  from: r.stage,
+                  to: c.stage,
+                  ...(c.stage === "lost" ? { reason: c.lostReason } : {}),
+                }),
+              ),
+              c.actorUserId,
+            ],
+          );
+          return rows.length;
+        }
+        if (c.action === "assign") {
+          const r = await tx.query(
+            `UPDATE leads SET assignee_user_id = $3 WHERE ${live} AND assignee_user_id IS DISTINCT FROM $3`,
+            [c.tenantId, c.ids, c.userId],
+          );
+          return r.rowCount ?? 0;
+        }
+        const r =
+          c.action === "tag"
+            ? await tx.query(`UPDATE leads SET tags = array_append(tags, $3) WHERE ${live} AND NOT ($3 = ANY(tags))`, [
+                c.tenantId,
+                c.ids,
+                c.tag,
+              ])
+            : await tx.query(`UPDATE leads SET tags = array_remove(tags, $3) WHERE ${live} AND $3 = ANY(tags)`, [
+                c.tenantId,
+                c.ids,
+                c.tag,
+              ]);
+        return r.rowCount ?? 0;
+      });
+    },
+
+    /**
+     * FR-3.17: imported enquiries, all or none. Contacts are matched by phone like form submissions;
+     * each enquiry starts its timeline with "Imported".
+     */
+    async importLeads(c: { tenantId: string; rows: ImportRow[]; actorUserId: string }): Promise<number> {
+      return withTransaction(pool, async (tx) => {
+        for (const r of c.rows) {
+          const { rows } = await tx.query<{ id: string }>(
+            `INSERT INTO contacts (id, tenant_id, name, phone, email) VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE(contacts.email, EXCLUDED.email)
+             RETURNING id`,
+            [ulid(), c.tenantId, r.name, r.phone, r.email ?? null],
+          );
+          const leadId = ulid();
+          await tx.query(
+            `INSERT INTO leads (id, tenant_id, contact_id, channel, stage, answers, tags)
+             VALUES ($1, $2, $3, 'manual', $4, '{}'::jsonb, $5::varchar[])`,
+            [leadId, c.tenantId, rows[0]!.id, r.stage, r.tags],
+          );
+          await tx.query(
+            "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'submitted', $4, $5)",
+            [ulid(), c.tenantId, leadId, JSON.stringify({ channel: "import" }), c.actorUserId],
+          );
+          await publish(tx, leadCreated, { leadId, channel: "manual" }, { tenantId: c.tenantId });
+        }
+        return c.rows.length;
+      });
     },
 
     /**

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 // Drizzle tables for the rally_leads schema (TDD §6). After a change: pnpm --filter @rally/leads db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
 import {
@@ -79,6 +80,13 @@ export const leads = pgTable(
     consentAt: at("consent_at"),
     /** FR-3.14: merged into this lead, which now holds its timeline; hidden from lists */
     mergedInto: char("merged_into", { length: 26 }),
+    /** FR-3.17: the team member following it up */
+    assigneeUserId: char("assignee_user_id", { length: 26 }),
+    /** FR-3.17: free tags, lower case */
+    tags: varchar("tags", { length: 40 })
+      .array()
+      .notNull()
+      .default(sql`'{}'::varchar[]`),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("leads_tenant_created").on(t.tenantId, t.createdAt), index("leads_contact").on(t.contactId)],

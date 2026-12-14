@@ -7379,6 +7379,12 @@
                             },
                             "type": "object"
                           },
+                          "assigneeUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "channel": {
                             "type": "string"
                           },
@@ -7428,6 +7434,12 @@
                           },
                           "stage": {
                             "type": "string"
+                          },
+                          "tags": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           }
                         },
                         "required": [
@@ -7441,7 +7453,9 @@
                           "answers",
                           "lostReason",
                           "createdAt",
-                          "firstReplyAt"
+                          "firstReplyAt",
+                          "assigneeUserId",
+                          "tags"
                         ],
                         "type": "object"
                       },
@@ -7459,6 +7473,106 @@
           }
         },
         "summary": "The agency's enquiries, newest first",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/leads/bulk": {
+      "post": {
+        "operationId": "leads_postLeadsBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "stage",
+                      "assign",
+                      "tag",
+                      "untag"
+                    ],
+                    "type": "string"
+                  },
+                  "ids": {
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 500,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "lostReason": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "stage": {
+                    "enum": [
+                      "new",
+                      "contacted",
+                      "qualified",
+                      "quoted",
+                      "won",
+                      "lost"
+                    ],
+                    "type": "string"
+                  },
+                  "tag": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "pattern": "^[\\p{L}\\p{N} _-]+$",
+                    "type": "string"
+                  },
+                  "userId": {
+                    "anyOf": [
+                      {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "ids",
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "changed": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "changed"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "One action on many enquiries: change stage, assign, tag or untag (FR-3.17)",
         "tags": [
           "leads"
         ]
@@ -7546,6 +7660,129 @@
           }
         },
         "summary": "Everyone who has enquired, latest first, with their enquiry counts",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/leads/export.csv": {
+      "get": {
+        "operationId": "leads_getLeadsExportCsv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "enum": [
+                "new",
+                "contacted",
+                "qualified",
+                "quoted",
+                "won",
+                "lost"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The enquiries as a CSV file, with the same filters as the list (FR-3.17)",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/leads/import": {
+      "post": {
+        "description": "Every row is checked first. If any row fails, nothing is imported and the failed rows are listed, so the file can be fixed and sent again.",
+        "operationId": "leads_postLeadsImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "csv": {
+                    "maxLength": 2097152,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "csv"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "failed": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "row": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "row",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "imported": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "imported",
+                    "failed"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Import enquiries from CSV: name and phone needed; email, stage and tags optional (FR-3.17)",
         "tags": [
           "leads"
         ]
@@ -7650,6 +7887,12 @@
                       },
                       "type": "object"
                     },
+                    "assigneeUserId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "channel": {
                       "type": "string"
                     },
@@ -7699,6 +7942,12 @@
                     },
                     "stage": {
                       "type": "string"
+                    },
+                    "tags": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "timeline": {
                       "items": {
@@ -7753,6 +8002,8 @@
                     "lostReason",
                     "createdAt",
                     "firstReplyAt",
+                    "assigneeUserId",
+                    "tags",
                     "timeline"
                   ],
                   "type": "object"

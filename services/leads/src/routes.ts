@@ -6,6 +6,8 @@ import type { DbPool } from "@rally/service-kit/db";
 import { leadStore, STAGES, type FormRow } from "./db/store.js";
 import { CONSENT_TEXT } from "./forms.js";
 import { normalisePhone, validateAnswers } from "./submissions.js";
+import { csvLine, parseCsv } from "./csv.js";
+import type { ImportRow } from "./db/store.js";
 
 const Label = z.object({ en: z.string(), bn: z.string() });
 const Field = z.object({
@@ -38,7 +40,19 @@ const LeadItem = z.object({
   createdAt: z.iso.datetime(),
   /** When the agency first answered (moved it on from New, or sent a quote); null while it waits. */
   firstReplyAt: z.iso.datetime().nullable(),
+  /** FR-3.17 */
+  assigneeUserId: z.string().nullable(),
+  tags: z.array(z.string()),
 });
+
+const Tag = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1)
+  .max(40)
+  .regex(/^[\p{L}\p{N} _-]+$/u, "Letters, numbers, spaces, - and _ only");
+const MAX_IMPORT_ROWS = 2000;
 
 export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
@@ -172,6 +186,164 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
     async (req) => {
       const { stage, form, q } = req.query;
       return { leads: await store().listLeads(inAgency(req), 200, undefined, { stage, formId: form, q }) };
+    },
+  );
+
+  v1.post(
+    "/leads/bulk",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "One action on many enquiries: change stage, assign, tag or untag (FR-3.17)",
+        body: z.object({
+          ids: z.array(z.string().length(26)).min(1).max(500),
+          action: z.enum(["stage", "assign", "tag", "untag"]),
+          stage: z.enum(STAGES).optional(),
+          lostReason: z.string().trim().max(200).optional(),
+          /** For assign: the team member, or null to unassign */
+          userId: z.string().length(26).nullable().optional(),
+          tag: Tag.optional(),
+        }),
+        response: { 200: z.object({ changed: z.number().int() }) },
+      },
+    },
+    async (req) => {
+      const { userId: actorUserId, tenantId } = member(req);
+      const b = req.body;
+      const ids = [...new Set(b.ids)];
+      const need = (ok: unknown, path: string, message: string) => {
+        if (!ok) throw new AppError("validation", message, { errors: [{ path, message }] });
+      };
+      if (b.action === "stage") {
+        need(b.stage, "stage", "Choose a stage");
+        need(b.stage !== "lost" || b.lostReason, "lostReason", "Say why they were lost");
+        return {
+          changed: await store().bulk({
+            tenantId,
+            ids,
+            actorUserId,
+            action: "stage",
+            stage: b.stage!,
+            lostReason: b.lostReason,
+          }),
+        };
+      }
+      if (b.action === "assign") {
+        need(b.userId !== undefined, "userId", "Choose a team member");
+        return {
+          changed: await store().bulk({ tenantId, ids, actorUserId, action: "assign", userId: b.userId ?? null }),
+        };
+      }
+      need(b.tag, "tag", "Type a tag");
+      return { changed: await store().bulk({ tenantId, ids, actorUserId, action: b.action, tag: b.tag! }) };
+    },
+  );
+
+  v1.get(
+    "/leads/export.csv",
+    {
+      schema: {
+        tags: ["leads"],
+        summary: "The enquiries as a CSV file, with the same filters as the list (FR-3.17)",
+        querystring: z.object({ stage: z.enum(STAGES).optional(), q: z.string().max(100).optional() }),
+        response: { 200: z.string() },
+      },
+    },
+    async (req, reply) => {
+      const tenantId = inAgency(req);
+      const leads = await store().listLeads(tenantId, 50_000, undefined, { stage: req.query.stage, q: req.query.q });
+      const lines = [
+        csvLine(["name", "phone", "email", "stage", "channel", "form", "tags", "assignee", "created"]),
+        ...leads.map((l) =>
+          csvLine([
+            l.name,
+            l.phone,
+            l.email,
+            l.stage,
+            l.channel,
+            l.formTitle,
+            l.tags.join("; "),
+            l.assigneeUserId,
+            l.createdAt,
+          ]),
+        ),
+      ];
+      reply.type("text/csv; charset=utf-8").header("content-disposition", 'attachment; filename="enquiries.csv"');
+      return "\uFEFF" + lines.join("\r\n") + "\r\n";
+    },
+  );
+
+  v1.post(
+    "/leads/import",
+    {
+      bodyLimit: 2 * 1024 * 1024,
+      schema: {
+        tags: ["leads"],
+        summary: "Import enquiries from CSV: name and phone needed; email, stage and tags optional (FR-3.17)",
+        description:
+          "Every row is checked first. If any row fails, nothing is imported and the failed rows are listed, so the file can be fixed and sent again.",
+        body: z.object({
+          csv: z
+            .string()
+            .min(1)
+            .max(2 * 1024 * 1024),
+        }),
+        response: {
+          200: z.object({
+            imported: z.number().int(),
+            failed: z.array(z.object({ row: z.number().int(), message: z.string() })),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const { userId: actorUserId, tenantId } = member(req);
+      const [header, ...rows] = parseCsv(req.body.csv);
+      const cols = (header ?? []).map((h) => h.trim().toLowerCase());
+      const at = (name: string) => cols.indexOf(name);
+      if (at("name") < 0 || at("phone") < 0) {
+        throw new AppError("validation", "The first row must name the columns, with at least name and phone");
+      }
+      if (rows.length > MAX_IMPORT_ROWS) {
+        throw new AppError("validation", `At most ${MAX_IMPORT_ROWS} rows at a time`);
+      }
+      const good: ImportRow[] = [];
+      const failed: { row: number; message: string }[] = [];
+      rows.forEach((r, i) => {
+        const row = i + 2; // the header is row 1
+        const get = (name: string) => (at(name) >= 0 ? (r[at(name)] ?? "").trim() : "");
+        const name = get("name");
+        if (!name) return failed.push({ row, message: "Name is empty" });
+        if (name.length > 120) return failed.push({ row, message: "Name is longer than 120 letters" });
+        let phone: string;
+        try {
+          phone = normalisePhone(get("phone"));
+        } catch {
+          return failed.push({ row, message: `"${get("phone")}" isn't a valid mobile number` });
+        }
+        const email = get("email") || undefined;
+        if (email && !z.email().safeParse(email).success)
+          return failed.push({ row, message: `"${email}" isn't an email` });
+        const stage = (get("stage") || "new").toLowerCase();
+        if (!(STAGES as readonly string[]).includes(stage) || stage === "lost") {
+          return failed.push({
+            row,
+            message: `Stage "${get("stage")}" isn't one of ${STAGES.filter((x) => x !== "lost").join(", ")}`,
+          });
+        }
+        const tags: string[] = [];
+        for (const t of get("tags")
+          .split(/[;|]/)
+          .filter((x) => x.trim())) {
+          const p = Tag.safeParse(t);
+          if (!p.success) return failed.push({ row, message: `Tag "${t.trim()}" isn't allowed` });
+          if (!tags.includes(p.data)) tags.push(p.data);
+        }
+        good.push({ name, phone, email, stage: stage as ImportRow["stage"], tags });
+        return undefined;
+      });
+      if (failed.length) return { imported: 0, failed };
+      return { imported: await store().importLeads({ tenantId, rows: good, actorUserId }), failed: [] };
     },
   );
 
