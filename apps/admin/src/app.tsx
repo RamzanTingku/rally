@@ -260,6 +260,7 @@ function Shell() {
       </nav>
       <div style={{ background: "var(--color-paper)" }}>
         <WakeNote />
+        <PlanLimitNote />
         <Outlet />
       </div>
       <LiveUpdates />
@@ -366,6 +367,44 @@ const GROUP_BEFORE: Record<string, MessageKey> = {
   "/catalogue": "nav.groupPlan",
   "/finance": "nav.groupRun",
 };
+
+/** FR-1.2: when the API refuses because of the plan, say so plainly and what to do, until it's closed. */
+function PlanLimitNote() {
+  const { t } = useI18n();
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setMessage((e as CustomEvent<string>).detail);
+    window.addEventListener("rally:plan-limit", on);
+    return () => window.removeEventListener("rally:plan-limit", on);
+  }, []);
+  if (!message) return null;
+  return (
+    <div
+      role="alert"
+      data-testid="plan-limit"
+      style={{
+        display: "flex",
+        gap: 12,
+        alignItems: "center",
+        padding: "12px 24px",
+        background: "#eef2fb",
+        color: "#1f3a6e",
+        fontSize: 14,
+      }}
+    >
+      <span style={{ flex: 1 }}>
+        <b>{t("plan.limitTitle")}</b> {message} {t("plan.upgradeHow")}
+      </span>
+      <button
+        type="button"
+        onClick={() => setMessage(null)}
+        style={{ border: 0, background: "none", cursor: "pointer" }}
+      >
+        {t("plan.close")}
+      </button>
+    </div>
+  );
+}
 
 /** On the free plan the API sleeps when idle; a call that waits over 4 s says so instead of looking stuck (BRD R6). */
 function WakeNote() {

@@ -50,7 +50,12 @@ async function request<T>(path: string, opts: { method?: string; body?: unknown;
   });
   if (res.status === 204) return undefined as T;
   const data = (await res.json().catch(() => ({ status: res.status, title: res.statusText }))) as T & Problem;
-  if (!res.ok) throw new ApiError(data);
+  if (!res.ok) {
+    // A plan limit (FR-1.2) also shows the shell's upgrade note, whatever screen asked.
+    if (res.status === 402)
+      window.dispatchEvent(new CustomEvent("rally:plan-limit", { detail: data.detail ?? data.title }));
+    throw new ApiError(data);
+  }
   return data;
 }
 
