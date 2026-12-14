@@ -248,6 +248,7 @@ export const epics = [
         t("Plan limit: new leads a month (402 plan-limit)", "H", ["api"], "FR-1.2", "Forms and imports stop at the plan's monthly limit; plan changes apply at once", { pts: 2, done: true }),
         t("Plan limit: active events (402 plan-limit)", "H", ["api"], "FR-1.2", "A new event past the plan's active events is refused; events from accepted quotes never are", { pts: 1, done: true }),
         t("Plan limit: users, counting open invitations (402 plan-limit)", "H", ["api"], "FR-1.2", "An invitation past the plan's users is refused; re-inviting the same person still fits", { pts: 1, done: true }),
+        t("Upgrade note in the admin when a plan limit is hit", "H", ["web"], "FR-1.2", "Any 402 plan-limit shows a plain note at the top with what to do", { pts: 1, done: true }),
       ]),
       story("Pay for Rally", "As an agency owner, I want to pay by card or invoice and get reminded before my trial ends, so that the service never stops by surprise.", [
         t("Stripe Billing: checkout, customer portal, subscription webhooks", "H", ["api", "payments"], "FR-1.3, TDD §10.6", "Plan updates within 1 min of the webhook", { pts: 5 }),

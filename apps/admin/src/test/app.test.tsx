@@ -1766,6 +1766,41 @@ describe("team (FR-2.4)", () => {
     expect(calls.some((c) => c.path === "/audit-log")).toBe(false);
   });
 
+  it("shows the upgrade note when the plan is full (FR-1.2)", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/tenant/branding": () => ({
+        status: 200,
+        body: { color: null, logoUrl: null, senderName: null, footer: null, contactPhone: null },
+      }),
+      "/team": () => ({
+        status: 200,
+        body: {
+          myRole: "owner",
+          members: [{ userId: "u_1", name: "Ayesha Rahman", email: "a@example.test", role: "owner", you: true }],
+          invites: [],
+        },
+      }),
+      "/audit-log": () => ({ status: 200, body: { entries: [], actions: [] } }),
+      "/team/invites": () => ({
+        status: 402,
+        body: {
+          status: 402,
+          title: "Your plan's limit is reached",
+          detail: "Your starter plan has room for 3 people, counting open invitations. Remove someone, or upgrade.",
+        },
+      }),
+    });
+    render(<App history={at("/settings")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "rina@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+    const note = await screen.findByTestId("plan-limit");
+    expect(note.textContent).toContain("Your plan's limit is reached.");
+    expect(note.textContent).toContain("room for 3 people");
+    fireEvent.click(within(note).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("plan-limit")).toBeNull();
+  });
+
   it("joins from the emailed link with a name and password", async () => {
     const calls = fakeApi({
       "/public/invites/tok123456789012345678901": () => ({
