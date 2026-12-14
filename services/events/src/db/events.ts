@@ -97,6 +97,14 @@ export function eventStore(pool: Q) {
       );
       return rows.map(toEvent);
     },
+    /** Events still running (planning, confirmed or live), for the plan's active-events limit (FR-1.2). */
+    async activeCount(tenantId: string): Promise<number> {
+      const { rows } = await pool.query<{ n: string }>(
+        "SELECT count(*) AS n FROM events WHERE tenant_id = $1 AND status IN ('planning', 'confirmed', 'live')",
+        [tenantId],
+      );
+      return Number(rows[0]!.n);
+    },
     async get(tenantId: string, id: string) {
       const { rows } = await pool.query<Row>("SELECT * FROM events WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
       return rows[0] ? toEvent(rows[0]) : undefined;

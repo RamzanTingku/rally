@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
-import { expenseRecorded, invoicePaid, quoteAcceptedV2 } from "@rally/contracts";
-import { on } from "@rally/service-kit";
+import { expenseRecorded, invoicePaid, quoteAcceptedV2, tenantCreated, tenantPlanChanged } from "@rally/contracts";
+import { on, rememberPlan } from "@rally/service-kit";
 import { eventStore, typeFrom } from "./db/events.js";
 
 /** FR-4.7: the accepted quote becomes an event in Planning, with the quote's total and its cost as the budget. */
@@ -59,3 +59,11 @@ export const confirmOnDeposit = on(invoicePaid, async (event, db) => {
     [event.tenantId, event.data.quoteId],
   );
 });
+
+/** The agency's plan, for the active-events limit (FR-1.2). */
+export const planOnCreate = on(tenantCreated, async (event, db) =>
+  rememberPlan(db, event.data.tenantId, event.data.plan),
+);
+export const planOnChange = on(tenantPlanChanged, async (event, db) =>
+  rememberPlan(db, event.data.tenantId, event.data.to),
+);

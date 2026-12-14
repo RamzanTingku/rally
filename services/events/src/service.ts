@@ -7,7 +7,7 @@ import { billRoutes } from "./bills.js";
 import { agendaRoutes } from "./agenda.js";
 import { ticketRoutes } from "./tickets.js";
 import { templateRoutes } from "./templates.js";
-import { alertOnSpend, confirmOnDeposit, createFromQuote } from "./handlers.js";
+import { alertOnSpend, confirmOnDeposit, createFromQuote, planOnChange, planOnCreate } from "./handlers.js";
 
 /**
  * Events, agenda, tasks, documents, approvals, guests, tickets and vendors (FR-6, FR-7).
@@ -29,5 +29,5 @@ export const service = defineService({
     ticketRoutes(v1, { pool });
     templateRoutes(v1, { pool });
   },
-  handlers: [createFromQuote, confirmOnDeposit, alertOnSpend],
+  handlers: [createFromQuote, confirmOnDeposit, alertOnSpend, planOnCreate, planOnChange],
 });

@@ -666,3 +666,48 @@ describe.runIf(() => available)("vendors and bookings (FR-7.1, FR-7.2)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("plan limit: active events (FR-1.2)", () => {
+  it("stops a new event past the plan's active events with a 402; closing one makes room", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const created = service.handlers!.find((h) => h.event.type === "tenant.created")!;
+    const c = await pool.connect();
+    try {
+      await created.handle(
+        {
+          id: ulid(),
+          type: "tenant.created",
+          tenantId,
+          occurredAt: new Date().toISOString(),
+          data: {
+            tenantId,
+            slug: "plan-test",
+            ownerEmail: "owner@example.test",
+            businessType: "wedding",
+            plan: "starter",
+          },
+        } as never,
+        c,
+      );
+    } finally {
+      c.release();
+    }
+    const add = (name: string) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/events",
+        headers: as,
+        payload: { name, type: "corporate", clientName: "Acme" },
+      });
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await add(`Event ${i}`)).json().id);
+    const refused = await add("One too many");
+    expect(refused.statusCode).toBe(402);
+    expect(refused.json().detail).toMatch(/starter plan runs 5 events at a time/);
+    await pool.query("UPDATE events SET status = 'completed' WHERE id = $1", [ids[0]]);
+    expect((await add("Now there's room")).statusCode).toBe(201);
+    await app.close();
+  });
+});
