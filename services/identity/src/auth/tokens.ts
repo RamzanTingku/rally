@@ -25,9 +25,11 @@ const refused = () => new AppError("unauthenticated", "Refresh token is not vali
 
 /**
  * How long after a refresh its token may be presented again, when the reply never arrived and the
- * newer token was never used. Longer than any request takes; far shorter than a stolen copy is useful.
+ * newer token was never used: as long as the session lasts. A browser closed mid-refresh (easy while
+ * the API wakes up) comes back days later with the old cookie and must stay signed in. Safety comes
+ * from the successor being unused: once the real browser uses it, any replay of the old token is reuse.
  */
-export const LOST_REPLY_GRACE_MS = 30_000;
+export const LOST_REPLY_GRACE_MS = REFRESH_TTL_MS;
 
 export function tokenService(store: SessionStore, signingKey: KeyObject, now: () => number = Date.now) {
   // The role in the agency rides in the token, so the gateway can apply role limits (FR-2.10).
