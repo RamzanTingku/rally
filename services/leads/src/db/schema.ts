@@ -147,3 +147,10 @@ export const mentions = pgTable(
   },
   (t) => [index("mentions_for").on(t.tenantId, t.userId, t.seenAt)],
 );
+
+/** This service's copy of each agency's plan, for its limits (FR-1.2); filled from tenancy's events. */
+export const tenantPlans = pgTable("tenant_plans", {
+  tenantId: char("tenant_id", { length: 26 }).primaryKey(),
+  plan: varchar("plan", { length: 20 }).notNull(),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});

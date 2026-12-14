@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, checkPlanLimit } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { leadStore, STAGES, type FormRow } from "./db/store.js";
 import { CONSENT_TEXT } from "./forms.js";
@@ -59,6 +59,10 @@ export const SPAM_LIMITS = { perPhonePerHour: 5, perFormPerMinute: 30 } as const
 
 export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
+  const pool = () => {
+    if (!deps.pool) throw new AppError("internal", "leads has no database connection");
+    return deps.pool;
+  };
   const store = () => {
     if (!deps.pool) throw new AppError("internal", "leads has no database connection");
     return leadStore(deps.pool);
@@ -152,6 +156,14 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
       }
       // Flood limits that don't depend on the caller's IP (FR-3.6): one phone can't fill the inbox, and a form
       // can't take more than a busy hour's worth in a minute. Real people never get near either.
+      // The plan's new-leads-a-month limit (FR-1.2): the agency is told in the admin; the person sees a plain note.
+      await checkPlanLimit(
+        pool(),
+        req.params.tenantId,
+        "leadsPerMonth",
+        await store().leadsThisMonth(req.params.tenantId),
+        () => "This agency can't take more enquiries online this month. Please contact them directly.",
+      );
       const recent = await store().recentSubmissions(req.params.tenantId, form.id, phone);
       if (recent.phoneHour >= SPAM_LIMITS.perPhonePerHour || recent.formMinute >= SPAM_LIMITS.perFormPerMinute) {
         req.log.info(
@@ -359,6 +371,14 @@ export function leadRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         return undefined;
       });
       if (failed.length) return { imported: 0, failed };
+      await checkPlanLimit(
+        pool(),
+        tenantId,
+        "leadsPerMonth",
+        (await store().leadsThisMonth(tenantId)) + good.length - 1,
+        (max, plan) =>
+          `Importing ${good.length} would pass your ${plan} plan's ${max} new leads this month. Upgrade, or import fewer.`,
+      );
       return { imported: await store().importLeads({ tenantId, rows: good, actorUserId }), failed: [] };
     },
   );
