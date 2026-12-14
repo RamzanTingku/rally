@@ -17,3 +17,14 @@ describe("tenancy service", () => {
     await app.close();
   });
 });
+
+describe("contact phone (FR-5.6)", () => {
+  it("puts numbers in +international form and rejects what isn't a phone", async () => {
+    const { normalisePhone } = await import("../src/branding.js");
+    expect(normalisePhone("01711-223344")).toBe("+8801711223344");
+    expect(normalisePhone("+880 1711 223344")).toBe("+8801711223344");
+    expect(normalisePhone("00447700900123")).toBe("+447700900123");
+    expect(normalisePhone("12345")).toBeNull();
+    expect(normalisePhone("+0123456789")).toBeNull();
+  });
+});

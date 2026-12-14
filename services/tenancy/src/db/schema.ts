@@ -33,5 +33,7 @@ export const branding = pgTable("branding", {
   /** The name emails come from */
   senderName: varchar("sender_name", { length: 80 }),
   footer: varchar("footer", { length: 300 }),
+  /** The number clients message on WhatsApp or call (FR-5.6), in +international form */
+  contactPhone: varchar("contact_phone", { length: 20 }),
   updatedAt: at("updated_at").notNull().defaultNow(),
 });

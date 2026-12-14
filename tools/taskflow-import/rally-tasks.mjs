@@ -391,7 +391,7 @@ export const epics = [
       ]),
       story("Approve, pay and talk from the page", "As a client, I want to approve changes, pay and reach my planner from the same page, so that nothing gets lost in chats.", [
         t("Booking page approvals for menu, décor and budget changes", "M", ["portal", "api"], "FR-5.4", "Approved budget change updates the event", { pts: 3, formerly: "Portal approvals for menu, décor and budget changes" }),
-        t("Booking page plan, shared documents, and WhatsApp and Call buttons", "M", ["portal"], "FR-5.5, FR-5.6", "Buttons open WhatsApp or the dialler with the planner's number", { pts: 2, formerly: "Portal event view, shared documents and messages" }),
+        t("Booking page plan, shared documents, and WhatsApp and Call buttons", "M", ["portal"], "FR-5.5, FR-5.6", "Buttons open WhatsApp or the dialler with the planner's number", { pts: 2, done: true, formerly: "Portal event view, shared documents and messages" }),
       ]),
     ]),
     feature("Agency storefront", "Each agency's public site where customers browse offers by event type, see the gallery and book.", [

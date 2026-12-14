@@ -12,6 +12,7 @@ interface Branding {
   logoUrl: string | null;
   senderName: string | null;
   footer: string | null;
+  contactPhone: string | null;
 }
 
 /**
@@ -28,7 +29,7 @@ export function BrandingSettings() {
     queryFn: () => api<Branding>("/tenant/branding", { token }),
     enabled: Boolean(token),
   });
-  const [f, setF] = useState({ color: "#1f4e8c", logoUrl: "", senderName: "", footer: "" });
+  const [f, setF] = useState({ color: "#1f4e8c", logoUrl: "", senderName: "", footer: "", contactPhone: "" });
   useEffect(() => {
     const b = saved.data;
     if (b)
@@ -37,6 +38,7 @@ export function BrandingSettings() {
         logoUrl: b.logoUrl ?? "",
         senderName: b.senderName ?? "",
         footer: b.footer ?? "",
+        contactPhone: b.contactPhone ?? "",
       });
   }, [saved.data]);
   const save = useMutation({
@@ -114,6 +116,19 @@ export function BrandingSettings() {
             onChange={(e) => setF({ ...f, footer: e.target.value })}
             style={input}
           />
+        </label>
+        <label style={field}>
+          {t("brand.phone")}
+          <input
+            type="tel"
+            value={f.contactPhone}
+            maxLength={24}
+            placeholder="+8801711223344"
+            autoComplete="tel"
+            onChange={(e) => setF({ ...f, contactPhone: e.target.value })}
+            style={input}
+          />
+          <span style={{ fontSize: 13, color: "var(--color-muted)" }}>{t("brand.phoneHelp")}</span>
         </label>
         <div>
           <button type="submit" style={primaryBtn} disabled={!valid || save.isPending}>

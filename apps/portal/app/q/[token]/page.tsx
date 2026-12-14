@@ -7,7 +7,7 @@ import { formatMoney } from "@rally/shared";
 import { loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
-import { brandingFor, brandVars } from "../../../lib/branding";
+import { brandingFor, brandVars, contactLinks } from "../../../lib/branding";
 import { BrandFooter, BrandLogo } from "../../brand";
 import { acceptQuote, askForChanges } from "./actions";
 
@@ -27,7 +27,13 @@ export default async function QuotePage({
   const q = await loadQuote(token);
   if (!q) notFound();
   const brand = await brandingFor(q.tenantId);
+
   const t = await getTranslations("quote");
+  // Message on WhatsApp and Call (FR-5.6), with the booking named so the planner knows who it is.
+  const contact = contactLinks(
+    brand?.contactPhone,
+    t("contactMessage", { n: String(q.number).padStart(4, "0"), title: q.title, name: q.clientName }),
+  );
   const [invoices, canPayOnline] = q.quoteId
     ? await Promise.all([loadInvoices(q.quoteId), onlinePaymentAvailable()])
     : [[], false];
@@ -57,6 +63,25 @@ export default async function QuotePage({
         {t("for", { name: q.clientName })}
         {q.eventDate ? ` · ${date(q.eventDate)}` : ""} · {t("guests", { n: q.guests })}
       </p>
+      {contact && (
+        <nav
+          aria-label={t("contactTitle")}
+          className="no-print"
+          style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 12px" }}
+        >
+          <a
+            href={contact.whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ ...contactBtn, background: "#1f7a4d", color: "#fff" }}
+          >
+            {t("contactWhatsapp")}
+          </a>
+          <a href={contact.call} style={contactBtn}>
+            {t("contactCall")}
+          </a>
+        </nav>
+      )}
       <PrintButton label={t("print")} />
       {(q.status === "accepted" || q.canRespond) && (
         <BookingProgress
@@ -409,4 +434,16 @@ const payButton = {
   fontWeight: 600,
   fontSize: 16,
   cursor: "pointer",
+} as const;
+
+const contactBtn = {
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: 48,
+  padding: "0 18px",
+  borderRadius: 10,
+  border: "1px solid var(--color-border, #c9d2dc)",
+  fontWeight: 600,
+  textDecoration: "none",
+  color: "inherit",
 } as const;

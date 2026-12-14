@@ -54,19 +54,27 @@ describe.runIf(() => available)("branding (FR-1.6)", () => {
       logoUrl: null,
       senderName: null,
       footer: null,
+      contactPhone: null,
     });
     const brand = {
       color: "#1F4E8C",
       logoUrl: "https://cdn.brand.test/logo.png",
       senderName: "Brand Events Team",
       footer: "Brand Events · Gulshan 2, Dhaka · 01711-000000",
+      contactPhone: "01711-223344",
     };
     expect((await call(planner, "PUT", "/tenant/branding", brand)).statusCode).toBe(403);
     expect((await call(owner, "PUT", "/tenant/branding", { ...brand, color: "blue" })).statusCode).toBe(400);
     expect(
       (await call(owner, "PUT", "/tenant/branding", { ...brand, logoUrl: "http://x.test/a.png" })).statusCode,
     ).toBe(400);
-    expect((await call(owner, "PUT", "/tenant/branding", brand)).json()).toEqual({ ...brand, color: "#1f4e8c" });
+    expect((await call(owner, "PUT", "/tenant/branding", { ...brand, contactPhone: "12345" })).statusCode).toBe(400);
+    // A local Bangladeshi mobile is stored in +880 form, ready for WhatsApp and the dialler (FR-5.6).
+    expect((await call(owner, "PUT", "/tenant/branding", brand)).json()).toEqual({
+      ...brand,
+      color: "#1f4e8c",
+      contactPhone: "+8801711223344",
+    });
     // Public pages get the name, colour, logo and footer, never the sender setting.
     expect((await pub()).json()).toEqual({
       name: "Brand Events",
@@ -74,10 +82,13 @@ describe.runIf(() => available)("branding (FR-1.6)", () => {
       logoUrl: "https://cdn.brand.test/logo.png",
       senderName: null,
       footer: "Brand Events · Gulshan 2, Dhaka · 01711-000000",
+      contactPhone: "+8801711223344",
     });
     // Clearing a field takes it off.
     await call(owner, "PUT", "/tenant/branding", { ...brand, logoUrl: "" });
     expect((await pub()).json().logoUrl).toBeNull();
+    await call(owner, "PUT", "/tenant/branding", { ...brand, contactPhone: "" });
+    expect((await pub()).json().contactPhone).toBeNull();
     expect(
       (await app.inject({ method: "GET", url: `/v1/public/branding/${ulid()}`, headers: contextHeaders() })).statusCode,
     ).toBe(404);

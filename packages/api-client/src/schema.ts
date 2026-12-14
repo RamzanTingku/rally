@@ -4412,6 +4412,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         color: string | null;
+                        contactPhone: string | null;
                         footer: string | null;
                         logoUrl: string | null;
                         name: string;
@@ -5583,6 +5584,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         color: string | null;
+                        contactPhone: string | null;
                         footer: string | null;
                         logoUrl: string | null;
                         senderName: string | null;
@@ -5602,6 +5604,7 @@ export interface operations {
             content: {
                 "application/json": {
                     color?: string | null;
+                    contactPhone?: string | null;
                     footer?: string | null;
                     logoUrl?: ("" | string) | null;
                     senderName?: string | null;
@@ -5617,6 +5620,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         color: string | null;
+                        contactPhone: string | null;
                         footer: string | null;
                         logoUrl: string | null;
                         senderName: string | null;

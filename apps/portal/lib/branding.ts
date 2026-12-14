@@ -7,6 +7,8 @@ export interface Branding {
   color: string | null;
   logoUrl: string | null;
   footer: string | null;
+  /** +international, for the WhatsApp and Call buttons (FR-5.6) */
+  contactPhone?: string | null;
 }
 
 /** Asks tenancy through the gateway; without the API (local pages and tests) pages use Rally's own look. */
@@ -26,4 +28,16 @@ export async function brandingFor(tenantId: string, env: NodeJS.ProcessEnv = pro
 export function brandVars(b: Branding | null): CSSProperties {
   if (!b?.color) return {};
   return { "--color-brand": b.color, "--color-on-brand": textOn(b.color) } as CSSProperties;
+}
+
+/** Links for the booking page's contact buttons (FR-5.6): WhatsApp with the booking named, and the dialler. */
+export function contactLinks(
+  phone: string | null | undefined,
+  message: string,
+): { whatsapp: string; call: string } | null {
+  if (!phone || !/^\+[1-9]\d{7,14}$/.test(phone)) return null;
+  return {
+    whatsapp: `https://wa.me/${phone.slice(1)}?text=${encodeURIComponent(message)}`,
+    call: `tel:${phone}`,
+  };
 }

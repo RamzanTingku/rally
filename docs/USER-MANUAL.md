@@ -298,6 +298,16 @@ An owner can press **Suspend** beside a team member, for example while someone i
 
 To take someone off the team for good, press **Remove** instead.
 
+### Clients message or call you
+
+In **Settings → Branding**, fill in **WhatsApp and phone number for clients** (for example 01711-223344 or +8801711223344) and press **Save**.
+
+Each client's booking page then shows two buttons at the top:
+- **Message on WhatsApp** opens WhatsApp with a ready message naming the client and the booking number, so you know at once who it is.
+- **Call** opens the phone's dialler with your number.
+
+Leave the number empty to hide both buttons.
+
 ### Clients pay online
 
 When online payment is set up, each unpaid invoice on the client's page has a **Pay online** button.
