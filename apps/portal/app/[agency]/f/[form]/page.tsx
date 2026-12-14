@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { agencyOr404 } from "../../../../lib/agency";
@@ -8,6 +9,37 @@ import { LegalLinks } from "../../../legal";
 import { EnquiryForm } from "./enquiry-form";
 import { brandingFor, brandVars } from "../../../../lib/branding";
 import { BrandFooter, BrandLogo } from "../../../brand";
+
+/** This page's own address, from the request (agencies may use their own domain). */
+async function pageUrl(path: string): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3001";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}${path}`;
+}
+
+/** The link preview WhatsApp and Facebook show (FR-3.4): title, agency, a line about the form, and the image. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ agency: string; form: string }>;
+}): Promise<Metadata> {
+  const { agency: slug, form: formSlug } = await params;
+  const agency = await agencyOr404(slug);
+  const form = await loadForm(agency.tenantId, formSlug);
+  const title = form && form !== "offline" ? form.title : formSlug;
+  const lang = form && form !== "offline" && form.language === "bn" ? "bn" : "en";
+  const t = await getTranslations({ locale: lang, namespace: "form" });
+  const description = t("intro", { agency: agency.name });
+  const url = await pageUrl(`/${agency.slug}/f/${formSlug}`);
+  return {
+    metadataBase: new URL(url),
+    title: `${title} · ${agency.name}`,
+    description,
+    openGraph: { title, description, siteName: agency.name, type: "website", url },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 /** An agency's public form (TDD §19.2, FR-3.4): rendered on the server, small enough for in-app browsers. */
 export default async function FormPage({
@@ -34,6 +66,7 @@ export default async function FormPage({
   const t = await getTranslations({ locale: lang, namespace: "form" });
   const shut = form !== "offline" && form.state && form.state !== "open" ? form.state : null;
   // Prefill and campaign tags from the link (?name=…&utm_source=facebook).
+  const shareUrl = await pageUrl(`/${agency.slug}/f/${formSlug}?utm_source=whatsapp&utm_medium=share`);
   const prefill = Object.fromEntries(
     Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v.slice(0, 200)]] : [])),
   );
@@ -92,6 +125,16 @@ export default async function FormPage({
         />
       )}
       <div style={{ marginTop: 24, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+        {!shut && form !== "offline" && (
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`${t("shareText", { agency: agency.name })} ${shareUrl}`)}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ fontWeight: 600 }}
+          >
+            {t("share")}
+          </a>
+        )}
         <LanguageLink back={`/${agency.slug}/f/${formSlug}`} />
         <LegalLinks />
       </div>

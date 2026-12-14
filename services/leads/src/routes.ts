@@ -37,6 +37,8 @@ const LeadItem = z.object({
   channel: z.string(),
   formTitle: z.string().nullable(),
   answers: z.record(z.string(), z.unknown()),
+  /** FR-3.4: campaign tags from the share link (source, medium, campaign…); empty when there were none. */
+  utm: z.record(z.string(), z.string()),
   lostReason: z.string().nullable(),
   createdAt: z.iso.datetime(),
   /** When the agency first answered (moved it on from New, or sent a quote); null while it waits. */

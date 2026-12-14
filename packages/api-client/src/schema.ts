@@ -4291,6 +4291,9 @@ export interface operations {
                             phone: string;
                             stage: string;
                             tags: string[];
+                            utm: {
+                                [key: string]: string;
+                            };
                         }[];
                     };
                 };
@@ -4556,6 +4559,9 @@ export interface operations {
                             id: string;
                             kind: string;
                         }[];
+                        utm: {
+                            [key: string]: string;
+                        };
                     };
                 };
             };

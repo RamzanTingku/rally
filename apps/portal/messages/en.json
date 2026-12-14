@@ -14,7 +14,9 @@
     "closed": "This form is closed and no longer takes entries.",
     "full": "This form is full: it has all the entries it can take.",
     "notYet": "This form opens on {date}.",
-    "shutBody": "You can still contact {agency} directly."
+    "shutBody": "You can still contact {agency} directly.",
+    "share": "Share on WhatsApp",
+    "shareText": "Plan your event with {agency}:"
   },
   "lang": {
     "switch": "বাংলা"

@@ -236,6 +236,9 @@ describe.runIf(() => available)("enquiry form to inbox (FR-3.4, TDD §14.2)", ()
     });
     expect(inbox[0].answers).toMatchObject({ eventType: "holud" });
     expect(inbox[1].answers).toMatchObject({ guests: 350, eventDate: "2027-02-14" });
+    // Where each came from (FR-3.4): the tagged share link, or nothing.
+    expect(inbox[1].utm).toEqual({ source: "facebook" });
+    expect(inbox[0].utm).toEqual({});
     // Clients: one row per person, however many enquiries they sent.
     const clients = (await app.inject({ method: "GET", url: "/v1/leads/contacts", headers: asOwner })).json().clients;
     expect(clients).toHaveLength(1);

@@ -8197,6 +8197,15 @@
                               "type": "string"
                             },
                             "type": "array"
+                          },
+                          "utm": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
                           }
                         },
                         "required": [
@@ -8208,6 +8217,7 @@
                           "channel",
                           "formTitle",
                           "answers",
+                          "utm",
                           "lostReason",
                           "createdAt",
                           "firstReplyAt",
@@ -8909,6 +8919,15 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "utm": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -8920,6 +8939,7 @@
                     "channel",
                     "formTitle",
                     "answers",
+                    "utm",
                     "lostReason",
                     "createdAt",
                     "firstReplyAt",
