@@ -117,7 +117,7 @@ Copy the four values `ACCESS_TOKEN_SIGNING_KEY`, `ACCESS_TOKEN_PUBLIC_KEY`, `CON
    - `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` from §4.7
 3. Open `rally-api-dev` → **Settings → Deploy Hook** and copy the address. That's `RENDER_DEPLOY_HOOK` for §4.8.
 
-`RALLY_ENV=dev`, `NODE_ENV=production` and `SSLCOMMERZ_LIVE=false` are already set by the blueprint. Don't change them.
+`RALLY_ENV=dev`, `NODE_ENV=production`, `SSLCOMMERZ_LIVE=false` and `TRUST_PROXY_HOPS=1` are already set by the blueprint. (`TRUST_PROXY_HOPS=1` makes the gateway read the caller's real IP from Render's proxy, for rate limits and sign-in lockout.) Don't change them.
 
 ### 4.4 Admin and portal on Vercel
 

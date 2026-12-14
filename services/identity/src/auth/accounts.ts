@@ -9,6 +9,9 @@ import type { TokenPair, TokenService } from "./tokens.js";
 const TTL: Record<EmailPurpose, number> = { "verify-email": 24 * 3600_000, "reset-password": 3600_000 };
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 
+/** Failed sign-ins allowed in 15 minutes, per email and per IP, before a 15-minute pause (FR-2.9). */
+export const SIGN_IN_LIMIT = 10;
+
 export interface AccountDeps {
   store: SessionStore;
   tokens: TokenService;
@@ -81,10 +84,33 @@ export function accounts(d: AccountDeps) {
       await d.store.markEmailVerified(userId);
     },
 
-    async login(input: { email: string; password: string; userAgent?: string }): Promise<TokenPair> {
+    async login(input: { email: string; password: string; userAgent?: string; ip?: string }): Promise<TokenPair> {
+      // FR-2.9: 10 failures in 15 minutes for one email or one IP block further tries for 15 minutes.
+      const key = input.email.trim().toLowerCase();
+      const ip = input.ip ?? null;
+      const before = await d.store.recentSignInFailures(key, ip);
+      if (before.email >= SIGN_IN_LIMIT || before.ip >= SIGN_IN_LIMIT)
+        throw new AppError(
+          "rate-limited",
+          "Too many sign-in attempts. Wait 15 minutes, or reset your password with Forgot password.",
+        );
       const user = await d.store.findUserByEmail(input.email);
       const ok = await checkPassword(user?.passwordHash, input.password);
-      if (!user || !ok) throw new AppError("unauthenticated", "Email or password is wrong");
+      if (!user || !ok) {
+        await d.store.recordSignInFailure(key, ip);
+        // The account holder hears about it once, when the lock starts.
+        if (user && before.email + 1 === SIGN_IN_LIMIT)
+          await d.mail({
+            to: key,
+            subject: "Someone kept trying to sign in to your Rally account",
+            text:
+              `There were ${SIGN_IN_LIMIT} wrong passwords for your Rally account in the last 15 minutes, so sign-in is ` +
+              `paused for 15 minutes.\n\nIf it was you, wait, or choose a new password at ${d.appUrl}/forgot-password.\n` +
+              `If it wasn't you, your account is safe, but choose a new password to be sure.`,
+          });
+        throw new AppError("unauthenticated", "Email or password is wrong");
+      }
+      await d.store.clearSignInFailures(key);
       if (!user.emailVerifiedAt) throw new AppError("forbidden", "Confirm your email first; we sent you a link");
       return d.tokens.startSession(user.id, input.userAgent ? { userAgent: input.userAgent } : {});
     },

@@ -175,6 +175,27 @@ describe("gateway", () => {
     await app.close();
   });
 
+  it("can't be fooled by a made-up x-forwarded-for, and reads the real IP behind a known proxy", async () => {
+    const limits = {
+      public: { max: 1, windowMs: 60_000 },
+      user: { max: 9, windowMs: 60_000 },
+      tenant: { max: 9, windowMs: 60_000 },
+    };
+    const call = (app: FastifyInstance, xff: string) =>
+      app.inject({ method: "GET", url: "/v1/public/offers/x", headers: { "x-forwarded-for": xff } });
+    // Nothing in front (a laptop): changing the claimed IP doesn't reset the limit.
+    const direct = await gateway({ settings: { limits, proxyHops: 0 } });
+    expect((await call(direct, "1.1.1.1")).statusCode).toBe(200);
+    expect((await call(direct, "2.2.2.2")).statusCode).toBe(429);
+    await direct.close();
+    // One proxy in front (Render): the entry it added is the caller; anything before it is the caller's claim.
+    const behind = await gateway({ settings: { limits, proxyHops: 1 } });
+    expect((await call(behind, "6.6.6.6, 10.0.0.1")).statusCode).toBe(200);
+    expect((await call(behind, "7.7.7.7, 10.0.0.1")).statusCode).toBe(429);
+    expect((await call(behind, "6.6.6.6, 10.0.0.2")).statusCode).toBe(200);
+    await behind.close();
+  });
+
   it("lets requests through when the rate limit store fails", async () => {
     const app = await gateway({ gateway: { rateLimitStore: { hit: () => Promise.reject(new Error("redis down")) } } });
     expect((await app.inject({ method: "GET", url: "/v1/public/offers/x" })).statusCode).toBe(200);

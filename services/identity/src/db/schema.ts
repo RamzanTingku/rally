@@ -1,6 +1,6 @@
 // Drizzle tables for the rally_identity schema (TDD §6). After a change: pnpm --filter @rally/identity db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
-import { char, index, uniqueIndex, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { bigserial, char, index, uniqueIndex, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -109,4 +109,17 @@ export const invites = pgTable(
     acceptedAt: at("accepted_at"),
   },
   (t) => [index("invites_tenant").on(t.tenantId)],
+);
+
+/** Failed sign-ins, for the lockout (FR-2.9): 10 in 15 minutes for one email or one IP blocks for 15 minutes. */
+export const signInFailures = pgTable(
+  "sign_in_failures",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    /** The email as typed, lower-cased (it may not have an account) */
+    email: varchar("email", { length: 254 }).notNull(),
+    ip: varchar("ip", { length: 45 }),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("sign_in_failures_email").on(t.email, t.at), index("sign_in_failures_ip").on(t.ip, t.at)],
 );

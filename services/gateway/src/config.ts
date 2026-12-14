@@ -24,6 +24,11 @@ const GatewayEnv = z.object({
   RATE_LIMIT_USER_PER_MIN: perMinute(300),
   RATE_LIMIT_TENANT_PER_MIN: perMinute(1200),
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(100).default(10_000),
+  /**
+   * How many proxies in front of the gateway add to x-forwarded-for: 0 on a laptop (nothing in front, so a
+   * claimed IP is ignored), 1 behind Render's proxy. The caller's IP is the entry that many hops back.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export interface GatewaySettings {
@@ -35,6 +40,8 @@ export interface GatewaySettings {
   accessTokenPublicKey?: KeyObject;
   limits: { public: Limit; user: Limit; tenant: Limit };
   upstreamTimeoutMs: number;
+  /** How many proxies in front to believe (TRUST_PROXY_HOPS); 0 believes no x-forwarded-for at all */
+  proxyHops: number;
 }
 
 export function loadGatewaySettings(config: Config, env: NodeJS.ProcessEnv = process.env): GatewaySettings {
@@ -53,6 +60,7 @@ export function loadGatewaySettings(config: Config, env: NodeJS.ProcessEnv = pro
     signingKey: e.CONTEXT_SIGNING_KEY ? privateKeyFrom(e.CONTEXT_SIGNING_KEY) : generateContextKeys().privateKey,
     ephemeralKey: !e.CONTEXT_SIGNING_KEY,
     ...(e.ACCESS_TOKEN_PUBLIC_KEY ? { accessTokenPublicKey: publicKeyFrom(e.ACCESS_TOKEN_PUBLIC_KEY) } : {}),
+    proxyHops: e.TRUST_PROXY_HOPS,
     limits: {
       public: { max: e.RATE_LIMIT_PUBLIC_PER_MIN, windowMs: minute },
       user: { max: e.RATE_LIMIT_USER_PER_MIN, windowMs: minute },

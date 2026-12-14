@@ -32,6 +32,9 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
   const openapi = openapiDocument();
   const app = await buildServer({
     ...deps,
+    // Hop 0 is the connection itself; each trusted hop lets one more x-forwarded-for entry (from the right) count.
+    // (Fastify's numeric setting doesn't count this way, so the rule is spelled out.)
+    trustProxy: (_address: string, hop: number) => hop < deps.settings.proxyHops,
     openapiDocument: openapi,
     routes: (v1) => {
       // The merged spec of every service (TDD §7.1); public, like the API description it is.

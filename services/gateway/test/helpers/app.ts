@@ -24,6 +24,7 @@ export const testSettings = (over: Partial<GatewaySettings> = {}): GatewaySettin
     tenant: { max: 1200, windowMs: 60_000 },
   },
   upstreamTimeoutMs: 2000,
+  proxyHops: 0,
   ...over,
 });
 

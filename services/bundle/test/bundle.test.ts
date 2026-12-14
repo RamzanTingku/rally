@@ -43,6 +43,7 @@ const settings = (services: Record<string, string>) => ({
     tenant: { max: 100, windowMs: 60_000 },
   },
   upstreamTimeoutMs: 2000,
+  proxyHops: 0,
 });
 
 async function gatewayFor(defs: ServiceDefinition[], mode: "bundle" | "separate") {
