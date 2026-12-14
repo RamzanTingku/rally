@@ -415,6 +415,10 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 
 **Expenses.** Record every payment you make for the event: what it was for, who you paid, the amount, how (cash, bKash, Nagad or bank) and the date. Click **✕** to delete a mistake.
 
+**Split a cost across events.** When one payment served several events (a generator, a van for the week), tick **Split with other events** under the expense form and choose the others. Rally shares the amount equally; any odd paisa stays on the event you are on, so the parts always add up to what you paid. Each event's profit counts its own part. Approving or rejecting one part does all of them, and deleting one part deletes the whole split. To change a split cost, delete it and record it again.
+
+**Charge a cost to the client.** Tick **Charge to the client** when the client should pay for it (extra chairs they asked for, a late-night venue fee). Once the expense is approved, the event shows how much is waiting to be charged and a **Make the invoice** button: it makes a draft invoice for the client with one line for each cost, and opens **Finance**, where you check and send it. Any new invoice for the event also picks up costs still waiting. If you void that invoice, its costs wait for the next one again. A cost on an invoice can't be deleted.
+
 **Approving expenses.** Small expenses count straight away. Bigger ones wait for approval:
 - A planner's expense up to ৳20,000 is approved at once. Above that it shows **Waiting for approval**, and the amount waiting is shown next to the total.
 - Finance and the owner see **Approve** and **Reject** on waiting expenses. Rejecting asks why; the person who recorded it sees your reason.

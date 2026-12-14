@@ -577,7 +577,7 @@ export interface paths {
         /** Fix your own rejected or waiting expense and send it again */
         put: operations["money_putExpensesId"];
         post?: never;
-        /** Delete an expense recorded by mistake */
+        /** Delete an expense recorded by mistake; a split expense goes from every event it was split across */
         delete: operations["money_deleteExpensesId"];
         options?: never;
         head?: never;
@@ -680,7 +680,10 @@ export interface paths {
         /** The agency's invoices, newest first */
         get: operations["money_getInvoices"];
         put?: never;
-        /** Make a draft invoice */
+        /**
+         * Make a draft invoice
+         * @description With an event, approved expenses marked rebillable that aren't on an invoice yet are added as lines (FR-11.5).
+         */
         post: operations["money_postInvoices"];
         delete?: never;
         options?: never;
@@ -3360,7 +3363,10 @@ export interface operations {
                             paidOn: string;
                             paidPersonally: boolean;
                             paidTo: string | null;
+                            rebillable: boolean;
+                            rebilledInvoiceId: string | null;
                             reviewComment: string | null;
+                            splitGroup: string | null;
                             /** @enum {string} */
                             status: "submitted" | "approved" | "rejected";
                         }[];
@@ -3393,6 +3399,10 @@ export interface operations {
                     /** @default false */
                     paidPersonally?: boolean;
                     paidTo?: string | null;
+                    /** @default false */
+                    rebillable?: boolean;
+                    /** @default [] */
+                    splitWith?: string[];
                 };
             };
         };
@@ -3416,7 +3426,14 @@ export interface operations {
                         paidOn: string;
                         paidPersonally: boolean;
                         paidTo: string | null;
+                        parts: {
+                            amountMinor: number;
+                            eventId: string;
+                        }[];
+                        rebillable: boolean;
+                        rebilledInvoiceId: string | null;
                         reviewComment: string | null;
+                        splitGroup: string | null;
                         /** @enum {string} */
                         status: "submitted" | "approved" | "rejected";
                     };
@@ -3670,6 +3687,7 @@ export interface operations {
             query?: {
                 status?: "draft" | "sent" | "partially_paid" | "paid" | "void" | "overdue";
                 quoteId?: string;
+                eventId?: string;
                 phone?: string;
             };
             header?: never;
@@ -3737,6 +3755,7 @@ export interface operations {
                     currency?: "BDT" | "USD";
                     /** Format: date */
                     dueDate: string;
+                    eventId?: string | null;
                     lines: {
                         description: string;
                         qtyMilli: number;

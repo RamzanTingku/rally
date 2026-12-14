@@ -482,7 +482,7 @@ export const epics = [
       story("Record and approve expenses", "As field staff, I want to log an expense with a photo and have it approved quickly, so that I get my money back.", [
         t("Expenses with receipt photos", "H", ["api", "admin"], "FR-11.1", "Receipts compressed to ≤ 1 MB", { pts: 3, done: true }),
         t("Expense approval by role limits", "H", ["api"], "FR-11.2, BRL-07, TDD §10.10", "No self-approval above the limit", { pts: 2, done: true }),
-        t("Expense splits and rebillable items", "M", ["api"], "FR-11.5", "Splits add up exactly", { pts: 2 }),
+        t("Expense splits and rebillable items", "M", ["api"], "FR-11.5", "Splits add up exactly", { pts: 2, done: true }),
       ]),
       story("Budgets that warn early", "As a planner, I want alerts at 80% and 100% of budget, so that I can act before the event loses money.", [
         t("Budgets with 80% and 100% alerts", "H", ["api", "admin"], "FR-11.3", "One alert per threshold", { pts: 2, done: true }),

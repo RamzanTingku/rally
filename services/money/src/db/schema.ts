@@ -149,6 +149,12 @@ export const expenses = pgTable(
     reviewComment: varchar("review_comment", { length: 300 }),
     /** The recorder paid with their own money: once approved, the agency owes it to them (FR-11.4) */
     paidPersonally: boolean("paid_personally").notNull().default(false),
+    /** FR-11.5: the parts of one expense split across events share this id; the first part keeps any remainder */
+    splitGroup: char("split_group", { length: 26 }),
+    /** FR-11.5: charged on to the client: it is added to the next invoice made for the event */
+    rebillable: boolean("rebillable").notNull().default(false),
+    /** The invoice it was added to; cleared if that invoice is voided */
+    rebilledInvoiceId: char("rebilled_invoice_id", { length: 26 }),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("expenses_event").on(t.tenantId, t.eventId)],

@@ -5,7 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
-import { approveExpense, recordExpense, resubmitExpense } from "./db/expenses.js";
+import { approveExpense, recordExpenseParts, resubmitExpense, splitEvenly } from "./db/expenses.js";
 import { PAY_METHODS } from "./db/invoices.js";
 
 const day = (v: unknown) =>
@@ -32,6 +32,12 @@ const Expense = z.object({
   canReview: z.boolean(),
   /** The recorder paid with their own money: the agency owes it back (FR-11.4) */
   paidPersonally: z.boolean(),
+  /** FR-11.5: set when this is one part of an expense split across events */
+  splitGroup: z.string().nullable(),
+  /** FR-11.5: charged on to the client on the event's next invoice */
+  rebillable: z.boolean(),
+  /** The invoice it was charged on, once it was */
+  rebilledInvoiceId: z.string().nullable(),
 });
 
 /** BRL-07 defaults, in BDT minor units: within the limit an expense is approved at once. null: no limit. */
@@ -68,6 +74,9 @@ const toExpense = (r: Row, me?: { userId: string; role?: string | undefined; lim
   status: String(r.status) as "submitted" | "approved" | "rejected",
   reviewComment: (r.review_comment as string | null) ?? null,
   paidPersonally: r.paid_personally === true,
+  splitGroup: (r.split_group as string | null)?.trim() ?? null,
+  rebillable: r.rebillable === true,
+  rebilledInvoiceId: (r.rebilled_invoice_id as string | null)?.trim() ?? null,
   mine: String(r.recorded_by) === me?.userId,
   // Nobody approves their own expense above their own limit (BRL-07).
   canReview:
@@ -132,20 +141,50 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
           method: z.enum(PAY_METHODS),
           paidOn: z.iso.date(),
           paidPersonally: z.boolean().default(false),
+          /** FR-11.5: other events that share this expense equally; the remainder stays on this event */
+          splitWith: z.array(z.string().length(26)).max(9).default([]),
+          rebillable: z.boolean().default(false),
         }),
-        response: { 201: Expense },
+        response: {
+          201: Expense.extend({ parts: z.array(z.object({ eventId: z.string(), amountMinor: z.number().int() })) }),
+        },
       },
     },
     async (req, reply) => {
       const { tenantId, userId } = member(req);
-      const b = req.body;
-      const id = ulid();
+      const { splitWith, ...b } = req.body;
+      // The approval limit applies to the whole amount, however it is split (BRL-07).
       const ok = withinLimit(await limits(pool(), tenantId), req.rallyContext?.role, b.amountMinor, b.currency);
       const status: "approved" | "submitted" = ok ? "approved" : "submitted";
-      await recordExpense(pool(), { id, tenantId, ...b, recordedBy: userId, status });
-      return reply
-        .code(201)
-        .send({ id, ...b, fromBill: false, status, reviewComment: null, mine: true, canReview: false });
+      const eventIds = [b.eventId, ...new Set(splitWith.filter((e) => e !== b.eventId))];
+      if (eventIds.length > 1 && b.amountMinor < eventIds.length)
+        throw new AppError("validation", "The amount is too small to split across that many events");
+      const amounts = splitEvenly(b.amountMinor, eventIds.length);
+      const splitGroup = eventIds.length > 1 ? ulid() : null;
+      const parts = eventIds.map((eventId, i) => ({
+        ...b,
+        id: ulid(),
+        tenantId,
+        eventId,
+        amountMinor: amounts[i]!,
+        recordedBy: userId,
+        status,
+        splitGroup,
+      }));
+      await recordExpenseParts(pool(), parts);
+      return reply.code(201).send({
+        id: parts[0]!.id,
+        ...b,
+        amountMinor: amounts[0]!,
+        fromBill: false,
+        status,
+        reviewComment: null,
+        mine: true,
+        canReview: false,
+        splitGroup,
+        rebilledInvoiceId: null,
+        parts: parts.map((p) => ({ eventId: p.eventId, amountMinor: p.amountMinor })),
+      });
     },
   );
 
@@ -154,7 +193,7 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
     {
       schema: {
         tags,
-        summary: "Delete an expense recorded by mistake",
+        summary: "Delete an expense recorded by mistake; a split expense goes from every event it was split across",
         params: z.object({ id: z.string().length(26) }),
         response: { 204: z.null() },
       },
@@ -162,7 +201,9 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
     async (req, reply) => {
       const { tenantId } = member(req);
       const r = await pool().query<{ bill_payment_id: string | null }>(
-        "DELETE FROM expenses WHERE tenant_id = $1 AND id = $2 AND bill_payment_id IS NULL RETURNING id",
+        `DELETE FROM expenses WHERE tenant_id = $1 AND bill_payment_id IS NULL AND rebilled_invoice_id IS NULL
+           AND (id = $2 OR split_group = (SELECT split_group FROM expenses WHERE tenant_id = $1 AND id = $2))
+         RETURNING id`,
         [tenantId, req.params.id],
       );
       if (!r.rowCount) {
@@ -171,7 +212,10 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
           req.params.id,
         ]);
         if (bill.rowCount)
-          throw new AppError("conflict", "This was paid against a vendor bill, so it can't be deleted here");
+          throw new AppError(
+            "conflict",
+            "This was paid against a vendor bill or is on a client invoice, so it can't be deleted here",
+          );
         throw new AppError("not-found", "No such expense");
       }
       return reply.code(204).send(null);
@@ -183,13 +227,19 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
   const review = async (req: { rallyContext?: { role?: string } }, tenantId: string, userId: string, id: string) => {
     const role = req.rallyContext?.role;
     if (!REVIEWERS.has(role ?? "")) throw new AppError("forbidden", "Only finance or the owner can approve expenses");
-    const { rows } = await pool().query<Row>("SELECT * FROM expenses WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
+    const { rows } = await pool().query<Row>(
+      `SELECT x.*, (SELECT sum(amount_minor) FROM expenses g
+                    WHERE g.tenant_id = x.tenant_id AND (g.id = x.id OR g.split_group = x.split_group)) AS whole_minor
+       FROM expenses x WHERE x.tenant_id = $1 AND x.id = $2`,
+      [tenantId, id],
+    );
     const x = rows[0];
     if (!x) throw new AppError("not-found", "No such expense");
     if (x.status !== "submitted") throw new AppError("conflict", "This expense isn't waiting for approval");
+    // A split expense is judged on its whole amount, not one event's part (FR-11.5).
     if (
       String(x.recorded_by) === userId &&
-      !withinLimit(await limits(pool(), tenantId), role, Number(x.amount_minor), String(x.currency).trim())
+      !withinLimit(await limits(pool(), tenantId), role, Number(x.whole_minor), String(x.currency).trim())
     )
       throw new AppError("forbidden", "You can't approve your own expense above your limit: ask someone else");
   };
@@ -229,7 +279,8 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       await review(req, tenantId, userId, req.params.id);
       await pool().query(
         `UPDATE expenses SET status = 'rejected', reviewed_by = $3, reviewed_at = now(), review_comment = $4
-         WHERE tenant_id = $1 AND id = $2 AND status = 'submitted'`,
+         WHERE tenant_id = $1 AND status = 'submitted'
+           AND (id = $2 OR split_group = (SELECT split_group FROM expenses WHERE tenant_id = $1 AND id = $2))`,
         [tenantId, req.params.id, userId, req.body.comment],
       );
       return reply.code(204).send(null);
@@ -261,11 +312,13 @@ export function expenseRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
     },
     async (req) => {
       const { tenantId, userId } = member(req);
-      const { rows } = await pool().query<{ event_id: string; currency: string }>(
-        "SELECT event_id, currency FROM expenses WHERE tenant_id = $1 AND id = $2",
+      const { rows } = await pool().query<{ event_id: string; currency: string; split_group: string | null }>(
+        "SELECT event_id, currency, split_group FROM expenses WHERE tenant_id = $1 AND id = $2",
         [tenantId, req.params.id],
       );
       if (!rows[0]) throw new AppError("not-found", "No such expense");
+      if (rows[0].split_group)
+        throw new AppError("conflict", "This expense is split across events: delete it and record it again");
       const currency = rows[0].currency.trim();
       const b = req.body;
       const ok = withinLimit(await limits(pool(), tenantId), req.rallyContext?.role, b.amountMinor, currency);

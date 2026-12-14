@@ -5026,7 +5026,22 @@
                               "null"
                             ]
                           },
+                          "rebillable": {
+                            "type": "boolean"
+                          },
+                          "rebilledInvoiceId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "reviewComment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "splitGroup": {
                             "type": [
                               "string",
                               "null"
@@ -5055,7 +5070,10 @@
                           "reviewComment",
                           "mine",
                           "canReview",
-                          "paidPersonally"
+                          "paidPersonally",
+                          "splitGroup",
+                          "rebillable",
+                          "rebilledInvoiceId"
                         ],
                         "type": "object"
                       },
@@ -5146,6 +5164,20 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "rebillable": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "splitWith": {
+                    "default": [],
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 9,
+                    "type": "array"
                   }
                 },
                 "required": [
@@ -5209,7 +5241,43 @@
                         "null"
                       ]
                     },
+                    "parts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "eventId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "eventId",
+                          "amountMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "rebillable": {
+                      "type": "boolean"
+                    },
+                    "rebilledInvoiceId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "reviewComment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "splitGroup": {
                       "type": [
                         "string",
                         "null"
@@ -5238,7 +5306,11 @@
                     "reviewComment",
                     "mine",
                     "canReview",
-                    "paidPersonally"
+                    "paidPersonally",
+                    "splitGroup",
+                    "rebillable",
+                    "rebilledInvoiceId",
+                    "parts"
                   ],
                   "type": "object"
                 }
@@ -5273,7 +5345,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Delete an expense recorded by mistake",
+        "summary": "Delete an expense recorded by mistake; a split expense goes from every event it was split across",
         "tags": [
           "money"
         ]
@@ -5903,6 +5975,16 @@
           },
           {
             "in": "query",
+            "name": "eventId",
+            "required": false,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "phone",
             "required": false,
             "schema": {
@@ -6073,6 +6155,7 @@
         ]
       },
       "post": {
+        "description": "With an event, approved expenses marked rebillable that aren't on an invoice yet are added as lines (FR-11.5).",
         "operationId": "money_postInvoices",
         "requestBody": {
           "content": {
@@ -6118,6 +6201,18 @@
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "type": "string"
+                  },
+                  "eventId": {
+                    "anyOf": [
+                      {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "lines": {
                     "items": {

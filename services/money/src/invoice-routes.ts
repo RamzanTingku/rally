@@ -107,6 +107,8 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
         querystring: z.object({
           status: z.enum([...INVOICE_STATUSES, "overdue"]).optional(),
           quoteId: z.string().length(26).optional(),
+          /** An event's invoices; with quoteId, those of either (FR-11.5) */
+          eventId: z.string().length(26).optional(),
           /** A client's invoices, matched on the last 10 digits (FR-4.1). */
           phone: z.string().max(20).optional(),
         }),
@@ -154,7 +156,12 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
       schema: {
         tags,
         summary: "Make a draft invoice",
-        body: Fields.extend({ currency: z.enum(["BDT", "USD"]).default("BDT") }),
+        description:
+          "With an event, approved expenses marked rebillable that aren't on an invoice yet are added as lines (FR-11.5).",
+        body: Fields.extend({
+          currency: z.enum(["BDT", "USD"]).default("BDT"),
+          eventId: z.string().length(26).nullish(),
+        }),
         response: { 201: Full },
       },
     },

@@ -101,7 +101,12 @@ export function invoiceStore(pool: DbPool) {
   return {
     async list(
       tenantId: string,
-      opts: { status?: string | undefined; quoteId?: string | undefined; phone?: string | undefined } = {},
+      opts: {
+        status?: string | undefined;
+        quoteId?: string | undefined;
+        eventId?: string | undefined;
+        phone?: string | undefined;
+      } = {},
     ) {
       const params: unknown[] = [tenantId];
       let where = "tenant_id = $1";
@@ -116,9 +121,15 @@ export function invoiceStore(pool: DbPool) {
         params.push(opts.phone.replace(/\D/g, "").slice(-10));
         where += ` AND right(regexp_replace(coalesce(client_phone, ''), '\\D', '', 'g'), 10) = $${params.length}`;
       }
-      if (opts.quoteId) {
+      if (opts.quoteId && opts.eventId) {
+        params.push(opts.quoteId, opts.eventId);
+        where += ` AND (quote_id = $${params.length - 1} OR event_id = $${params.length})`;
+      } else if (opts.quoteId) {
         params.push(opts.quoteId);
         where += ` AND quote_id = $${params.length}`;
+      } else if (opts.eventId) {
+        params.push(opts.eventId);
+        where += ` AND event_id = $${params.length}`;
       }
       const { rows } = await pool.query<Row>(
         `SELECT * FROM invoices WHERE ${where} ORDER BY year DESC, seq DESC LIMIT 300`,
@@ -180,8 +191,32 @@ export function invoiceStore(pool: DbPool) {
       const id = ulid();
       const today = dhakaToday();
       const year = Number(today.slice(0, 4));
-      const t = invoiceTotals(input.lines);
       const run = async (q: Pick<DbPool, "query">) => {
+        // FR-11.5: approved expenses marked rebillable, not yet on an invoice, join the event's next invoice.
+        const lines = [...input.lines];
+        if (input.eventId) {
+          const { rows: rebill } = await q.query<{ id: string; description: string; amount_minor: string }>(
+            `SELECT id, description, amount_minor FROM expenses
+             WHERE tenant_id = $1 AND event_id = $2 AND currency = $3 AND rebillable AND status = 'approved'
+               AND rebilled_invoice_id IS NULL
+             ORDER BY paid_on, created_at FOR UPDATE`,
+            [tenantId, input.eventId, input.currency],
+          );
+          for (const x of rebill)
+            lines.push({
+              description: x.description,
+              qtyMilli: 1000,
+              unitPriceMinor: Number(x.amount_minor),
+              vatBp: 0,
+            });
+          if (rebill.length)
+            await q.query("UPDATE expenses SET rebilled_invoice_id = $3 WHERE tenant_id = $1 AND id = ANY($2)", [
+              tenantId,
+              rebill.map((x) => x.id),
+              id,
+            ]);
+        }
+        const t = invoiceTotals(lines);
         await q.query("SELECT pg_advisory_xact_lock(hashtext('invoice-number:' || $1::text || ':' || $2::text))", [
           tenantId,
           year,
@@ -216,7 +251,7 @@ export function invoiceStore(pool: DbPool) {
             input.kind ?? "manual",
           ],
         );
-        await writeLines(q, tenantId, id, input.lines);
+        await writeLines(q, tenantId, id, lines);
       };
       if (db) await run(db);
       else await withTransaction(pool, run);
@@ -348,7 +383,14 @@ export function invoiceStore(pool: DbPool) {
          WHERE tenant_id = $1 AND id = $2 AND status IN ('draft', 'sent') AND paid_minor = 0 RETURNING id`,
         [tenantId, id, reason],
       );
-      if (rows[0]) return "ok" as const;
+      if (rows[0]) {
+        // Its rebilled expenses go back to waiting for the next invoice (FR-11.5).
+        await pool.query(
+          "UPDATE expenses SET rebilled_invoice_id = NULL WHERE tenant_id = $1 AND rebilled_invoice_id = $2",
+          [tenantId, id],
+        );
+        return "ok" as const;
+      }
       const exists = await pool.query("SELECT 1 FROM invoices WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
       return exists.rowCount ? ("locked" as const) : undefined;
     },
