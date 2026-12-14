@@ -67,6 +67,8 @@ const Booking = z.object({
   status: z.string(),
   quality: z.number().int().nullable(),
   onTime: z.number().int().nullable(),
+  /** The purchase order number (FR-7.3), unique in the agency: "PO-0007". */
+  po: z.string(),
 });
 const toBooking = (r: Row) => ({
   id: String(r.id),
@@ -79,6 +81,7 @@ const toBooking = (r: Row) => ({
   status: String(r.status),
   quality: r.rating_quality == null ? null : Number(r.rating_quality),
   onTime: r.rating_on_time == null ? null : Number(r.rating_on_time),
+  po: `PO-${String(r.po_number).padStart(4, "0")}`,
 });
 
 /** Vendors and who is booked for each event (FR-7.1, FR-7.2). */
@@ -228,11 +231,21 @@ export function vendorRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       if (!ok.rows[0]?.ev) throw new AppError("not-found", "No such event");
       if (!ok.rows[0]?.vendor) throw new AppError("not-found", "No such vendor");
       const id = ulid();
-      await pool().query(
-        `INSERT INTO vendor_bookings (id, tenant_id, event_id, vendor_id, service, amount_minor)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [id, tenantId, req.params.id, req.body.vendorId, req.body.service, req.body.amountMinor],
-      );
+      // The next PO number in the agency; two bookings made at the same moment collide on the unique index,
+      // and the later one simply takes the number after.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await pool().query(
+            `INSERT INTO vendor_bookings (id, tenant_id, event_id, vendor_id, service, amount_minor, po_number)
+             VALUES ($1, $2, $3, $4, $5, $6,
+                     (SELECT COALESCE(max(po_number), 0) + 1 FROM vendor_bookings WHERE tenant_id = $2))`,
+            [id, tenantId, req.params.id, req.body.vendorId, req.body.service, req.body.amountMinor],
+          );
+          break;
+        } catch (e) {
+          if ((e as { code?: string }).code !== "23505" || attempt >= 5) throw e;
+        }
+      }
       const { rows } = await pool().query<Row>(`${BOOKINGS} WHERE b.id = $1`, [id]);
       return reply.code(201).send(toBooking(rows[0]!));
     },

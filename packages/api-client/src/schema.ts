@@ -2657,6 +2657,7 @@ export interface operations {
                             id: string;
                             onTime: number | null;
                             phone: string | null;
+                            po: string;
                             quality: number | null;
                             service: string;
                             status: string;
@@ -2700,6 +2701,7 @@ export interface operations {
                         id: string;
                         onTime: number | null;
                         phone: string | null;
+                        po: string;
                         quality: number | null;
                         service: string;
                         status: string;

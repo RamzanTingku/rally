@@ -630,6 +630,22 @@ describe.runIf(() => available)("vendors and bookings (FR-7.1, FR-7.2)", () => {
       })
     ).json();
     expect(b1).toMatchObject({ vendorName: "Dhaka Kitchen", status: "requested", amountMinor: 20_000_000 });
+    // FR-7.3: each booking is a purchase order with the next number in the agency, even when made at once.
+    expect([b1.po, b2.po]).toEqual(["PO-0001", "PO-0002"]);
+    const burst = await Promise.all(
+      [1, 2, 3, 4].map(
+        async (n) =>
+          (
+            await call("POST", `/events/${eventId}/bookings`, {
+              vendorId: decor.id,
+              service: `Lights ${n}`,
+              amountMinor: 1,
+            })
+          ).json().po,
+      ),
+    );
+    expect(burst.sort()).toEqual(["PO-0003", "PO-0004", "PO-0005", "PO-0006"]);
+    await pool.query("DELETE FROM vendor_bookings WHERE service LIKE 'Lights %'");
     expect((await call("PUT", `/bookings/${b1.id}`, { status: "confirmed" })).statusCode).toBe(204);
     expect((await call("PUT", `/bookings/${b2.id}`, { status: "cancelled" })).statusCode).toBe(204);
     const list = (await call("GET", `/events/${eventId}/bookings`)).json();

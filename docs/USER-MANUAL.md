@@ -399,7 +399,7 @@ The template also adds tasks for each day, with due dates counted from that day.
 - Click **Edit** to change a type. You can't set the number below what is already sold or held. A type nobody has bought yet can be removed with **✕**.
 
 **Vendors for this event.** First add your vendors once on the **Vendors** page (name, type, phone, email). Then on the event:
-1. Choose a vendor, write what they're doing for this event and the agreed price, and click **Book**.
+1. Choose a vendor, write what they're doing for this event and the agreed price, and click **Book**. Each booking is a **purchase order** with its own number (**PO-0001**, **PO-0002**…), counting up across your agency, so you and the vendor can name it on bills and payments.
 2. Change the status as you go: **Asked** → **Confirmed**, or **Cancelled**.
 The heading shows the total of the agreed prices (cancelled ones are left out).
 3. After the event, rate each confirmed vendor from 1 to 5 stars for **Work** and for **On time**. The **Vendors** page shows each vendor's average rating and how many ratings it has, so you can pick the reliable ones next time.

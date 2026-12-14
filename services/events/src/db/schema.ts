@@ -241,9 +241,14 @@ export const vendorBookings = pgTable(
     /** The agency's rating after the event (FR-7.6): 1 to 5 for the work and for being on time. */
     ratingQuality: smallint("rating_quality"),
     ratingOnTime: smallint("rating_on_time"),
+    /** Purchase order number (FR-7.3), counting up per agency: PO-0001, PO-0002… */
+    poNumber: integer("po_number").notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
   },
-  (t) => [index("vendor_bookings_event").on(t.tenantId, t.eventId)],
+  (t) => [
+    index("vendor_bookings_event").on(t.tenantId, t.eventId),
+    uniqueIndex("vendor_bookings_po").on(t.tenantId, t.poNumber),
+  ],
 );
 
 /**
