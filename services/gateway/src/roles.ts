@@ -39,10 +39,13 @@ export function checkReadOnly(readOnly: boolean | undefined, method: string, pat
 }
 
 /** Throws 403 when the role may not make this change. No role (an agency not chosen yet) is left to the services. */
-export function checkRole(role: string | undefined, method: string, path: string): void {
+export function checkRole(role: string | undefined, method: string, path: string, roles: string[] = []): void {
   if (!role || role === "owner" || READ.has(method)) return;
-  const allowed = CHANGES[role];
-  if (!allowed) throw new AppError("forbidden", "Your role can't make changes here");
+  // Several roles (FR-2.10): the change is allowed when any of them allows it.
+  const all = [role, ...roles.filter((r) => r !== role)];
+  if (all.includes("owner")) return;
+  const allowed = all.flatMap((r) => CHANGES[r] ?? []);
+  if (!allowed.length) throw new AppError("forbidden", "Your role can't make changes here");
   if (!allowed.some((p) => path === p || path.startsWith(`${p}/`)))
-    throw new AppError("forbidden", `A ${role} can't make this change; ask an owner`);
+    throw new AppError("forbidden", `A ${all.join(" and ")} can't make this change; ask an owner`);
 }

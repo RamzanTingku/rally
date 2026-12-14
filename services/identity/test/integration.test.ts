@@ -652,3 +652,59 @@ describe.runIf(() => available)("trial reminders and read-only mode (FR-1.4)", (
     expect(verifyAccessToken(paid.accessToken, keys.publicKey).readOnly).toBeUndefined();
   });
 });
+
+describe.runIf(() => available)("several roles per member (FR-2.4, FR-2.10)", () => {
+  it("an owner gives planner and finance together; the token carries both; owner can't be combined", async () => {
+    const { defineService } = await import("@rally/service-kit");
+    const { teamRoutes } = await import("../src/team.js");
+    const { noBreachCheck } = await import("../src/auth/passwords.js");
+    const team = defineService({
+      name: "identity",
+      port: 4101,
+      database: true,
+      routes: (v1, { pool: p }) =>
+        teamRoutes(v1, { pool: p!, mail: memoryMailer(), appUrl: "http://app.test", breached: noBreachCheck }),
+    });
+    const { app, contextHeaders } = await testService(team, { pool });
+    const tenantId = ulid();
+    const ownerId = await newUser();
+    const memberId = await newUser();
+    for (const [userId, role] of [
+      [ownerId, "owner"],
+      [memberId, "planner"],
+    ]) {
+      await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, $4)", [
+        ulid(),
+        tenantId,
+        userId,
+        role,
+      ]);
+    }
+    const asOwner = contextHeaders({ userId: ownerId, tenantId });
+    const put = (payload: object) =>
+      app.inject({ method: "PUT", url: `/v1/team/members/${memberId}`, headers: asOwner, payload });
+
+    expect((await put({ roles: ["planner", "finance"] })).statusCode).toBe(204);
+    const list = await app.inject({ method: "GET", url: "/v1/team", headers: asOwner });
+    expect(list.json().members.find((m: { userId: string }) => m.userId === memberId)).toMatchObject({
+      role: "planner",
+      roles: ["planner", "finance"],
+    });
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const s = await tokens.startSession(memberId);
+    const t = await tokens.switchTenant(memberId, s.sessionId, tenantId);
+    expect(verifyAccessToken(t.accessToken, keys.publicKey)).toMatchObject({
+      role: "planner",
+      roles: ["planner", "finance"],
+    });
+
+    expect((await put({ roles: ["owner", "finance"] })).statusCode).toBe(400);
+    // Back to one role: the token has just the main role again.
+    expect((await put({ role: "finance" })).statusCode).toBe(204);
+    const one = await tokens.switchTenant(memberId, s.sessionId, tenantId);
+    const claims = verifyAccessToken(one.accessToken, keys.publicKey);
+    expect(claims.role).toBe("finance");
+    expect(claims.roles).toBeUndefined();
+    await app.close();
+  });
+});

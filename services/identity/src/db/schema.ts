@@ -1,5 +1,6 @@
 // Drizzle tables for the rally_identity schema (TDD §6). After a change: pnpm --filter @rally/identity db:generate,
 // review and commit the SQL in drizzle/; it is applied when the service starts.
+import { sql } from "drizzle-orm";
 import { bigserial, char, index, uniqueIndex, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -87,6 +88,11 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: varchar("role", { length: 30 }).notNull(),
+    /** FR-2.4/2.10: further roles; the member may do what any of their roles may (planner + finance) */
+    extraRoles: varchar("extra_roles", { length: 30 })
+      .array()
+      .notNull()
+      .default(sql`'{}'::varchar[]`),
     /** FR-2.4: a suspended member can't sign in to this agency until an owner resumes them */
     suspendedAt: at("suspended_at"),
     createdAt: at("created_at").notNull().defaultNow(),

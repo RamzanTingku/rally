@@ -1652,6 +1652,7 @@ describe("team (FR-2.4)", () => {
         },
       }),
       "/team/members/u_2/resume": () => ({ status: 204 }),
+      "/team/members/u_2": () => ({ status: 204 }),
       "/audit-log": () => ({ status: 200, body: { entries: [], actions: [] } }),
       "/team/invites": () => ({
         status: 201,
@@ -1664,6 +1665,12 @@ describe("team (FR-2.4)", () => {
     expect(screen.getByText("Suspended")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(calls.some((c) => c.path === "/team/members/u_2/resume")).toBe(true));
+    // FR-2.10: planner and finance together.
+    fireEvent.change(screen.getByLabelText("Role: Karim"), { target: { value: "planner+finance" } });
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/team/members/u_2")?.body).toEqual({ roles: ["planner", "finance"] }),
+    );
+    expect(screen.getByRole("option", { name: "Planner + Finance" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "rina@example.test" } });
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "finance" } });
     fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));

@@ -64,6 +64,13 @@
       "when": 1797247316440,
       "tag": "0008_sharp_sprite",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797247621232,
+      "tag": "0009_volatile_the_spike",
+      "breakpoints": true
     }
   ]
 }

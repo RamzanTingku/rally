@@ -8,9 +8,20 @@ import { useSession } from "./session";
 import { btn, field, input, primaryBtn } from "./ui";
 
 const ROLES = ["owner", "planner", "finance"] as const;
+/** What an owner can pick for a member: one role, or planner and finance together (FR-2.10). */
+const ROLE_CHOICES = ["owner", "planner", "finance", "planner+finance"] as const;
 type Team = {
   myRole: string;
-  members: { userId: string; name: string; email: string; role: string; you: boolean; suspended?: boolean }[];
+  members: {
+    userId: string;
+    name: string;
+    email: string;
+    role: string;
+    /** Every role, main first (FR-2.10); older APIs send only role. */
+    roles?: string[];
+    you: boolean;
+    suspended?: boolean;
+  }[];
   invites: { id: string; email: string; role: string; expiresAt: string }[];
 };
 
@@ -101,24 +112,24 @@ export function TeamPage() {
                 {owner && !m.you ? (
                   <select
                     aria-label={`${t("team.role")}: ${m.name}`}
-                    value={m.role}
+                    value={(m.roles ?? [m.role]).join("+")}
                     onChange={(e) =>
                       change.mutate({
                         method: "PUT",
                         path: `/team/members/${m.userId}`,
-                        body: { role: e.target.value },
+                        body: { roles: e.target.value.split("+") },
                       })
                     }
                     style={input}
                   >
-                    {ROLES.map((r) => (
+                    {ROLE_CHOICES.map((r) => (
                       <option key={r} value={r}>
-                        {roleName(r)}
+                        {r.split("+").map(roleName).join(" + ")}
                       </option>
                     ))}
                   </select>
                 ) : (
-                  roleName(m.role)
+                  (m.roles ?? [m.role]).map(roleName).join(" + ")
                 )}
               </td>
               <td style={{ padding: 10, textAlign: "right" }}>
