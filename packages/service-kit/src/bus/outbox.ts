@@ -6,6 +6,8 @@ import type { z } from "zod";
 
 export interface PublishOptions {
   tenantId?: string;
+  /** The signed-in user who caused it (FR-14.4 audit log) */
+  actorId?: string;
   traceparent?: string;
   /** For tests. */
   now?: Date;
@@ -27,6 +29,7 @@ export async function publish<D extends EventDefinition>(
     version: def.version,
     source: def.source,
     ...(opts.tenantId ? { tenantId: opts.tenantId } : {}),
+    ...(opts.actorId ? { actorId: opts.actorId } : {}),
     occurredAt: (opts.now ?? new Date()).toISOString(),
     ...(opts.traceparent ? { traceparent: opts.traceparent } : {}),
     data: def.data.parse(data) as Record<string, unknown>,

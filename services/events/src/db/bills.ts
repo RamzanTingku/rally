@@ -56,7 +56,7 @@ export async function payBill(
         paidOn: p.paidOn,
         paidBy: p.paidBy,
       },
-      { tenantId: p.tenantId },
+      { tenantId: p.tenantId, actorId: p.paidBy },
     );
     return id;
   });

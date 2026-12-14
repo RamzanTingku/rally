@@ -271,6 +271,7 @@ export const epics = [
         t("Envelope encryption for per-agency secrets with key versions", "U", ["api", "security"], "TDD §17.3", "Secrets unreadable in the DB; key rotation re-encrypts records", { pts: 3 }),
         t("Data export ZIP and account closure with 30-day deletion", "H", ["api", "jobs"], "FR-1.9", "Export of 10,000 records ready within 15 min", { pts: 5 }),
         t("Audit log: append-only table written in the same transaction", "H", ["api", "security"], "FR-14.4, TDD §17.4", "Money, permission and integration changes always logged", { pts: 3 }),
+        t("Audit log API from bus events: who, what, when; owner and finance read; entries can't be changed", "H", ["api", "security"], "FR-14.4", "Every event logged once; planners refused; finance sees money only; UPDATE and DELETE refused by the database", { pts: 3, done: true }),
       ]),
     ]),
     feature("Tenancy and auth release checks", "Isolation suite and feature tests.", [
