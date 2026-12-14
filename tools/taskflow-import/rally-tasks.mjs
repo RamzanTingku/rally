@@ -302,7 +302,7 @@ export const epics = [
         t("Lighthouse CI budgets for form pages", "M", ["testing", "portal"], "NFR-02, TEST-PLAN §10", "CI fails when a form page breaks the budget", { pts: 1 }),
       ]),
       story("Trusted submissions", "As a planner, I want real phone numbers and no spam, so that my team only follows up genuine enquiries.", [
-        t("Phone number check without a code: format, country and duplicate check", "M", ["api", "portal"], "FR-3.4, FR-3.6", "Form never asks for a one-time code; bad numbers get a clear message", { pts: 2, formerly: "Phone OTP (WhatsApp first, SMS fallback)" }),
+        t("Phone number check without a code: format, country and duplicate check", "M", ["api", "portal"], "FR-3.4, FR-3.6", "Form never asks for a one-time code; bad numbers get a clear message", { pts: 2, done: true, formerly: "Phone OTP (WhatsApp first, SMS fallback)" }),
         t("Spam protection: Turnstile, honeypot, rate limits", "H", ["api", "portal", "security"], "FR-3.6", "Floods blocked; normal users never challenged", { pts: 2 }),
         t("Spam protection without a challenge: honeypot, time trap, per-phone and per-form limits", "H", ["api", "portal", "security"], "FR-3.6", "Bots and floods dropped or refused; people never see a challenge", { pts: 2, done: true }),
       ]),
