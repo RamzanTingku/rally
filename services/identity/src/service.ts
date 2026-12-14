@@ -1,5 +1,11 @@
 import { ulid } from "ulid";
-import { tenantCreated, tenantPlanChanged, tenantStatusChanged, tenantTrialEnding } from "@rally/contracts";
+import {
+  leadAssigned,
+  tenantCreated,
+  tenantPlanChanged,
+  tenantStatusChanged,
+  tenantTrialEnding,
+} from "@rally/contracts";
 import {
   ConfigError,
   defineService,
@@ -15,7 +21,7 @@ import { authRoutes } from "./routes.js";
 import { accounts } from "./auth/accounts.js";
 import { hibpCheck, noBreachCheck } from "./auth/passwords.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
-import { ownerContacts, rememberStatus } from "./db/tenant-status.js";
+import { memberContact, ownerContacts, rememberStatus } from "./db/tenant-status.js";
 import { teamRoutes } from "./team.js";
 
 /** What event handlers need; set when the routes are registered (handlers get no route context). Tests may set mail first. */
@@ -54,6 +60,22 @@ export const service = defineService({
     on(tenantStatusChanged, async (event, db) => {
       await rememberStatus(db, event.data.tenantId, event.data.to);
       await identityRuntime.accessChanged?.(event.data.tenantId);
+    }),
+    // A new enquiry given to someone by the agency's rule (FR-3.15): tell them by email, so it reaches
+    // people who don't keep Rally open. Someone who has since left or been suspended gets nothing.
+    on(leadAssigned, async (event, db) => {
+      const tenantId = event.tenantId;
+      if (!tenantId) return;
+      const mail = identityRuntime.mail;
+      if (!mail) throw new Error("identity handlers started before the routes");
+      const who = await memberContact(db, tenantId, event.data.assigneeUserId);
+      if (!who) return;
+      const link = `${identityRuntime.appUrl ?? ""}/pipeline?lead=${event.data.leadId}`;
+      await mail({
+        to: who.email,
+        subject: "A new enquiry is yours in Rally",
+        text: `Hello ${who.name},\n\nA new enquiry came in and is now yours to answer. Open it: ${link}\n\nAnswering quickly wins more bookings.\n`,
+      });
     }),
     // Trial reminders 7, 3 and 1 days before the end go to every owner (FR-1.4).
     on(tenantTrialEnding, async (event, db) => {

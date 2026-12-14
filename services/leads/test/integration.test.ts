@@ -758,3 +758,78 @@ describe.runIf(() => available)("bulk actions and CSV (FR-3.17)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("assignment rules (FR-3.15)", () => {
+  it("takes turns evenly, gives a form to its person, tells identity, and only owners change it", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = await newAgency();
+    const [ana, babu, chaya] = [ulid(), ulid(), ulid()];
+    const asOwner = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
+    const asPlanner = contextHeaders({ userId: ana, tenantId, role: "planner" });
+    const rules = (payload: object, headers = asOwner) =>
+      app.inject({ method: "PUT", url: "/v1/leads/assignment-rules", headers, payload });
+    let n = 0;
+    const submit = async () => {
+      n += 1;
+      const res = await app.inject({
+        method: "POST",
+        url: `/v1/public/forms/${tenantId}/enquiry/submissions`,
+        headers: contextHeaders(),
+        payload: {
+          answers: { eventType: "wedding", name: `Guest ${n}`, phone: `01711${String(n).padStart(6, "0")}` },
+          consent: true,
+        },
+      });
+      expect(res.statusCode).toBe(202);
+      const { rows } = await pool.query(
+        "SELECT l.id FROM leads l JOIN contacts c ON c.id = l.contact_id WHERE l.tenant_id = $1 AND c.phone = $2",
+        [tenantId, `+8801711${String(n).padStart(6, "0")}`],
+      );
+      return rows[0].id as string;
+    };
+    const assignee = async (leadId: string) =>
+      (await pool.query("SELECT assignee_user_id FROM leads WHERE id = $1", [leadId])).rows[0].assignee_user_id?.trim();
+
+    // Off by default: nobody gets it.
+    expect((await app.inject({ method: "GET", url: "/v1/leads/assignment-rules", headers: asOwner })).json()).toEqual({
+      mode: "off",
+      members: [],
+      byForm: {},
+    });
+    expect(await assignee(await submit())).toBeUndefined();
+
+    expect((await rules({ mode: "round-robin", members: [ana, babu, chaya], byForm: {} }, asPlanner)).statusCode).toBe(
+      403,
+    );
+    expect((await rules({ mode: "round-robin", members: [], byForm: {} })).statusCode).toBe(400);
+    expect((await rules({ mode: "round-robin", members: [ana, babu, chaya], byForm: {} })).statusCode).toBe(200);
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 9; i++) {
+      const who = (await assignee(await submit()))!;
+      counts.set(who, (counts.get(who) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(counts)).toEqual({ [ana]: 3, [babu]: 3, [chaya]: 3 });
+
+    // By form: the enquiry form always goes to Chaya.
+    const { forms } = (await app.inject({ method: "GET", url: "/v1/forms", headers: asOwner })).json();
+    const formId = forms[0].id as string;
+    expect((await rules({ mode: "by-form", members: [ana], byForm: { [formId]: chaya } })).statusCode).toBe(200);
+    const lead = await submit();
+    expect(await assignee(lead)).toBe(chaya);
+
+    // Identity hears about each one to email the person; the timeline shows it.
+    const { rows: events } = await pool.query(
+      "SELECT envelope->'data' AS data FROM outbox WHERE envelope->>'tenantId' = $1 AND type = 'lead.assigned'",
+      [tenantId],
+    );
+    expect(events).toHaveLength(10);
+    expect(events.at(-1)!.data).toEqual({ leadId: lead, assigneeUserId: chaya, rule: "form" });
+    const detail = (await app.inject({ method: "GET", url: `/v1/leads/${lead}`, headers: asOwner })).json();
+    expect(
+      detail.timeline.some(
+        (e: { kind: string; data: { to?: string } }) => e.kind === "assigned" && e.data.to === chaya,
+      ),
+    ).toBe(true);
+    await app.close();
+  });
+});

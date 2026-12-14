@@ -309,6 +309,13 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
     queryFn: () => api<Lead & { timeline: TimelineEntry[] }>(`/leads/${id}`, { token: session?.accessToken ?? "" }),
   });
   const stage = (s?: string) => (s ? t(`stage.${s}` as MessageKey) : "");
+  // Names for "given to" lines in the timeline (FR-3.15).
+  const team = useQuery({
+    queryKey: ["team"],
+    queryFn: () => api<{ members: { userId: string; name: string }[] }>("/team", { token: session?.accessToken ?? "" }),
+    enabled: Boolean(session?.accessToken),
+  });
+  const people = new Map((team.data?.members ?? []).map((m) => [m.userId, m.name]));
   const [quoting, setQuoting] = useState(false);
   const navigate = useNavigate();
   return (
@@ -442,6 +449,8 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
                     `🔗 ${t("dup.mergedIn")
                       .replace("{name}", e.data.name ?? "")
                       .replace("{phone}", e.data.phone ?? "")}`
+                  ) : e.kind === "assigned" ? (
+                    `👤 ${t("lead.assigned").replace("{name}", people.get(e.data.to ?? "") ?? "")}`
                   ) : e.kind === "reminder-set" ? (
                     `⏰ ${e.data.text ?? ""} · ${new Date(e.data.dueAt ?? "").toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
                   ) : (

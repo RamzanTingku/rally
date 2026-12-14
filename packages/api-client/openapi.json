@@ -7626,6 +7626,170 @@
         ]
       }
     },
+    "/v1/leads/assignment-rules": {
+      "get": {
+        "operationId": "leads_getLeadsAssignmentRules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "byForm": {
+                      "additionalProperties": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "members": {
+                      "items": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "mode": {
+                      "enum": [
+                        "off",
+                        "round-robin",
+                        "by-form"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "members",
+                    "byForm"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Who gets new enquiries: off, round-robin, or by form (FR-3.15)",
+        "tags": [
+          "leads"
+        ]
+      },
+      "put": {
+        "description": "round-robin takes turns through members; by-form sends each listed form to its person and takes turns for the rest.",
+        "operationId": "leads_putLeadsAssignmentRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "byForm": {
+                    "additionalProperties": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "members": {
+                    "items": {
+                      "maxLength": 26,
+                      "minLength": 26,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "mode": {
+                    "enum": [
+                      "off",
+                      "round-robin",
+                      "by-form"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "members",
+                  "byForm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "byForm": {
+                      "additionalProperties": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "members": {
+                      "items": {
+                        "maxLength": 26,
+                        "minLength": 26,
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "mode": {
+                      "enum": [
+                        "off",
+                        "round-robin",
+                        "by-form"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "members",
+                    "byForm"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Set who gets new enquiries (owners only)",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
     "/v1/leads/bulk": {
       "post": {
         "operationId": "leads_postLeadsBulk",

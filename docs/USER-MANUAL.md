@@ -161,6 +161,16 @@ Then click **Save**. A closed, full or not-yet-open form still opens from its li
 
 Click an enquiry to open its details on the right: all the answers, the timeline, notes and reminders.
 
+### Give new enquiries to your team automatically
+
+An owner can choose who gets each new enquiry, in **Settings → Who gets new enquiries**:
+
+- **Nobody**: enquiries wait in the Inbox for someone to pick them up. This is how Rally starts.
+- **The people below, taking turns**: tick the people. Each new enquiry goes to the next person, so with three people, nine enquiries make three each.
+- **A person per form**: choose a person for each form. Enquiries from a form without a person go to the ticked people, taking turns.
+
+The person who gets an enquiry is emailed a link to it, so they hear about it even when Rally isn't open. The enquiry's timeline shows who it was given to. Someone who is suspended or has left gets no email; change the people in the list when your team changes.
+
 ### Act on many enquiries at once
 
 Tick the box beside each enquiry, or the box at the top to choose every enquiry shown. A bar appears above the list:

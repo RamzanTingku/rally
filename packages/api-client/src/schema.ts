@@ -755,6 +755,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leads/assignment-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who gets new enquiries: off, round-robin, or by form (FR-3.15) */
+        get: operations["leads_getLeadsAssignmentRules"];
+        /**
+         * Set who gets new enquiries (owners only)
+         * @description round-robin takes turns through members; by-form sends each listed form to its person and takes turns for the rest.
+         */
+        put: operations["leads_putLeadsAssignmentRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads/bulk": {
         parameters: {
             query?: never;
@@ -3978,6 +3999,71 @@ export interface operations {
                             stage: string;
                             tags: string[];
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    leads_getLeadsAssignmentRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        byForm: {
+                            [key: string]: string;
+                        };
+                        members: string[];
+                        /** @enum {string} */
+                        mode: "off" | "round-robin" | "by-form";
+                    };
+                };
+            };
+        };
+    };
+    leads_putLeadsAssignmentRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    byForm: {
+                        [key: string]: string;
+                    };
+                    members: string[];
+                    /** @enum {string} */
+                    mode: "off" | "round-robin" | "by-form";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        byForm: {
+                            [key: string]: string;
+                        };
+                        members: string[];
+                        /** @enum {string} */
+                        mode: "off" | "round-robin" | "by-form";
                     };
                 };
             };
