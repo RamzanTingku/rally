@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
-import { emailTokens, memberships, refreshTokens, sessions, users } from "./schema.js";
+import { emailTokens, memberships, refreshTokens, sessions, users, tenantPlans } from "./schema.js";
 
 /** Data access for users, sessions and refresh tokens. The only module that touches these tables. */
 export function sessionStore(pool: DbPool) {
@@ -10,6 +10,14 @@ export function sessionStore(pool: DbPool) {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
     },
 
+    /** True when the agency can only be read, e.g. its trial ended unpaid (FR-1.4). */
+    async tenantReadOnly(tenantId: string): Promise<boolean> {
+      const [t] = await db
+        .select({ status: tenantPlans.status })
+        .from(tenantPlans)
+        .where(eq(tenantPlans.tenantId, tenantId));
+      return t?.status === "read_only";
+    },
     async roleIn(userId: string, tenantId: string): Promise<string | undefined> {
       const [m] = await db
         .select({ role: memberships.role })

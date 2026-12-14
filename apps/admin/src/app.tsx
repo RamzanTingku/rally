@@ -205,7 +205,7 @@ function Shell() {
           }}
         >
           {session?.agency}
-          {session?.trialEndsAt && (
+          {session?.trialEndsAt && session.agencyStatus !== "read_only" && (
             <div
               style={{
                 marginTop: 6,
@@ -260,6 +260,15 @@ function Shell() {
       </nav>
       <div style={{ background: "var(--color-paper)" }}>
         <WakeNote />
+        {session?.agencyStatus === "read_only" && (
+          <p
+            role="status"
+            data-testid="read-only"
+            style={{ margin: 0, padding: "12px 24px", background: "#fdecea", color: "#7a1f1a", fontSize: 14 }}
+          >
+            <b>{t("readOnly.title")}</b> {t("readOnly.body")}
+          </p>
+        )}
         <PlanLimitNote />
         <Outlet />
       </div>

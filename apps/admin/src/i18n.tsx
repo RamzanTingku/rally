@@ -123,6 +123,9 @@ const en = {
   "plan.limitTitle": "Your plan's limit is reached.",
   "plan.upgradeHow": "To move to a bigger plan, write to Rally support.",
   "plan.close": "Close",
+  "readOnly.title": "Your free trial has ended.",
+  "readOnly.body":
+    "Rally is read-only for now: you can see and export everything, but not add or change anything. To choose a plan, write to Rally support.",
   "audit.a.agenda.updated": "Agenda changed",
   "audit.a.approval.requested": "Approval asked for",
   "audit.a.bill.paid": "Vendor bill paid",
@@ -831,6 +834,9 @@ const bn: Record<Key, string> = {
   "plan.limitTitle": "আপনার প্ল্যানের সীমা পূর্ণ হয়েছে।",
   "plan.upgradeHow": "বড় প্ল্যানে যেতে Rally সাপোর্টকে লিখুন।",
   "plan.close": "বন্ধ করুন",
+  "readOnly.title": "আপনার ফ্রি ট্রায়াল শেষ হয়েছে।",
+  "readOnly.body":
+    "এখন Rally শুধু দেখার জন্য: সব দেখতে ও এক্সপোর্ট করতে পারবেন, কিন্তু কিছু যোগ বা বদল করতে পারবেন না। প্ল্যান বেছে নিতে Rally সাপোর্টকে লিখুন।",
   "audit.a.agenda.updated": "এজেন্ডা পরিবর্তন",
   "audit.a.approval.requested": "অনুমোদন চাওয়া হয়েছে",
   "audit.a.bill.paid": "ভেন্ডরের বিল পরিশোধ",

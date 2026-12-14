@@ -601,3 +601,54 @@ describe.runIf(() => available)("plan limit: users (FR-1.2)", () => {
     await app.close();
   });
 });
+
+describe.runIf(() => available)("trial reminders and read-only mode (FR-1.4)", () => {
+  it("emails each owner before the trial ends, and makes access tokens read-only once it has ended", async () => {
+    const { identityRuntime } = await import("../src/service.js");
+    const mail = memoryMailer();
+    identityRuntime.mail = mail;
+    identityRuntime.appUrl = "http://app.test";
+    const tokens = tokenService(sessionStore(pool), keys.privateKey);
+    const ownerId = await newUser();
+    const plannerId = await newUser();
+    const tenantId = ulid();
+    for (const [userId, role] of [
+      [ownerId, "owner"],
+      [plannerId, "planner"],
+    ]) {
+      await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, $4)", [
+        ulid(),
+        tenantId,
+        userId,
+        role,
+      ]);
+    }
+    const handler = (type: string) => service.handlers!.find((h) => h.event.type === type)!;
+    const deliver = async (type: string, data: object) => {
+      const c = await pool.connect();
+      try {
+        await handler(type).handle({ id: ulid(), type, tenantId, data } as never, c);
+      } finally {
+        c.release();
+      }
+    };
+    await deliver("tenant.trial-ending", { tenantId, daysLeft: 3, trialEndsAt: "2027-01-15T09:30:00.000Z" });
+    expect(mail.sent).toHaveLength(1); // the owner only
+    expect(mail.sent[0]).toMatchObject({
+      to: `${ownerId.toLowerCase()}@example.com`,
+      subject: "Your Rally trial ends in 3 days",
+    });
+    expect(mail.sent[0]!.text).toMatch(/15 January 2027/);
+
+    const s = await tokens.startSession(plannerId);
+    const before = await tokens.switchTenant(plannerId, s.sessionId, tenantId);
+    expect(verifyAccessToken(before.accessToken, keys.publicKey).readOnly).toBeUndefined();
+    await deliver("tenant.status-changed", { tenantId, from: "trialing", to: "read_only", reason: "trial-ended" });
+    const after = await tokens.switchTenant(plannerId, s.sessionId, tenantId);
+    expect(verifyAccessToken(after.accessToken, keys.publicKey)).toMatchObject({ tenantId, readOnly: true });
+    // Paying brings it back.
+    await deliver("tenant.status-changed", { tenantId, from: "read_only", to: "active", reason: "paid" });
+    const paid = await tokens.switchTenant(plannerId, s.sessionId, tenantId);
+    expect(verifyAccessToken(paid.accessToken, keys.publicKey).readOnly).toBeUndefined();
+  });
+});

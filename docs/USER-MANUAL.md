@@ -75,6 +75,12 @@ The first time you sign in, Rally asks you to create your agency.
 
 Your 14-day Pro trial starts. The top bar shows **Pro trial · ends on (date)**. You are the **owner** of the agency.
 
+**When the trial ends**
+- Owners get an email 7, 3 and 1 days before the trial ends.
+- If no plan is chosen by then, the agency becomes **read-only**. A red note at the top says so. You can still see and export everything, but you can't add or change anything. If you try, Rally explains why.
+- To choose a plan, write to Rally support. Once the plan is active, everything works again. Members may need up to 15 minutes, or to sign in again.
+- Plans also have limits: people in the team, events running at once, and new enquiries a month. At a limit, Rally shows a note saying what's full and what to do. Nothing you already have is touched.
+
 Rally also creates your first **enquiry form** at once, so you can start collecting enquiries on day one.
 
 ## 5. Find your way around

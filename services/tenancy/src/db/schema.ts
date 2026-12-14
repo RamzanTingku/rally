@@ -17,7 +17,7 @@ export const tenants = pgTable("tenants", {
   contactEmail: varchar("contact_email", { length: 254 }).notNull(),
   businessType: varchar("business_type", { length: 40 }).notNull(),
   plan: varchar("plan", { length: 20 }).notNull(),
-  /** trialing, active, past-due, suspended, closed */
+  /** trialing, active, read_only (trial ended unpaid, FR-1.4), past-due, suspended, closed */
   status: varchar("status", { length: 20 }).notNull(),
   trialEndsAt: at("trial_ends_at"),
   ownerUserId: char("owner_user_id", { length: 26 }).notNull(),

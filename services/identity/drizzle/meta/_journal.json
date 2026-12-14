@@ -57,6 +57,13 @@
       "when": 1797246999681,
       "tag": "0007_tiresome_quasar",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797247316440,
+      "tag": "0008_sharp_sprite",
+      "breakpoints": true
     }
   ]
 }

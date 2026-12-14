@@ -128,5 +128,7 @@ export const signInFailures = pgTable(
 export const tenantPlans = pgTable("tenant_plans", {
   tenantId: char("tenant_id", { length: 26 }).primaryKey(),
   plan: varchar("plan", { length: 20 }).notNull(),
+  /** The agency's status from tenancy; read_only makes access tokens read-only (FR-1.4). */
+  status: varchar("status", { length: 20 }).notNull().default("active"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

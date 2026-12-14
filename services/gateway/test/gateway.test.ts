@@ -132,6 +132,37 @@ describe("gateway", () => {
     await app.close();
   });
 
+  it("keeps a read-only agency to reading, sign-in and billing, with a 402 (FR-1.4)", async () => {
+    const access = generateContextKeys();
+    const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });
+    const token = signAccessToken(
+      { userId: "u_2", tenantId: "t_beta", role: "owner", readOnly: true },
+      access.privateKey,
+    );
+    const call = (method: "GET" | "POST", url: string) =>
+      app.inject({
+        method,
+        url,
+        headers: { authorization: `Bearer ${token}` },
+        ...(method === "POST" ? { payload: {} } : {}),
+      });
+    expect((await call("GET", "/v1/quotes")).statusCode).toBe(200);
+    const refused = await call("POST", "/v1/quotes");
+    expect(refused.statusCode).toBe(402);
+    expect(refused.json().detail).toMatch(/trial has ended, so Rally is read-only/);
+    expect((await call("POST", "/v1/auth/sign-out")).statusCode).not.toBe(402);
+    // Without the flag the same owner may change things.
+    const normal = signAccessToken({ userId: "u_2", tenantId: "t_beta", role: "owner" }, access.privateKey);
+    const ok = await app.inject({
+      method: "POST",
+      url: "/v1/quotes",
+      headers: { authorization: `Bearer ${normal}` },
+      payload: {},
+    });
+    expect(ok.statusCode).not.toBe(402);
+    await app.close();
+  });
+
   it("checks identity's access JWT when its public key is set, and forwards the session", async () => {
     const access = generateContextKeys();
     const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });

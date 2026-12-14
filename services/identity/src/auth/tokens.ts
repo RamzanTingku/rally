@@ -36,8 +36,16 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
   // A role change reaches the user at their next refresh, within 15 minutes.
   const access = async (userId: string, sessionId: string, tenantId: string | null | undefined) => {
     const role = tenantId ? await store.roleIn(userId, tenantId) : undefined;
+    // A read-only agency (FR-1.4) reaches its members at their next refresh, within 15 minutes.
+    const readOnly = tenantId ? await store.tenantReadOnly(tenantId) : false;
     return signAccessToken(
-      { userId, sessionId, ...(tenantId ? { tenantId } : {}), ...(role ? { role } : {}) },
+      {
+        userId,
+        sessionId,
+        ...(tenantId ? { tenantId } : {}),
+        ...(role ? { role } : {}),
+        ...(readOnly ? { readOnly } : {}),
+      },
       signingKey,
       now(),
     );

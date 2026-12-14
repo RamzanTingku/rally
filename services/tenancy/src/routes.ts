@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { tenantStore } from "./db/tenants.js";
+import { planTrial } from "./trial.js";
 
 export const TRIAL_DAYS = 14;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/;
@@ -131,6 +132,7 @@ export function tenantRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       const trialEndsAt = new Date(now().getTime() + TRIAL_DAYS * 86_400_000);
       try {
         const row = await store().create({ id, ...b, trialEndsAt, ownerUserId: userId });
+        await planTrial(deps.pool!, id, trialEndsAt, 0, now().getTime());
         return reply.code(201).send(row);
       } catch (e) {
         if ((e as { code?: string }).code === "23505") {

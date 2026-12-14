@@ -8,6 +8,8 @@ export interface AccessClaims {
   role?: string;
   plan?: string;
   sessionId?: string;
+  /** The agency can only be read, e.g. its trial ended unpaid (FR-1.4); the gateway refuses changes. */
+  readOnly?: boolean;
 }
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -25,6 +27,7 @@ interface Wire {
   role?: string;
   plan?: string;
   sid?: string;
+  ro?: true;
   iat: number;
   exp: number;
 }
@@ -40,6 +43,7 @@ export function signAccessToken(c: AccessClaims, key: KeyObject, now = Date.now(
     ...(c.role ? { role: c.role } : {}),
     ...(c.plan ? { plan: c.plan } : {}),
     ...(c.sessionId ? { sid: c.sessionId } : {}),
+    ...(c.readOnly ? { ro: true as const } : {}),
     iat,
     exp: iat + ACCESS_TOKEN_TTL_SECONDS,
   };
@@ -73,6 +77,7 @@ export function verifyAccessToken(token: unknown, key: KeyObject, now = Date.now
     ...(w.role ? { role: w.role } : {}),
     ...(w.plan ? { plan: w.plan } : {}),
     ...(w.sid ? { sessionId: w.sid } : {}),
+    ...(w.ro === true ? { readOnly: true } : {}),
   };
 }
 
