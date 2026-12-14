@@ -809,6 +809,18 @@ describe.runIf(() => available)("event documents (FR-6.5)", () => {
       404,
     );
     await call("DELETE", `/events/${ev}/documents/${internal.id}`);
+    // …and the event's plan, without who is working each session.
+    await call("POST", `/events/${ev}/agenda`, {
+      day: "2027-02-12",
+      title: "Holud",
+      start: "18:00",
+      end: "21:00",
+      place: "Lawn",
+      staff: [ulid()],
+    });
+    const plan = (await call("GET", `/public/agenda?quote=${quoteId}`, undefined, pub)).json().items;
+    expect(plan).toEqual([{ title: "Holud", day: "2027-02-12", startMin: 1080, endMin: 1260, place: "Lawn" }]);
+    expect((await call("GET", `/public/agenda?quote=${ulid()}`, undefined, pub)).json().items).toEqual([]);
 
     const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
     expect((await call("GET", `/events/${ev}/documents`, undefined, other)).statusCode).toBe(404);

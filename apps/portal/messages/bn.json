@@ -88,7 +88,8 @@
     "contactCall": "কল করুন",
     "contactMessage": "হ্যালো, আমি {name}, বুকিং #{n} নিয়ে: {title}।",
     "docsTitle": "আপনার নথি",
-    "docsImage": "ছবি"
+    "docsImage": "ছবি",
+    "planTitle": "অনুষ্ঠানের পরিকল্পনা"
   },
   "legal": {
     "updated": "সর্বশেষ হালনাগাদ ১৩ ডিসেম্বর ২০২৬",

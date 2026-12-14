@@ -88,7 +88,8 @@
     "contactCall": "Call",
     "contactMessage": "Hello, this is {name} about booking #{n}: {title}.",
     "docsTitle": "Your documents",
-    "docsImage": "Image"
+    "docsImage": "Image",
+    "planTitle": "The plan"
   },
   "legal": {
     "updated": "Last updated 13 December 2026",

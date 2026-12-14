@@ -128,6 +128,23 @@ export async function loadDocuments(quoteId: string): Promise<ClientDocument[]> 
   return ((await res.json()) as { documents: ClientDocument[] }).documents;
 }
 
+export interface ClientAgendaItem {
+  title: string;
+  day: string;
+  startMin: number;
+  endMin: number;
+  place: string | null;
+}
+
+/** The event's plan for the client (FR-5.5). Empty when there is none yet or the API is away. */
+export async function loadAgenda(quoteId: string): Promise<ClientAgendaItem[]> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return [];
+  const res = await fetch(`${base}/v1/public/agenda?quote=${encodeURIComponent(quoteId)}`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return ((await res.json()) as { items: ClientAgendaItem[] }).items;
+}
+
 /** A short-lived download link for one shared document, or null if it isn't shared with this booking. */
 export async function documentLink(quoteId: string, docId: string): Promise<string | null> {
   const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");

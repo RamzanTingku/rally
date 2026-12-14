@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PrintButton } from "./print-button";
 import { payOnline, reportPaid } from "./actions";
 import { formatMoney } from "@rally/shared";
-import { loadDocuments, loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
+import { loadAgenda, loadDocuments, loadInvoices, loadQuote, onlinePaymentAvailable } from "../../../lib/quotes";
 import { LanguageLink } from "../../language-link";
 import { LegalLinks } from "../../legal";
 import { brandingFor, brandVars, contactLinks } from "../../../lib/branding";
@@ -34,9 +34,15 @@ export default async function QuotePage({
     brand?.contactPhone,
     t("contactMessage", { n: String(q.number).padStart(4, "0"), title: q.title, name: q.clientName }),
   );
-  const [invoices, canPayOnline, documents] = q.quoteId
-    ? await Promise.all([loadInvoices(q.quoteId), onlinePaymentAvailable(), loadDocuments(q.quoteId)])
-    : [[], false, []];
+  const [invoices, canPayOnline, documents, agenda] = q.quoteId
+    ? await Promise.all([
+        loadInvoices(q.quoteId),
+        onlinePaymentAvailable(),
+        loadDocuments(q.quoteId),
+        loadAgenda(q.quoteId),
+      ])
+    : [[], false, [], []];
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   // Booking progress for the client (FR-5.1): from the quote and its issued invoices.
   const paidSoFar = invoices.reduce((sum, i) => sum + i.paidMinor, 0);
   const nextInvoice = invoices.find((i) => i.status !== "paid");
@@ -183,6 +189,33 @@ export default async function QuotePage({
         <section>
           <h2 style={{ fontSize: 16 }}>{t("terms")}</h2>
           <p style={{ whiteSpace: "pre-line" }}>{q.terms}</p>
+        </section>
+      )}
+      {agenda.length > 0 && (
+        <section style={{ marginTop: 28 }} aria-labelledby="plan">
+          <h2 id="plan" style={{ fontSize: 18 }}>
+            {t("planTitle")}
+          </h2>
+          {[...new Set(agenda.map((a) => a.day))].map((day) => (
+            <div key={day} style={{ marginTop: 10 }}>
+              <div style={{ fontWeight: 650, marginBottom: 6 }}>{date(day)}</div>
+              <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+                {agenda
+                  .filter((a) => a.day === day)
+                  .map((a, i) => (
+                    <li key={`${day}-${i}`} style={{ display: "flex", gap: 12 }}>
+                      <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--color-muted)", minWidth: 104 }}>
+                        {hhmm(a.startMin)}–{hhmm(a.endMin)}
+                      </span>
+                      <span>
+                        {a.title}
+                        {a.place ? <span style={{ color: "var(--color-muted)" }}> · {a.place}</span> : null}
+                      </span>
+                    </li>
+                  ))}
+              </ol>
+            </div>
+          ))}
         </section>
       )}
       {documents.length > 0 && (
