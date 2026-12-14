@@ -298,6 +298,28 @@ export function quoteRoutes(
   );
 
   v1.post(
+    "/quotes/:id/link/reset",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "Give the client a new private link; the old one stops working",
+        description:
+          "For a link that was forwarded to the wrong person. Share the new link with the client again (FR-2.8).",
+        params: Id,
+        response: { 200: z.object({ link: z.string(), quote: Quote }) },
+      },
+    },
+    async (req) => {
+      const tenantId = member(req).tenantId;
+      if (!(await store().resetLink(tenantId, req.params.id)))
+        throw new AppError("not-found", "This quote has no link yet; send it first");
+      const q = (await store().get(tenantId, req.params.id))!;
+      req.log.info({ quoteId: q.id }, "client link reset");
+      return { link: linkOf(q)!, quote: forAdmin(q) };
+    },
+  );
+
+  v1.post(
     "/quotes/:id/send",
     {
       schema: {

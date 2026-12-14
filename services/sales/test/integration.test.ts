@@ -6,6 +6,7 @@ import { testService } from "@rally/service-kit/testing";
 import { salesService } from "../src/service.js";
 import { memoryMailer } from "../src/mail.js";
 import { runValidity } from "../src/validity.js";
+import { LINK_DAYS_AFTER_EVENT } from "../src/db/quotes.js";
 
 const mailer = memoryMailer();
 const service = salesService({ mailer });
@@ -287,6 +288,58 @@ describe.runIf(() => available)("quotes (FR-4.3)", () => {
 });
 
 describe.runIf(() => available)("sending a quote (FR-4.5)", () => {
+  it("resets the client's link on request and stops links 90 days after the event (FR-2.8)", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const pub = contextHeaders();
+    const id = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/quotes",
+        headers: as,
+        payload: { clientName: "Link Test", title: "Mehendi", guests: 50 },
+      })
+    ).json().id;
+    const reset = () => app.inject({ method: "POST", url: `/v1/quotes/${id}/link/reset`, headers: as });
+    // No link before the quote is sent.
+    expect((await reset()).statusCode).toBe(404);
+    const q = (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    await app.inject({
+      method: "PUT",
+      url: `/v1/quotes/${id}`,
+      headers: as,
+      payload: {
+        ...q,
+        lines: [
+          { name: "Stage", unit: "each", qtyMilli: 1000, unitPriceMinor: 50_000, unitCostMinor: 0, discountBp: 0 },
+        ],
+      },
+    });
+    const first = (
+      await app.inject({ method: "POST", url: `/v1/quotes/${id}/send`, headers: as, payload: { via: "link" } })
+    ).json().link as string;
+    const open = (link: string) =>
+      app.inject({ method: "GET", url: `/v1/public/quotes/${link.split("/q/")[1]}`, headers: pub });
+    expect((await open(first)).statusCode).toBe(200);
+
+    const r = await reset();
+    expect(r.statusCode).toBe(200);
+    const second = r.json().link as string;
+    expect(second).not.toBe(first);
+    expect(r.json().quote.link).toBe(second);
+    expect((await open(first)).statusCode).toBe(404);
+    expect((await open(second)).statusCode).toBe(200);
+
+    // 90 days after the event the link still works; the day after, it doesn't.
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    await pool.query("UPDATE quotes SET event_date = $2 WHERE id = $1", [id, daysAgo(LINK_DAYS_AFTER_EVENT)]);
+    expect((await open(second)).statusCode).toBe(200);
+    await pool.query("UPDATE quotes SET event_date = $2 WHERE id = $1", [id, daysAgo(LINK_DAYS_AFTER_EVENT + 1)]);
+    expect((await open(second)).statusCode).toBe(404);
+    await app.close();
+  });
+
   it("sends by email or WhatsApp with a private link, counts opens, and never shows cost to the client", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = ulid();

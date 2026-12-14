@@ -29,7 +29,7 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 19. Team control | Suspend, resume or remove a member, change roles | Built |
 | 20. Client contact | WhatsApp and Call buttons with the agency's number on the client page | Built |
 | 21. Spam guard | Hidden honeypot field, a time trap, and limits per phone and per form on public forms; real people never see a challenge | Built |
-| 22. Safe links | The agency can reset a client or vendor link; links expire 90 days after the event | To do |
+| 22. Safe links | The agency can give a client a new link (the old one stops); links stop 90 days after the event | Built |
 | 23. Pay online | Client pays an invoice online by bKash, Nagad or card through the SSLCommerz sandbox; paid at once | Built |
 
 ## Not in the MVP (later)

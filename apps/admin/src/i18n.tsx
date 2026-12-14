@@ -466,6 +466,10 @@ const en = {
   "quote.needEmail": "Add the client's email to the quote first.",
   "quote.needPhone": "Add the client's phone number to the quote first.",
   "quote.linkReady": "Here is the client's private link. It opens without signing in.",
+  "quote.resetLink": "New link",
+  "quote.resetLinkAsk":
+    "Make a new private link? The old link stops working at once, so send the new one to the client.",
+  "quote.resetLinkDone": "New link made. Copy it and send it to the client.",
   "quote.sendNote":
     "The client gets a private link to the quote. They see prices and totals, never your cost or margin. Once sent, the quote can't be changed.",
   "quote.clientEmail": "Client email",
@@ -1119,6 +1123,9 @@ const bn: Record<Key, string> = {
   "quote.needEmail": "আগে কোটেশনে ক্লায়েন্টের ইমেইল যোগ করুন।",
   "quote.needPhone": "আগে কোটেশনে ক্লায়েন্টের ফোন নম্বর যোগ করুন।",
   "quote.linkReady": "এটি ক্লায়েন্টের ব্যক্তিগত লিংক। সাইন ইন ছাড়াই খোলে।",
+  "quote.resetLink": "নতুন লিংক",
+  "quote.resetLinkAsk": "নতুন ব্যক্তিগত লিংক বানাবেন? পুরোনো লিংক সাথে সাথে বন্ধ হয়ে যাবে, তাই নতুনটি ক্লায়েন্টকে পাঠান।",
+  "quote.resetLinkDone": "নতুন লিংক তৈরি হয়েছে। কপি করে ক্লায়েন্টকে পাঠান।",
   "quote.sendNote":
     "ক্লায়েন্ট কোটেশনের একটি ব্যক্তিগত লিংক পাবেন। তাঁরা দাম ও মোট দেখবেন, আপনার খরচ বা লাভ কখনো নয়। পাঠানোর পর কোটেশন বদলানো যাবে না।",
   "quote.clientEmail": "ক্লায়েন্টের ইমেইল",

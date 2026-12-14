@@ -1305,6 +1305,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotes/{id}/link/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the client a new private link; the old one stops working
+         * @description For a link that was forwarded to the wrong person. Share the new link with the client again (FR-2.8).
+         */
+        post: operations["sales_postQuotesIdLinkReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes/{id}/margin": {
         parameters: {
             query?: never;
@@ -5164,6 +5184,97 @@ export interface operations {
                     "application/json": {
                         id: string;
                         version: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesIdLinkReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: string;
+                        quote: {
+                            acceptedAt: string | null;
+                            acceptedName: string | null;
+                            changeNote: string | null;
+                            changesRequestedAt: string | null;
+                            clientEmail: string | null;
+                            clientName: string;
+                            clientPhone: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            currency: string;
+                            discountBp: number;
+                            eventDate: string | null;
+                            firstOpenedAt: string | null;
+                            guests: number;
+                            id: string;
+                            lastOpenedAt: string | null;
+                            leadId: string | null;
+                            lines: {
+                                catalogItemId: string | null;
+                                description: string | null;
+                                discountBp: number;
+                                name: string;
+                                qtyMilli: number;
+                                section: string | null;
+                                /** @enum {string} */
+                                unit: "each" | "per_guest" | "per_day" | "per_hour";
+                                unitCostMinor: number;
+                                unitPriceMinor: number;
+                            }[];
+                            link: string | null;
+                            nextId: string | null;
+                            notes: string | null;
+                            number: number;
+                            openCount: number;
+                            previousId: string | null;
+                            revision: number;
+                            sentAt: string | null;
+                            sentVia: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
+                            terms: string | null;
+                            title: string;
+                            totals: {
+                                costMinor: number;
+                                discountMinor: number;
+                                lines: {
+                                    costMinor: number;
+                                    discountMinor: number;
+                                    grossMinor: number;
+                                    netMinor: number;
+                                    qtyMilli: number;
+                                }[];
+                                marginBp: number;
+                                marginMinor: number;
+                                netMinor: number;
+                                subtotalMinor: number;
+                                totalMinor: number;
+                                vatMinor: number;
+                            };
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date */
+                            validUntil: string;
+                            vatBp: number;
+                            version: number;
+                        };
                     };
                 };
             };

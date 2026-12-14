@@ -869,6 +869,10 @@ describe("sending a quote (FR-4.5)", () => {
         status: 200,
         body: { state: "requested", marginBp: 1000, minMarginBp: 1500, note: null, canDecide: false },
       }),
+      "/quotes/q_2/link/reset": () => ({
+        status: 200,
+        body: { link: "http://localhost:3001/q/new", quote: quote() },
+      }),
       "/quotes/q_2/send": () => {
         sent = true;
         return { status: 200, body: { link: "http://localhost:3001/q/abc", whatsappUrl: null, quote: quote() } };
@@ -896,6 +900,13 @@ describe("sending a quote (FR-4.5)", () => {
     );
     expect((await screen.findByTestId("quote-opens")).textContent).toContain("Opened 3 times");
     expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
+    // FR-2.8: a new link, after a warning that the old one stops.
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: /New link/ }));
+    expect(ask.mock.calls[0]?.[0]).toContain("The old link stops working at once");
+    expect(await screen.findByText("New link made. Copy it and send it to the client.")).toBeTruthy();
+    expect(calls.some((c) => c.path === "/quotes/q_2/link/reset")).toBe(true);
+    ask.mockRestore();
   });
 });
 
