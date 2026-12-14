@@ -7,13 +7,15 @@ import { expenseRoutes } from "./expenses.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
 import { overdueQueue, overdueRuntime } from "./overdue.js";
 import { invoiceRoutes } from "./invoice-routes.js";
+import { onlineRoutes } from "./online.js";
+import { sslcommerz, sslcommerzFromEnv, type SslcommerzClient } from "./sslcommerz.js";
 import { scheduleOnAcceptance } from "./schedule.js";
 
 /**
  * Payment providers, invoices, orders, payments, refunds, ledger, expenses and profit (FR-10, FR-11).
  * Owns the Postgres schema `rally_money`, reached as role `rally_money`; no other service reads it (ADR-017).
  */
-export const moneyService = (opts: { mailer?: Mailer } = {}) =>
+export const moneyService = (opts: { mailer?: Mailer; gateway?: SslcommerzClient | null } = {}) =>
   defineService({
     name: "money",
     port: 4107,
@@ -29,6 +31,13 @@ export const moneyService = (opts: { mailer?: Mailer } = {}) =>
       expenseRoutes(v1, { pool });
       ledgerRoutes(v1, { pool });
       reimbursementRoutes(v1, { pool });
+      const cfg = sslcommerzFromEnv(env);
+      onlineRoutes(v1, {
+        pool,
+        gateway: opts.gateway !== undefined ? opts.gateway : cfg ? sslcommerz(cfg) : null,
+        apiUrl: (env.API_PUBLIC_URL ?? "http://localhost:4000").replace(/\/+$/, ""),
+        portalUrl: (env.PORTAL_URL ?? "http://localhost:3001").replace(/\/+$/, ""),
+      });
     },
     // An accepted quote gets its deposit and instalment invoices (FR-4.7).
     handlers: [scheduleOnAcceptance, expenseOnBillPaid],

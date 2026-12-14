@@ -30,12 +30,13 @@ On the TaskFlow board, every MVP ticket has the label **`mvp`** and is due **20 
 | 20. Client contact | WhatsApp and Call buttons with the planner's number on the client page | To do |
 | 21. Spam guard | Hidden honeypot field and rate limits on public forms; real people never see a challenge | To do |
 | 22. Safe links | The agency can reset a client or vendor link; links expire 90 days after the event | To do |
+| 23. Pay online | Client pays an invoice online by bKash, Nagad or card through the SSLCommerz sandbox; paid at once | Built |
 
 ## Not in the MVP (later)
 
 - Going live: Render, Vercel, Aiven, deploy pipeline
 - WhatsApp and Facebook (Meta) integration and Meta marketing
-- Online card payments (Stripe, SSLCommerz); the MVP records payments made by bKash, Nagad, bank or cash
+- Stripe, and real-money SSLCommerz (the MVP uses the free SSLCommerz sandbox)
 - Storefront, tour departures and ticket sales, check-in, live map and shuttles
 - Mobile app (Kotlin Multiplatform)
 - Platform console, subscription billing, data export

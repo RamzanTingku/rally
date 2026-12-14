@@ -110,3 +110,24 @@ export async function loadInvoices(quoteId: string): Promise<ClientInvoice[]> {
   if (!res.ok) return [];
   return ((await res.json()) as { invoices: ClientInvoice[] }).invoices;
 }
+
+/** Whether the agency takes online payment (SSLCommerz is set up on the API). */
+export async function onlinePaymentAvailable(): Promise<boolean> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return false;
+  const res = await fetch(`${base}/v1/public/payments/online`, { cache: "no-store" }).catch(() => null);
+  return Boolean(res?.ok && ((await res.json()) as { available: boolean }).available);
+}
+
+/** Starts an online payment of an invoice's balance; the payment page's address, or null. */
+export async function startOnlinePayment(quote: string, number: string): Promise<string | null> {
+  const base = process.env.RALLY_API_URL?.replace(/\/+$/, "");
+  if (!base) return null;
+  const res = await fetch(`${base}/v1/public/invoices/pay`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ quote, number }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return ((await res.json()) as { url: string }).url;
+}

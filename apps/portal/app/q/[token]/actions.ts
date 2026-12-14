@@ -1,8 +1,8 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { toMinor } from "@rally/shared";
-import { reportPayment, respondToQuote } from "../../../lib/quotes";
+import { reportPayment, respondToQuote, startOnlinePayment } from "../../../lib/quotes";
 
 const ipOf = async () => (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
 
@@ -48,4 +48,21 @@ function minorOrZero(text: string): number {
   } catch {
     return 0;
   }
+}
+
+/**
+ * Pay online (FR-10.3): opens SSLCommerz's payment page for the invoice's balance. The page to come back to is
+ * kept in a short cookie for /pay/done, so the private link never leaves the portal.
+ */
+export async function payOnline(token: string, quote: string, number: string): Promise<void> {
+  const url = await startOnlinePayment(quote, number);
+  if (!url || !url.startsWith("https://")) redirect(`/q/${token}?paid=failed#pay`);
+  (await cookies()).set("rally_pay_back", `/q/${token}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/pay",
+    maxAge: 60 * 60,
+  });
+  redirect(url);
 }

@@ -1096,6 +1096,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/invoices/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start paying an invoice online; returns the payment page to open
+         * @description The quote ID comes from the client's private link; the whole balance is charged.
+         */
+        post: operations["money_postPublicInvoicesPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/payments/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether clients can pay online (the agency's payment gateway is set up) */
+        get: operations["money_getPublicPaymentsOnline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/payments/sslcommerz/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where SSLCommerz sends the browser and its IPN after a payment, a failure or a cancel */
+        post: operations["money_postPublicPaymentsSslcommerzReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/quotes/{token}": {
         parameters: {
             query?: never;
@@ -2960,7 +3014,7 @@ export interface operations {
                     description: string;
                     eventId: string;
                     /** @enum {string} */
-                    method: "cash" | "bank" | "bkash" | "nagad";
+                    method: "cash" | "bank" | "bkash" | "nagad" | "sslcommerz";
                     /** Format: date */
                     paidOn: string;
                     /** @default false */
@@ -3012,7 +3066,7 @@ export interface operations {
                     amountMinor: number;
                     description: string;
                     /** @enum {string} */
-                    method: "cash" | "bank" | "bkash" | "nagad";
+                    method: "cash" | "bank" | "bkash" | "nagad" | "sslcommerz";
                     /** Format: date */
                     paidOn: string;
                     /** @default false */
@@ -3616,7 +3670,7 @@ export interface operations {
                 "application/json": {
                     amountMinor: number;
                     /** @enum {string} */
-                    method: "cash" | "bank" | "bkash" | "nagad";
+                    method: "cash" | "bank" | "bkash" | "nagad" | "sslcommerz";
                     /** Format: date */
                     paidOn: string;
                     reference?: string | null;
@@ -4218,7 +4272,7 @@ export interface operations {
                 to?: string;
                 eventId?: string;
                 client?: string;
-                method?: "cash" | "bank" | "bkash" | "nagad";
+                method?: "cash" | "bank" | "bkash" | "nagad" | "sslcommerz";
             };
             header?: never;
             path?: never;
@@ -4529,6 +4583,85 @@ export interface operations {
                         id: string;
                     };
                 };
+            };
+        };
+    };
+    money_postPublicInvoicesPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    number: string;
+                    quote: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    money_getPublicPaymentsOnline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        provider: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_postPublicPaymentsSslcommerzReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tran_id: string;
+                    val_id?: string;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

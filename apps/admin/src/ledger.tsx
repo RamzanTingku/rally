@@ -24,7 +24,7 @@ interface Total {
   outMinor: number;
   netMinor: number;
 }
-const METHODS = ["cash", "bank", "bkash", "nagad"] as const;
+const METHODS = ["cash", "bank", "bkash", "nagad", "sslcommerz"] as const;
 const td = { padding: "6px 8px", borderTop: "1px solid #eeebe3", fontSize: 14 } as const;
 const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 

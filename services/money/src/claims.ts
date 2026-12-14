@@ -5,7 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
-import { PAY_METHODS, invoiceStore } from "./db/invoices.js";
+import { CLAIM_METHODS, invoiceStore, type PAY_METHODS } from "./db/invoices.js";
 
 const day = (v: unknown) =>
   v instanceof Date
@@ -50,7 +50,7 @@ export function claimRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefi
         body: z.object({
           quote: z.string().length(26),
           number: z.string().min(1).max(20),
-          method: z.enum(PAY_METHODS),
+          method: z.enum(CLAIM_METHODS),
           reference: z.string().trim().min(3).max(120),
           amountMinor: z.number().int().min(1).max(1e13),
           paidOn: z.iso.date(),
