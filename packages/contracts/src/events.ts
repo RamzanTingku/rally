@@ -94,6 +94,14 @@ export const leadCreated = defineEvent({
   }),
 });
 
+export const leadAssigned = defineEvent({
+  type: "lead.assigned",
+  version: 1,
+  source: "leads",
+  description: "The agency's assignment rule gave a new enquiry to a member (FR-3.15); identity emails them.",
+  data: z.object({ leadId: id, assigneeUserId: id, rule: z.enum(["form", "round-robin"]) }),
+});
+
 export const leadConverted = defineEvent({
   type: "lead.converted",
   version: 1,
@@ -342,6 +350,7 @@ export const EVENTS = [
   memberRolesChanged,
   sessionRevoked,
   leadCreated,
+  leadAssigned,
   leadConverted,
   quoteDrafted,
   quoteSent,
