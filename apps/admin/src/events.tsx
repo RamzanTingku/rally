@@ -11,6 +11,7 @@ import { EventBills } from "./bills";
 import { EventAgenda } from "./agenda";
 import { EventTickets } from "./tickets";
 import type { Invoice } from "./finance";
+import { askText, askYes } from "./question";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { ReceiptReader, useAiOn } from "./ai";
@@ -194,7 +195,7 @@ export function EventPage() {
               type="button"
               style={s === "cancelled" ? btn : primaryBtn}
               disabled={move.isPending}
-              onClick={() => (s !== "cancelled" || window.confirm(t("ev.cancelSure"))) && move.mutate(s)}
+              onClick={async () => (s !== "cancelled" || (await askYes(t("ev.cancelSure")))) && move.mutate(s)}
             >
               {t(`ev.to.${s}` as MessageKey)}
             </button>
@@ -596,8 +597,8 @@ function Expenses({ eventId, currency, clientName }: { eventId: string; currency
               <button
                 type="button"
                 style={btn}
-                onClick={() => {
-                  const comment = window.prompt(t("exp.rejectWhy"))?.trim();
+                onClick={async () => {
+                  const comment = (await askText(t("exp.rejectWhy")))?.trim();
                   if (comment) review.mutate({ id: x.id, comment });
                 }}
               >
@@ -630,7 +631,7 @@ function Expenses({ eventId, currency, clientName }: { eventId: string; currency
             type="button"
             style={btn}
             aria-label={`${t("exp.delete")}: ${x.description}`}
-            onClick={() => window.confirm(t("exp.deleteAsk")) && remove.mutate(x.id)}
+            onClick={async () => (await askYes(t("exp.deleteAsk"))) && remove.mutate(x.id)}
           >
             ✕
           </button>

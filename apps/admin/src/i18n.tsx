@@ -575,6 +575,9 @@ const en = {
   "quote.clientAsked": "The client asked for changes:",
   "quote.seePrevious": "See the version they saw",
   "quote.revisedNote": "This version is closed. The newer one is",
+  "ask.ok": "Yes, go ahead",
+  "ask.done": "OK",
+  "ask.cancel": "Cancel",
   "quote.editSent": "Edit quote",
   "quote.editSentAsk":
     "Make a new version to edit? The client keeps the same link, and sees the new version once you send it.",
@@ -1385,6 +1388,9 @@ const bn: Record<Key, string> = {
   "quote.clientAsked": "ক্লায়েন্ট পরিবর্তন চেয়েছেন:",
   "quote.seePrevious": "তাঁরা যে সংস্করণ দেখেছেন",
   "quote.revisedNote": "এই সংস্করণ বন্ধ। নতুন সংস্করণ:",
+  "ask.ok": "হ্যাঁ, এগিয়ে যান",
+  "ask.done": "ঠিক আছে",
+  "ask.cancel": "বাতিল",
   "quote.editSent": "কোটেশন সম্পাদনা",
   "quote.editSentAsk":
     "সম্পাদনার জন্য নতুন সংস্করণ বানাবেন? ক্লায়েন্টের লিংক একই থাকবে, আর পাঠানোর পর তিনি নতুন সংস্করণ দেখবেন।",

@@ -11,6 +11,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AskHost } from "./question";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
@@ -332,6 +333,7 @@ export function App(props: { history?: RouterHistory; session?: Session | null; 
         <SessionProvider {...(props.session !== undefined ? { initial: props.session } : {})}>
           <RouterInvalidator router={router} />
           <RequestStatus />
+          <AskHost />
         </SessionProvider>
       </I18nProvider>
     </QueryClientProvider>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { askYes } from "./question";
 import { useI18n } from "./i18n";
 import { useSession } from "./session";
 import { btn } from "./ui";
@@ -61,7 +62,7 @@ export function Duplicates({ leadId }: { leadId: string }) {
               style={{ ...btn, padding: "2px 10px", fontSize: 13 }}
               disabled={merge.isPending}
               aria-label={`${t("dup.merge")}: ${d.name}`}
-              onClick={() => window.confirm(t("dup.ask").replace("{name}", d.name)) && merge.mutate(d.id)}
+              onClick={async () => (await askYes(t("dup.ask").replace("{name}", d.name))) && merge.mutate(d.id)}
             >
               {t("dup.merge")}
             </button>

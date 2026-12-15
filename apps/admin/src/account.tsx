@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "./api";
+import { askYes } from "./question";
 import { useI18n, type Lang } from "./i18n";
 import { useSession } from "./session";
 import { btn, field, input, primaryBtn } from "./ui";
@@ -136,8 +137,8 @@ function Devices() {
             type="button"
             style={btn}
             disabled={others.isPending}
-            onClick={() => {
-              if (window.confirm(t("account.signOutOthersAsk"))) others.mutate();
+            onClick={async () => {
+              if (await askYes(t("account.signOutOthersAsk"))) others.mutate();
             }}
           >
             {t("account.signOutOthers")}

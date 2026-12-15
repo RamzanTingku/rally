@@ -6,6 +6,7 @@ import { api, ApiError } from "./api";
 import { useAgency } from "./agency";
 import { useCatalog } from "./catalogue";
 import { MarginApproval, QuoteApprovals } from "./margin";
+import { askYes } from "./question";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { MessageToQuote, useAiOn } from "./ai";
@@ -987,8 +988,8 @@ function EditSent({ quoteId }: { quoteId: string }) {
         type="button"
         style={btn}
         disabled={revise.isPending}
-        onClick={() => {
-          if (window.confirm(t("quote.editSentAsk"))) revise.mutate();
+        onClick={async () => {
+          if (await askYes(t("quote.editSentAsk"))) revise.mutate();
         }}
       >
         ✏️ {t("quote.editSent")}
@@ -1017,8 +1018,8 @@ function ResetLink({ quoteId }: { quoteId: string }) {
         type="button"
         style={btn}
         disabled={reset.isPending}
-        onClick={() => {
-          if (window.confirm(t("quote.resetLinkAsk"))) reset.mutate();
+        onClick={async () => {
+          if (await askYes(t("quote.resetLinkAsk"))) reset.mutate();
         }}
       >
         ♻️ {t("quote.resetLink")}
