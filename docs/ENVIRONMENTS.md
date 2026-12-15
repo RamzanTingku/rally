@@ -123,16 +123,16 @@ The helper in §4.1 already made them. They are what Rally signs its sign-in tok
 
 ### 4.4 Admin and portal on Vercel
 
-In [Vercel](https://vercel.com), import the repo **twice**:
+In [Vercel](https://vercel.com/new), choose **Create an empty project** twice. Rename each one under **Settings → General**, and set its folder under **Settings → Build and Deployment → Root Directory**:
 
-| Project name | Root directory | Setting to add (Environment Variables → Production) |
-|---|---|---|
-| `rally-admin-dev` | `apps/admin` | `VITE_API_URL` = the dev API address |
-| `rally-portal-dev` | `apps/portal` | `RALLY_API_URL` = the dev API address |
+| Project name | Root directory |
+|---|---|
+| `rally-admin-dev` | `apps/admin` |
+| `rally-portal-dev` | `apps/portal` |
 
-In each project, under **Settings → Git**, turn off automatic deployments (the workflow deploys them after CI passes). Then copy each project's **Project ID** (Settings → General) and your **Team ID** for §4.8.
+Don't connect them to Git: the workflow sends the websites to Vercel after CI passes. There are no settings to add in Vercel either, because the workflow passes in the addresses from §4.8. The admin website hands every `/v1` request on to the API, so the browser sees one address and people stay signed in.
 
-Put the two Vercel addresses back into Render: `WEB_ADMIN_URL` (admin), `PORTAL_URL` (portal) and `CORS_ORIGINS` (both).
+Copy each project's **Project ID** (Settings → General) and your **Team ID** (team Settings → General) for §4.8. Put the two website addresses into Render: `WEB_ADMIN_URL` (admin), `PORTAL_URL` (portal) and `CORS_ORIGINS` (both).
 
 ### 4.5 Email (Brevo)
 

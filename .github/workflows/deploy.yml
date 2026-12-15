@@ -67,16 +67,25 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
 
+      # The admin passes /v1 on to this environment's API, so the sign-in cookie stays first-party (it is
+      # SameSite=Strict). Addresses come from this GitHub Environment; nothing is typed into Vercel.
       - name: Admin and portal (Vercel)
         if: steps.ready.outputs.go == 'true' && env.VERCEL_TOKEN != ''
         env:
           ADMIN_PROJECT: ${{ vars.VERCEL_PROJECT_ID_ADMIN }}
           PORTAL_PROJECT: ${{ vars.VERCEL_PROJECT_ID_PORTAL }}
         run: |
-          for project in "$ADMIN_PROJECT" "$PORTAL_PROJECT"; do
-            [ -n "$project" ] || continue
-            VERCEL_PROJECT_ID="$project" npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" > /dev/null
-          done
+          api="${API_URL%/}"
+          sed -i "s#https://api-url.invalid#$api#" apps/admin/vercel.json
+          grep -q "\"$api/v1/" apps/admin/vercel.json
+          if [ -n "$ADMIN_PROJECT" ]; then
+            VERCEL_PROJECT_ID="$ADMIN_PROJECT" npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" \
+              --build-env VITE_PORTAL_URL="$PORTAL_URL" --build-env VITE_SOCKET_URL="$api" > /dev/null
+          fi
+          if [ -n "$PORTAL_PROJECT" ]; then
+            VERCEL_PROJECT_ID="$PORTAL_PROJECT" npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" \
+              --env RALLY_API_URL="$api" --build-env RALLY_API_URL="$api" > /dev/null
+          fi
 
       - name: Wait for the new API version
         if: steps.ready.outputs.go == 'true'
