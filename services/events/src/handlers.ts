@@ -23,6 +23,7 @@ export const createFromQuote = on(quoteAcceptedV2, async (event, db) => {
     ...(d.leadId ? { leadId: d.leadId } : {}),
     currency: d.total.currency,
     revenueMinor: d.total.amountMinor,
+    vatMinor: d.vatMinor ?? 0,
     budgetMinor: d.costMinor ?? 0,
   });
 });

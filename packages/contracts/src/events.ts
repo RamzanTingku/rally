@@ -164,6 +164,8 @@ export const quoteAcceptedV2 = defineEvent({
     clientEmail: z.string().optional(),
     /** The quote's internal cost: the event's starting budget. */
     costMinor: z.number().int().optional(),
+    /** The VAT inside the total: collected for the government, so never part of the agency's profit. */
+    vatMinor: z.number().int().min(0).optional(),
   }),
 });
 

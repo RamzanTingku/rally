@@ -2309,6 +2309,7 @@ export interface operations {
                             status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
                             /** @enum {string} */
                             type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                            vatMinor: number;
                             venue: string | null;
                             version: number;
                         }[];
@@ -2382,6 +2383,7 @@ export interface operations {
                         status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
                         /** @enum {string} */
                         type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        vatMinor: number;
                         venue: string | null;
                         version: number;
                     };
@@ -2495,6 +2497,7 @@ export interface operations {
                         status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
                         /** @enum {string} */
                         type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        vatMinor: number;
                         venue: string | null;
                         version: number;
                     };
@@ -2565,6 +2568,7 @@ export interface operations {
                         status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
                         /** @enum {string} */
                         type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        vatMinor: number;
                         venue: string | null;
                         version: number;
                     };
@@ -3094,6 +3098,7 @@ export interface operations {
                         status: "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
                         /** @enum {string} */
                         type: "wedding" | "corporate" | "conference" | "tour" | "other";
+                        vatMinor: number;
                         venue: string | null;
                         version: number;
                     };

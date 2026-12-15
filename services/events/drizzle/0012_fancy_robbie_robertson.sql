@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "vat_minor" bigint DEFAULT 0 NOT NULL;

@@ -41,6 +41,8 @@ export const events = pgTable(
     currency: char("currency", { length: 3 }).notNull(),
     /** What the client pays (the accepted quote's total) and what it should cost (its internal cost). */
     revenueMinor: minor("revenue_minor").notNull().default(0),
+    /** The VAT inside revenue_minor; it goes to the government, so profit leaves it out. */
+    vatMinor: minor("vat_minor").notNull().default(0),
     budgetMinor: minor("budget_minor").notNull().default(0),
     notes: text("notes"),
     version: integer("version").notNull().default(1),

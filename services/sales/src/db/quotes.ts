@@ -285,6 +285,7 @@ export function quoteStore(pool: DbPool) {
         );
         const leadId = (r.lead_id as string | null)?.trim();
         const lineRows = await db.query<Row>("SELECT * FROM quote_lines WHERE quote_id = $1 ORDER BY position", [r.id]);
+        const { costMinor, vatMinor } = toQuote(r, lineRows.rows.map(toLine)).totals;
         await publish(
           db,
           quoteAcceptedV2,
@@ -301,7 +302,8 @@ export function quoteStore(pool: DbPool) {
             clientName: r.client_name as string,
             ...(r.client_phone ? { clientPhone: r.client_phone as string } : {}),
             ...(r.client_email ? { clientEmail: r.client_email as string } : {}),
-            costMinor: toQuote(r, lineRows.rows.map(toLine)).totals.costMinor,
+            costMinor,
+            vatMinor,
           },
           { tenantId: (r.tenant_id as string).trim() },
         );

@@ -56,6 +56,8 @@ const Event = z.object({
   nextStatuses: z.array(z.enum(EVENT_STATUSES)),
   currency: z.string(),
   revenueMinor: z.number(),
+  /** The VAT inside revenueMinor. */
+  vatMinor: z.number(),
   budgetMinor: z.number(),
   notes: z.string().nullable(),
   version: z.number(),

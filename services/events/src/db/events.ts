@@ -43,6 +43,7 @@ function toEvent(r: Row) {
     status: r.status as EventStatus,
     currency: trim(r.currency)!,
     revenueMinor: Number(r.revenue_minor),
+    vatMinor: Number(r.vat_minor),
     budgetMinor: Number(r.budget_minor),
     notes: (r.notes as string | null) ?? null,
     version: r.version as number,
@@ -117,14 +118,15 @@ export function eventStore(pool: Q) {
         leadId?: string;
         currency: string;
         revenueMinor?: number;
+        vatMinor?: number;
         budgetMinor?: number;
       },
     ) {
       const id = ulid();
       const { rowCount } = await pool.query(
         `INSERT INTO events (id, tenant_id, quote_id, lead_id, name, type, start_date, end_date, venue, client_name,
-           client_phone, client_email, guests, status, currency, revenue_minor, budget_minor, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'planning', $14, $15, $16, $17)
+           client_phone, client_email, guests, status, currency, revenue_minor, budget_minor, notes, vat_minor)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'planning', $14, $15, $16, $17, $18)
          ON CONFLICT (tenant_id, quote_id) DO NOTHING`,
         [
           id,
@@ -144,6 +146,7 @@ export function eventStore(pool: Q) {
           e.revenueMinor ?? 0,
           e.budgetMinor ?? 0,
           e.notes,
+          e.vatMinor ?? 0,
         ],
       );
       if (!rowCount) return undefined;
