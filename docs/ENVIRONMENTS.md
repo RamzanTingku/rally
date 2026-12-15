@@ -89,18 +89,20 @@ You'll fill in the settings listed in [`ops/env/dev.env.example`](../ops/env/dev
 ### 4.1 Database (its own server)
 
 1. Create a **free PostgreSQL** server just for dev, at [Aiven](https://aiven.io) (PostgreSQL 17, free plan) or [Neon](https://neon.tech) (free plan). Name it `rally-dev`.
-2. Open its SQL console. Paste in [`ops/postgres/init/10-service-schemas.sql`](../ops/postgres/init/10-service-schemas.sql) **after replacing every `-dev` password** with a long random one (your password manager can generate them). Run it. This creates one schema and one login for each service.
-3. For each of the ten services, write down its connection string: `postgres://rally_<service>:<password>@<host>:<port>/<database>?sslmode=require`. These are the `DATABASE_URL_*` values.
+2. Find its **host** and **database name** in the connection details. On Neon, turn **connection pooling off** first: each Rally service sets its own schema, which the pooler doesn't keep.
+3. On your computer, let the helper make every password and key:
+
+   ```bash
+   node tools/prepare-env.mjs dev --db-host <host> --db-name <database>
+   ```
+
+   It writes a private folder, `~/rally-dev-secrets`, outside the repository. It never prints a secret, and running it again keeps the same ones.
+4. Open `1-database.sql` from that folder, paste all of it into the SQL console and run it. This creates one schema and one login for each service.
+5. `2-render.env` holds the ten `DATABASE_URL_*` values and the four signing keys, ready to paste into Render (§4.3).
 
 ### 4.2 Signing keys (fresh for dev)
 
-In a **spare copy** of the repo (not your working folder), run:
-
-```bash
-cp .env.example .env && pnpm keys:dev
-```
-
-Copy the four values `ACCESS_TOKEN_SIGNING_KEY`, `ACCESS_TOKEN_PUBLIC_KEY`, `CONTEXT_SIGNING_KEY` and `CONTEXT_PUBLIC_KEY` into your password manager. Then **delete that `.env`**.
+The helper in §4.1 already made them. They are what Rally signs its sign-in tokens with, so each environment gets its own. Save the whole `~/rally-dev-secrets` folder in your password manager, then delete it from your computer once dev works.
 
 ### 4.3 API on Render
 
@@ -136,7 +138,7 @@ Put the two Vercel addresses back into Render: `WEB_ADMIN_URL` (admin), `PORTAL_
 
 1. Create a free [Brevo](https://brevo.com) account and add a sender address you own.
 2. Under **SMTP & API**, make an SMTP key. Then:
-   - `SMTP_URL` = `smtps://<login>:<key>@smtp-relay.brevo.com:465`
+   - `SMTP_URL` = `smtp://<login>:<key>@smtp-relay.brevo.com:2525?requireTLS=true`. Write the `@` inside the login as `%40`. Port 2525 matters: Render's free plan blocks the usual email ports (25, 465 and 587)
    - `MAIL_FROM` = `Rally Dev <your sender address>`
 
 Dev sends **real** emails. Sign up and invite only addresses you control or people you're showing Rally to.

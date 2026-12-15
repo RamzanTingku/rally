@@ -56,7 +56,7 @@ services:
       - { key: WEB_ADMIN_URL, sync: false }
       - { key: PORTAL_URL, sync: false }
       - { key: CORS_ORIGINS, sync: false }
-      # Email (Brevo SMTP, e.g. smtps://login:key@smtp-relay.brevo.com:465)
+      # Email (Brevo SMTP, e.g. smtp://login:key@smtp-relay.brevo.com:2525?requireTLS=true; Render's free plan blocks 465 and 587)
       - { key: SMTP_URL, sync: false }
       - { key: MAIL_FROM, sync: false }
       # Files (Cloudflare R2)

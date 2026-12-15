@@ -1,0 +1,5 @@
+# False alarms checked by hand (2026-12-15). Each line is one finding in one commit, so new leaks still fail CI.
+# An empty SSLCOMMERZ_STORE_PASSWORD= in the settings template, read together with the line after it.
+7348db55c298b4a5f7898f37ec57391cd1c184b1:ops/env/live.env.example:generic-api-key:54
+# A made-up invite token in a screen test.
+537e9f466e0f451f4189e9d28e8da7caf963658c:apps/admin/src/test/app.test.tsx:generic-api-key:1066
