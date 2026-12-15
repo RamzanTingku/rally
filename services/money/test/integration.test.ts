@@ -210,6 +210,65 @@ describe.runIf(() => available)("an accepted quote gets its invoices (FR-4.7, BR
   });
 });
 
+describe("VAT on instalments (BRL-10)", () => {
+  it("always adds up to the instalment, whatever the rounding", async () => {
+    const { instalmentLines } = await import("../src/schedule.js");
+    const { invoiceTotals } = await import("../src/db/invoices.js");
+    expect(invoiceTotals(instalmentLines("Deposit", 13_800_000, 1500))).toMatchObject({
+      subtotalMinor: 12_000_000,
+      vatMinor: 1_800_000,
+      totalMinor: 13_800_000,
+    });
+    for (const vatBp of [0, 500, 750, 1500, 10_000])
+      for (let amount = 0; amount < 3000; amount++)
+        expect(invoiceTotals(instalmentLines("Deposit", amount, vatBp)).totalMinor).toBe(amount);
+  });
+});
+
+describe.runIf(() => available)("a quote with VAT (FR-4.7, BRL-10)", () => {
+  it("shows each invoice's share of the VAT, adding up to the quote", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const quoteId = ulid();
+    const c = await pool.connect();
+    try {
+      await service.handlers![0]!.handle(
+        {
+          tenantId,
+          data: {
+            quoteId,
+            number: 5,
+            revision: 1,
+            acceptedName: "Tania Hossain",
+            total: { amountMinor: 46_000_000, currency: "BDT" },
+            vatMinor: 6_000_000,
+          },
+        } as never,
+        c,
+      );
+    } finally {
+      c.release();
+    }
+    const { invoices } = (
+      await app.inject({
+        method: "GET",
+        url: `/v1/invoices?quoteId=${quoteId}`,
+        headers: contextHeaders({ userId: ulid(), tenantId }),
+      })
+    ).json();
+    expect(
+      invoices
+        .map((i: { vatMinor: number; totalMinor: number }) => [i.totalMinor, i.vatMinor])
+        .sort((a: number[], b: number[]) => a[0]! - b[0]!),
+    ).toEqual([
+      [9_200_000, 1_200_000],
+      [13_800_000, 1_800_000],
+      [23_000_000, 3_000_000],
+    ]);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("overdue reminders (FR-10.10)", () => {
   it("emails the client while unpaid, at 1, 3 and 7 days after due; stops once paid", async () => {
     const { runOverdue, overdueAt } = await import("../src/overdue.js");

@@ -280,7 +280,7 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
                   </tr>
                 ))}
                 <tr>
-                  <td>{t("inv.vat")}</td>
+                  <td>{t("inv.vatAmount")}</td>
                   <td style={{ textAlign: "right" }}>{money(i.vatMinor)}</td>
                 </tr>
                 <tr style={{ fontWeight: 700 }}>
