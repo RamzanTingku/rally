@@ -108,7 +108,7 @@ export function QuotesPage() {
   });
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   return (
-    <main className="r-page" style={{ maxWidth: 1200 }}>
+    <main className="r-page">
       <header>
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.quotes")}</h1>
@@ -183,8 +183,10 @@ export function QuotesPage() {
                         })
                       : "—"}
                   </td>
-                  <td style={num}>{formatMoney(x.totalMinor, x.currency, lang)}</td>
-                  <td style={{ ...num, color: x.marginMinor < 0 ? "#b3261e" : undefined }}>
+                  <td style={num} data-label={t("quote.total")}>
+                    {formatMoney(x.totalMinor, x.currency, lang)}
+                  </td>
+                  <td style={{ ...num, color: x.marginMinor < 0 ? "#b3261e" : undefined }} data-label={t("cat.margin")}>
                     {formatMoney(x.marginMinor, x.currency, lang)}
                   </td>
                   <td style={td}>
@@ -514,7 +516,7 @@ export function QuoteEditorPage() {
   };
 
   return (
-    <main className="r-page" style={{ maxWidth: 1280 }}>
+    <main className="r-page">
       <header>
         <div>
           <p className="r-sub" style={{ margin: 0 }}>
@@ -550,7 +552,7 @@ export function QuoteEditorPage() {
         </div>
       </header>
       {conflict && (
-        <p className="r-card" style={{ ...err, padding: 14 }}>
+        <p className="r-card" style={{ ...err, padding: 20 }}>
           {save.error?.message}{" "}
           <button type="button" style={btn} onClick={() => void quote.refetch()}>
             {t("quote.reload")}
@@ -560,7 +562,7 @@ export function QuoteEditorPage() {
       {save.error && !conflict && <p style={err}>{save.error.message}</p>}
       {form.status === "draft" && quote.data && <MarginApproval quoteId={quoteId} version={quote.data.version} />}
       {form.changeNote && (
-        <div className="r-card" style={{ padding: 14, borderLeft: "4px solid #e0a800" }}>
+        <div className="r-card" style={{ padding: 20, borderLeft: "4px solid #e0a800" }}>
           <div style={{ fontWeight: 650 }}>
             ✏️ {t("quote.clientAsked")}{" "}
             {form.previousId && (
@@ -573,7 +575,7 @@ export function QuoteEditorPage() {
         </div>
       )}
       {form.status === "revised" && form.nextId && (
-        <p className="r-card" style={{ padding: 14 }}>
+        <p className="r-card" style={{ padding: 20 }}>
           {t("quote.revisedNote")}{" "}
           <Link to="/quotes/$quoteId" params={{ quoteId: form.nextId }}>
             {quoteNumber(form.number, form.revision + 1)}
@@ -581,12 +583,12 @@ export function QuoteEditorPage() {
         </p>
       )}
       {form.status === "accepted" && form.acceptedAt && (
-        <p className="r-card" data-testid="quote-accepted" style={{ padding: 14, borderLeft: "4px solid #1e8e3e" }}>
+        <p className="r-card" data-testid="quote-accepted" style={{ padding: 20, borderLeft: "4px solid #1e8e3e" }}>
           ✅ {t("quote.acceptedBy").replace("{name}", form.acceptedName ?? "")} · {when(form.acceptedAt)}
         </p>
       )}
       {form.sentAt && (
-        <p className="r-card" style={{ padding: 14, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <p className="r-card" style={{ padding: 20, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <span>
             📤 {t("quote.sentOn")} {when(form.sentAt)} · {t(`quote.via.${form.sentVia ?? "link"}` as MessageKey)}
           </span>
@@ -600,7 +602,7 @@ export function QuoteEditorPage() {
         </p>
       )}
       {!editable && !["sent", "accepted", "revised", "expired"].includes(form.status) && (
-        <p className="r-card" style={{ padding: 14 }}>
+        <p className="r-card" style={{ padding: 20 }}>
           {t("quote.locked")}
         </p>
       )}
@@ -631,11 +633,11 @@ export function QuoteEditorPage() {
         }}
         className="r-quote"
       >
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
           <section
             className="r-card"
             style={{
-              padding: 18,
+              padding: 20,
               display: "grid",
               gap: 12,
               gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
@@ -696,19 +698,19 @@ export function QuoteEditorPage() {
             </label>
           </section>
 
-          <section className="r-card" style={{ padding: 0, overflowX: "auto" }}>
-            <table className="r-table" style={{ minWidth: 860 }}>
+          <section className="r-card r-lines" style={{ padding: 0 }}>
+            <table className="r-table">
               <thead>
                 <tr>
-                  <th style={th}>{t("quote.section")}</th>
-                  <th style={th}>{t("cat.item")}</th>
-                  <th style={th}>{t("cat.unit")}</th>
-                  <th style={th}>{t("cat.qty")}</th>
-                  <th style={th}>{t("cat.price")}</th>
-                  <th style={th}>{t("cat.cost")}</th>
-                  <th style={th}>{t("quote.lineDiscount")}</th>
-                  <th style={{ ...th, textAlign: "right" }}>{t("quote.amount")}</th>
-                  <th style={th} />
+                  <th className="r-l-section">{t("quote.section")}</th>
+                  <th className="r-l-item">{t("cat.item")}</th>
+                  <th className="r-l-unit">{t("cat.unit")}</th>
+                  <th className="r-l-qty">{t("cat.qty")}</th>
+                  <th className="r-l-price">{t("cat.price")}</th>
+                  <th className="r-l-cost">{t("cat.cost")}</th>
+                  <th className="r-l-disc">{t("quote.lineDiscount")}</th>
+                  <th className="r-l-amount">{t("quote.amount")}</th>
+                  <th className="r-l-remove" />
                 </tr>
               </thead>
               <tbody>
@@ -717,23 +719,23 @@ export function QuoteEditorPage() {
                   const bad = (v: unknown) => (v === undefined ? { outline: "2px solid #b3261e" } : {});
                   return (
                     <tr key={d.key}>
-                      <td style={cell}>
+                      <td className="r-l-section" data-label={t("quote.section")}>
                         <input
                           aria-label={t("quote.section")}
                           value={d.section ?? ""}
                           onChange={(e) => setLine(d.key, { section: e.target.value })}
-                          style={{ ...input, width: 110 }}
+                          style={{ ...input }}
                         />
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-item" data-label={t("cat.item")}>
                         <input
                           aria-label={t("cat.name")}
                           value={d.name}
                           onChange={(e) => setLine(d.key, { name: e.target.value })}
-                          style={{ ...input, width: 190, ...(d.name.trim() ? {} : bad(undefined)) }}
+                          style={{ ...input, ...(d.name.trim() ? {} : bad(undefined)) }}
                         />
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-unit" data-label={t("cat.unit")}>
                         <select
                           aria-label={t("cat.unit")}
                           value={d.unit}
@@ -747,7 +749,7 @@ export function QuoteEditorPage() {
                           ))}
                         </select>
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-qty" data-label={t("cat.qty")}>
                         <input
                           aria-label={t("cat.qty")}
                           inputMode="decimal"
@@ -755,48 +757,41 @@ export function QuoteEditorPage() {
                           title={d.unit === "per_guest" ? t("cat.followsGuests") : undefined}
                           value={d.unit === "per_guest" ? String(form.guests) : d.qty}
                           onChange={(e) => setLine(d.key, { qty: e.target.value })}
-                          style={{ ...input, width: 70, ...bad(p.qtyMilli) }}
+                          style={{ ...input, ...bad(p.qtyMilli) }}
                         />
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-price" data-label={t("cat.price")}>
                         <input
                           aria-label={t("cat.price")}
                           inputMode="decimal"
                           value={d.price}
                           onChange={(e) => setLine(d.key, { price: e.target.value })}
-                          style={{ ...input, width: 110, ...bad(p.unitPriceMinor) }}
+                          style={{ ...input, ...bad(p.unitPriceMinor) }}
                         />
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-cost" data-label={t("cat.cost")}>
                         <input
                           aria-label={t("cat.cost")}
                           inputMode="decimal"
                           value={d.cost}
                           onChange={(e) => setLine(d.key, { cost: e.target.value })}
-                          style={{ ...input, width: 100, background: "#faf8f2", ...bad(p.unitCostMinor) }}
+                          style={{ ...input, background: "#faf8f2", ...bad(p.unitCostMinor) }}
                         />
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-disc" data-label={t("quote.lineDiscount")}>
                         <input
                           aria-label={t("quote.lineDiscount")}
                           inputMode="decimal"
                           placeholder="0"
                           value={d.discount}
                           onChange={(e) => setLine(d.key, { discount: e.target.value })}
-                          style={{ ...input, width: 56, ...bad(p.discountBp) }}
+                          style={{ ...input, ...bad(p.discountBp) }}
                         />
                       </td>
-                      <td
-                        style={{
-                          ...cell,
-                          textAlign: "right",
-                          whiteSpace: "nowrap",
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
+                      <td className="r-l-amount" data-label={t("quote.amount")}>
                         {lt ? money(lt.grossMinor - percentOf(lt.grossMinor, p.discountBp ?? 0)) : ""}
                       </td>
-                      <td style={cell}>
+                      <td className="r-l-remove">
                         <button
                           type="button"
                           aria-label={t("cat.remove")}
@@ -816,9 +811,9 @@ export function QuoteEditorPage() {
               </tbody>
             </table>
             {lines.length === 0 && (
-              <p style={{ padding: "4px 18px", color: "var(--color-muted)" }}>{t("quote.noLines")}</p>
+              <p style={{ padding: "4px 20px", color: "var(--color-muted)" }}>{t("quote.noLines")}</p>
             )}
-            <div style={{ display: "flex", gap: 8, padding: 14, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 8, padding: "12px 20px 20px", flexWrap: "wrap" }}>
               <select
                 aria-label={t("quote.addFromCatalog")}
                 value=""
@@ -849,7 +844,7 @@ export function QuoteEditorPage() {
             </div>
           </section>
 
-          <section className="r-card" style={{ padding: 18, display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" }}>
+          <section className="r-card" style={{ padding: 20, display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" }}>
             <label style={field}>
               {t("quote.notes")}
               <textarea
@@ -873,7 +868,7 @@ export function QuoteEditorPage() {
         </div>
 
         <aside style={{ display: "grid", gap: 16, position: "sticky", top: 16 }}>
-          <section className="r-card" style={{ padding: 18 }} aria-label={t("quote.total")}>
+          <section className="r-card" style={{ padding: 20 }} aria-label={t("quote.total")}>
             <dl style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "8px 12px", margin: 0 }}>
               <dt>{t("quote.subtotal")}</dt>
               <dd style={ddNum}>{money(totals.subtotalMinor)}</dd>
@@ -922,7 +917,7 @@ export function QuoteEditorPage() {
           </section>
           <section
             className="r-card"
-            style={{ padding: 18, background: "#fbf7ea", border: "1px dashed #d9c58a" }}
+            style={{ padding: 20, background: "#fbf7ea", border: "1px dashed #d9c58a" }}
             aria-label={t("quote.internal")}
           >
             <h2 style={{ fontSize: 13, margin: "0 0 10px", textTransform: "uppercase", letterSpacing: ".04em" }}>
@@ -1126,9 +1121,8 @@ function SendDialog({ quote, onClose, onSent }: { quote: Quote; onClose: () => v
   );
 }
 
-const th = { padding: "10px 12px", fontWeight: 600, whiteSpace: "nowrap" } as const;
-const td = { padding: "14px 18px", verticalAlign: "middle" } as const;
-const cell = { padding: "6px 6px", verticalAlign: "middle" } as const;
+const th = { padding: "12px 20px", fontWeight: 600, whiteSpace: "nowrap" } as const;
+const td = { padding: "14px 20px", verticalAlign: "middle" } as const;
 const num = { ...td, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 const ddNum = { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums" } as const;
 const err = { color: "#b3261e", fontSize: 13, margin: 0, fontWeight: 500 } as const;

@@ -79,7 +79,7 @@ export function CataloguePage() {
   const unit = (u: LineUnit) => t(`unit.${u}` as MessageKey);
 
   return (
-    <main className="r-page" style={{ maxWidth: 1200 }}>
+    <main className="r-page">
       <header>
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.catalogue")}</h1>
@@ -139,9 +139,15 @@ export function CataloguePage() {
                     </div>
                   </td>
                   <td style={{ ...td, whiteSpace: "nowrap" }}>{unit(i.unit)}</td>
-                  <td style={num}>{money(i.priceMinor, i.currency)}</td>
-                  <td style={{ ...num, color: "var(--color-muted)" }}>{money(i.costMinor, i.currency)}</td>
-                  <td style={num}>{marginText(i.priceMinor, i.costMinor)}</td>
+                  <td style={num} data-label={t("cat.price")}>
+                    {money(i.priceMinor, i.currency)}
+                  </td>
+                  <td style={{ ...num, color: "var(--color-muted)" }} data-label={t("cat.cost")}>
+                    {money(i.costMinor, i.currency)}
+                  </td>
+                  <td style={num} data-label={t("cat.margin")}>
+                    {marginText(i.priceMinor, i.costMinor)}
+                  </td>
                   <td style={{ ...td, whiteSpace: "nowrap", textAlign: "right" }}>
                     <button type="button" style={btn} onClick={() => setEditing(i)}>
                       {t("cat.edit")}
@@ -166,7 +172,7 @@ export function CataloguePage() {
           <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 18 }}>{t("cat.packages")}</h2>
           <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
             {catalog.data.packages.map((p) => (
-              <article key={p.id} className="r-card" style={{ padding: 18, opacity: p.archived ? 0.55 : 1 }}>
+              <article key={p.id} className="r-card" style={{ padding: 20, opacity: p.archived ? 0.55 : 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <h3 style={{ margin: 0, fontSize: 16 }}>{p.name}</h3>
                   {p.category && <span style={{ fontSize: 12, color: "var(--color-muted)" }}>{p.category}</span>}
@@ -532,7 +538,7 @@ function PackageDialog({ pkg, onClose }: { pkg: CatalogPackage | null; onClose: 
   );
 }
 
-const th = { padding: "12px 18px", fontWeight: 600 } as const;
-const td = { padding: "12px 18px", verticalAlign: "middle" } as const;
+const th = { padding: "12px 20px", fontWeight: 600 } as const;
+const td = { padding: "12px 20px", verticalAlign: "middle" } as const;
 const num = { ...td, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 const err = { color: "#b3261e", fontSize: 13, margin: 0, fontWeight: 500 } as const;

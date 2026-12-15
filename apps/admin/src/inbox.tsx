@@ -95,7 +95,7 @@ export function InboxPage() {
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
   return (
-    <main className="r-page" style={{ maxWidth: 1200 }}>
+    <main className="r-page">
       <header>
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.inbox")}</h1>
@@ -352,5 +352,5 @@ const small = {
   fontWeight: 600,
   cursor: "pointer",
 } as const;
-const th = { padding: "12px 18px", fontWeight: 600 } as const;
-const td = { padding: "14px 18px", verticalAlign: "top" } as const;
+const th = { padding: "12px 20px", fontWeight: 600 } as const;
+const td = { padding: "14px 20px", verticalAlign: "top" } as const;

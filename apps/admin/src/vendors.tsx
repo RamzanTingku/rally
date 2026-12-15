@@ -60,12 +60,14 @@ export function VendorsPage() {
   return (
     <main className="r-page">
       <header>
-        <h1>{t("vendor.title")}</h1>
-        <p className="r-sub">{t("vendor.sub")}</p>
+        <div>
+          <h1>{t("vendor.title")}</h1>
+          <p className="r-sub">{t("vendor.sub")}</p>
+        </div>
       </header>
       <form
         className="r-card"
-        style={{ padding: 14, display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}
+        style={{ padding: 20, display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}
         onSubmit={(e) => {
           e.preventDefault();
           add.mutate();
@@ -120,16 +122,19 @@ export function VendorsPage() {
         <tbody>
           {vendors.data?.vendors.map((v) => (
             <tr key={v.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-              <td style={{ padding: 10 }}>
+              <td style={{ padding: "14px 20px" }}>
                 <b>{v.name}</b>
                 <br />
                 <small>{cat(v.category)}</small>
               </td>
-              <td style={{ padding: 10 }}>{[v.phone, v.email].filter(Boolean).join(" · ") || "—"}</td>
-              <td style={{ padding: 10, textAlign: "right" }}>
+              <td style={{ padding: "14px 20px" }}>{[v.phone, v.email].filter(Boolean).join(" · ") || "—"}</td>
+              <td style={{ padding: "14px 20px", textAlign: "right" }}>
                 {t("vendor.bookings").replace("{n}", String(v.bookings))}
               </td>
-              <td style={{ padding: 10, textAlign: "right", whiteSpace: "nowrap" }} data-testid={`rating-${v.id}`}>
+              <td
+                style={{ padding: "14px 20px", textAlign: "right", whiteSpace: "nowrap" }}
+                data-testid={`rating-${v.id}`}
+              >
                 {v.rating != null
                   ? `★ ${v.rating.toFixed(1)} · ${t("vendor.ratings").replace("{n}", String(v.ratings ?? 0))}`
                   : t("vendor.noRating")}
@@ -183,7 +188,7 @@ export function EventVendors({ eventId, currency }: { eventId: string; currency:
   });
   const money = (m: number) => formatMoney(m, currency, lang);
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-vendors">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-vendors">
       <h2 id="ev-vendors" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("vendor.forEvent")} · <span data-testid="vendor-total">{money(bookings.data?.totalMinor ?? 0)}</span>
       </h2>

@@ -175,10 +175,19 @@ declare module "@tanstack/react-router" {
 function Shell() {
   const { t, lang } = useI18n();
   const { session, signOut } = useSession();
+  // On tablets and phones the menu is folded away behind a button; choosing a page folds it again.
+  const [menu, setMenu] = useState(false);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "244px 1fr", minHeight: "100vh" }}>
-      <nav aria-label={t("nav.main")} style={sidebar} className="r-nav">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "20px 22px 6px" }}>
+    <div className="r-shell">
+      <nav
+        aria-label={t("nav.main")}
+        style={sidebar}
+        className={menu ? "r-nav r-open" : "r-nav"}
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) setMenu(false);
+        }}
+      >
+        <div className="r-brand" style={{ display: "flex", alignItems: "center", gap: 10, padding: "20px 22px 6px" }}>
           <span
             aria-hidden="true"
             style={{
@@ -196,11 +205,18 @@ function Shell() {
             R
           </span>
           <span style={{ fontFamily: "var(--font-heading)", fontSize: 20, fontWeight: 750 }}>{t("app.name")}</span>
+          <button type="button" className="r-menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            ☰ {t("nav.menu")}
+          </button>
         </div>
         <div
           style={{
             margin: "10px 12px 8px",
             padding: "10px 12px",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "6px 10px",
             borderRadius: 10,
             background: "rgba(255,255,255,.06)",
             color: "#e7e9ec",
@@ -212,8 +228,6 @@ function Shell() {
           {session?.trialEndsAt && session.agencyStatus !== "read_only" && (
             <div
               style={{
-                marginTop: 6,
-                display: "inline-block",
                 padding: "2px 8px",
                 borderRadius: 999,
                 background: "#f2a81d",
@@ -262,7 +276,7 @@ function Shell() {
           </button>
         </div>
       </nav>
-      <div style={{ background: "var(--color-paper)" }}>
+      <div style={{ background: "var(--color-paper)", minWidth: 0 }}>
         <WakeNote />
         {session?.agencyStatus === "read_only" && (
           <p
@@ -360,10 +374,6 @@ const sidebar = {
   color: "var(--color-surface)",
   display: "flex",
   flexDirection: "column",
-  position: "sticky",
-  top: 0,
-  height: "100vh",
-  overflowY: "auto",
 } as const;
 const navLink = {
   display: "block",

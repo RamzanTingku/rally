@@ -78,7 +78,7 @@ export function EventGuests({ eventId, eventName }: { eventId: string; eventName
   const link = (g: Guest) => `${PORTAL}/r/${g.token}`;
   const invite = (g: Guest) => t("guest.invite").replace("{event}", eventName).replace("{link}", link(g));
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-guests">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-guests">
       <h2 id="ev-guests" style={{ margin: "0 0 4px", fontSize: 17 }}>
         {t("guest.title")}
       </h2>

@@ -51,7 +51,7 @@ export function Reimbursements() {
   const parties = [{ userId: "agency", name: t("reim.agency") }, ...(team.data?.members ?? [])];
 
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="fin-reim">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="fin-reim">
       <h2 id="fin-reim" style={{ margin: "0 0 4px", fontSize: 17 }}>
         {t("reim.title")}
       </h2>
@@ -90,7 +90,7 @@ export function Reimbursements() {
                   .replace("{amount}", money(m.amountMinor))}{" "}
                 <button
                   type="button"
-                  style={{ ...btn, padding: "1px 8px", fontSize: 12 }}
+                  style={{ ...btn, minHeight: 28, padding: "1px 8px", fontSize: 12 }}
                   disabled={record.isPending}
                   onClick={() => record.mutate({ ...m, note: t("reim.settleNote") })}
                 >

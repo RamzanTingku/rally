@@ -92,7 +92,7 @@ export function AuditLog({ role, people }: { role: string; people: { userId: str
   };
 
   return (
-    <section className="r-card" style={{ padding: 16, marginTop: 16 }} aria-labelledby="set-audit">
+    <section className="r-card" style={{ padding: 20, marginTop: 16 }} aria-labelledby="set-audit">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <h2 id="set-audit" style={{ margin: 0, fontSize: 18 }}>
           {t("audit.title")}
@@ -148,7 +148,7 @@ export function AuditLog({ role, people }: { role: string; people: { userId: str
         <p style={{ margin: 0, fontSize: 14 }}>{log.isLoading ? "…" : t("audit.empty")}</p>
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="r-stack" style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ textAlign: "left", fontSize: 12, color: "var(--color-muted)" }}>
                 <th style={td}>{t("audit.when")}</th>

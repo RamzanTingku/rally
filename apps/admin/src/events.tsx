@@ -107,7 +107,7 @@ export function EventsPage() {
     </main>
   );
 }
-const td = { padding: "12px 14px", verticalAlign: "top" } as const;
+const td = { padding: "14px 20px", verticalAlign: "top" } as const;
 
 /** One event: status, money at a glance, and its invoices. */
 export function EventPage() {
@@ -202,10 +202,15 @@ export function EventPage() {
           ))}
         </div>
       </header>
-      <section className="r-card" style={{ padding: 14 }}>
+      <section className="r-card" style={{ padding: 20 }}>
         {edit ? (
           <form
-            style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr 1fr auto", gap: 10, alignItems: "end" }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+              gap: 10,
+              alignItems: "end",
+            }}
             onSubmit={(x) => {
               x.preventDefault();
               save.mutate(edit);
@@ -294,7 +299,7 @@ export function EventPage() {
       <EventDocuments eventId={eventId} />
       <Expenses eventId={eventId} currency={e.currency} clientName={e.clientName} />
       {e.status === "planning" && (
-        <p className="r-card" style={{ padding: 14 }}>
+        <p className="r-card" style={{ padding: 20 }}>
           {t("ev.waitingDeposit")}
         </p>
       )}
@@ -308,7 +313,7 @@ export function EventPage() {
           // Profit and loss (FR-11.5): the price without VAT, less the budget, or less what was spent once that's more.
           ["ev.margin", e.revenueMinor - (e.vatMinor ?? 0) - Math.max(e.budgetMinor, spent)],
         ].map(([k, v]) => (
-          <div key={k as string} className="r-card" style={{ padding: 14 }}>
+          <div key={k as string} className="r-card" style={{ padding: 20 }}>
             <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{t(k as MessageKey)}</div>
             <div style={{ fontSize: 20, fontWeight: 700 }} data-testid={k as string}>
               {money(v as number)}
@@ -316,7 +321,7 @@ export function EventPage() {
           </div>
         ))}
       </section>
-      <section className="r-card" style={{ padding: 14 }}>
+      <section className="r-card" style={{ padding: 20 }}>
         <h2 style={{ fontSize: 16, marginTop: 0 }}>{t("inv.title")}</h2>
         {(invoices.data?.invoices ?? []).map((i) => (
           <div key={i.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
@@ -378,7 +383,7 @@ function Checklist({ eventId }: { eventId: string }) {
   const when = (d: string) =>
     new Date(`${d}T00:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="checklist">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="checklist">
       <h2 id="checklist" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("task.title")} · {left}/{list.length}
       </h2>
@@ -561,7 +566,7 @@ function Expenses({ eventId, currency, clientName }: { eventId: string; currency
   });
   const money = (m: number) => formatMoney(m, currency, lang);
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-expenses">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-expenses">
       <h2 id="ev-expenses" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("exp.title")} · {money(list.data?.totalMinor ?? 0)}
         {(list.data?.waitingMinor ?? 0) > 0 && (
@@ -783,7 +788,7 @@ function BudgetBar({
   const day = (iso: string) =>
     new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
   return (
-    <section className="r-card" style={{ padding: 14 }}>
+    <section className="r-card" style={{ padding: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 14 }}>
         <b>{t("ev.budgetUse")}</b>
         <span data-testid="budget-use">

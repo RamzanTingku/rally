@@ -68,7 +68,7 @@ export function DashboardPage() {
           <div
             key={label}
             className="r-card"
-            style={{ padding: "18px 20px", borderTop: `3px solid ${color}` }}
+            style={{ padding: 20, borderTop: `3px solid ${color}` }}
             data-testid={label}
           >
             <div style={{ fontSize: 13, color: "var(--color-muted)", fontWeight: 600 }}>{t(label)}</div>
@@ -79,7 +79,14 @@ export function DashboardPage() {
           </div>
         ))}
       </section>
-      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 16, marginTop: 16 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+          gap: 16,
+          marginTop: 16,
+        }}
+      >
         <section className="r-card" style={{ padding: 20 }}>
           <h2 style={{ fontSize: 16, margin: "0 0 12px" }}>{t("dash.needsReply")}</h2>
           {waiting.length === 0 ? (

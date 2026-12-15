@@ -42,7 +42,7 @@ export function FormsPage() {
     enabled: Boolean(token),
   });
   return (
-    <main className="r-page" style={{ maxWidth: 980 }}>
+    <main className="r-page" style={{ maxWidth: 1080 }}>
       <header>
         <div>
           <h1>{t("nav.forms")}</h1>
@@ -50,7 +50,7 @@ export function FormsPage() {
         </div>
       </header>
       {forms.error && <p style={{ color: "#b3261e" }}>{forms.error.message}</p>}
-      <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
         {forms.data?.forms.map((f) => (
           <FormCard key={f.id} form={f} agencySlug={session?.agencySlug} />
         ))}
@@ -72,7 +72,7 @@ function FormCard({ form, agencySlug }: { form: FormSettings; agencySlug: string
       ? t("forms.state.not-yet").replace("{date}", date(form.opensAt))
       : t(`forms.state.${form.state}` as MessageKey);
   return (
-    <section className="r-card" style={{ padding: "18px 20px" }} aria-label={form.title}>
+    <section className="r-card" style={{ padding: 20 }} aria-label={form.title}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 320px", minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

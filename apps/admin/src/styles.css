@@ -6,6 +6,11 @@
   --surface-2: #f7f5f0;
   --ring: 0 0 0 3px rgba(31, 79, 209, 0.25);
 }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -79,6 +84,48 @@ textarea:hover {
 }
 
 /* Shell */
+.r-shell {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.r-nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.r-menu {
+  display: none;
+}
+@media (max-width: 900px) {
+  .r-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .r-nav {
+    z-index: 20;
+    height: auto;
+    max-height: 100vh;
+  }
+  .r-nav .r-brand {
+    padding: 10px 16px !important;
+  }
+  .r-nav:not(.r-open) > :not(.r-brand) {
+    display: none !important;
+  }
+  .r-nav .r-menu {
+    display: block;
+    width: auto !important;
+    min-height: 40px;
+    margin: 0 0 0 auto;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: none;
+    color: #fff;
+    font: inherit;
+  }
+}
 .r-nav a,
 .r-nav button {
   border-radius: 8px;
@@ -104,14 +151,38 @@ textarea:hover {
 /* Page */
 .r-page {
   padding: 32px 40px 48px;
-  max-width: 1480px;
+  max-width: 1560px;
+  /* The space between the blocks of a page is set here and nowhere else. */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.r-page > * {
+  margin-block: 0 !important;
+}
+.r-page > input,
+.r-page > select,
+.r-page > button {
+  align-self: flex-start;
+}
+@media (max-width: 900px) {
+  .r-page {
+    padding: 24px 20px 40px;
+  }
+}
+@media (max-width: 600px) {
+  .r-page {
+    padding: 20px 12px 32px;
+  }
+  .r-page > header {
+    flex-wrap: wrap;
+  }
 }
 .r-page > header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
 }
 .r-page h1 {
   font-size: 28px;
@@ -129,6 +200,14 @@ textarea:hover {
 }
 
 /* Tables */
+table.r-card {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  overflow: hidden;
+}
+table.r-card tr + tr > td {
+  border-top: 1px solid var(--line);
+}
 .r-table {
   width: 100%;
   border-collapse: separate;
@@ -152,6 +231,52 @@ textarea:hover {
 }
 .r-table tbody tr + tr td {
   border-top: 1px solid var(--line);
+}
+
+/* Lists on a phone: each row becomes a small block, so nothing is hidden to the side. */
+@media (max-width: 720px) {
+  .r-stack,
+  .r-page > table.r-card,
+  .r-page > .r-card > .r-table,
+  .r-stack > tbody,
+  .r-page > table.r-card > tbody,
+  .r-page > .r-card > .r-table > tbody {
+    display: block;
+    min-width: 0 !important;
+  }
+  .r-stack > thead,
+  .r-page > .r-card > .r-table > thead {
+    display: none;
+  }
+  .r-stack > tbody > tr,
+  .r-page > table.r-card > tbody > tr,
+  .r-page > .r-card > .r-table > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 14px 16px;
+  }
+  .r-stack > tbody > tr + tr,
+  .r-page > table.r-card > tbody > tr + tr,
+  .r-page > .r-card > .r-table > tbody > tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .r-stack > tbody > tr > td,
+  .r-page > table.r-card > tbody > tr > td,
+  .r-page > .r-card > .r-table > tbody > tr > td {
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+  }
+  .r-page > .r-card > .r-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .r-stack > tbody > tr {
+    padding-inline: 0;
+  }
 }
 
 /* Pipeline */
@@ -270,12 +395,110 @@ select {
 }
 
 /* Quote editor: totals move under the lines until the screen is wide enough for both. */
-@media (max-width: 1440px) {
+@media (max-width: 1560px) {
   .r-quote {
     grid-template-columns: minmax(0, 1fr) !important;
   }
   .r-quote aside {
     position: static !important;
+  }
+}
+
+/* Quote lines: the boxes share the width there is, so the table never scrolls sideways. In a narrow space each
+   line becomes a small form of its own. */
+.r-lines {
+  container-type: inline-size;
+  overflow: hidden;
+}
+.r-lines table {
+  table-layout: fixed;
+}
+.r-lines :is(th, td) {
+  padding: 8px 5px;
+  vertical-align: middle;
+}
+.r-lines th {
+  padding-block: 12px;
+  white-space: nowrap;
+}
+.r-lines :is(th, td):first-child {
+  padding-left: 20px;
+}
+.r-lines :is(th, td):last-child {
+  padding-right: 20px;
+}
+.r-lines td > :is(input, select) {
+  width: 100%;
+}
+.r-l-section {
+  width: 104px;
+}
+.r-l-unit {
+  width: 122px;
+}
+.r-l-qty {
+  width: 84px;
+}
+.r-l-price {
+  width: 112px;
+}
+.r-l-cost {
+  width: 106px;
+}
+.r-l-disc {
+  width: 66px;
+}
+.r-l-amount {
+  width: 118px;
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.r-l-remove {
+  width: 64px;
+  text-align: right !important;
+}
+@container (max-width: 860px) {
+  .r-lines table,
+  .r-lines tbody {
+    display: block;
+  }
+  .r-lines thead {
+    display: none;
+  }
+  .r-lines tbody tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px 20px;
+  }
+  .r-lines tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .r-lines tbody td {
+    width: auto;
+    padding: 0 !important;
+    border: 0 !important;
+    grid-column: span 2;
+  }
+  .r-lines tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6d6a62;
+  }
+  .r-lines tbody .r-l-item {
+    grid-column: span 4;
+  }
+  .r-lines tbody .r-l-amount {
+    grid-column: span 4;
+    text-align: left !important;
+    font-weight: 650;
+  }
+  .r-lines tbody .r-l-remove {
+    align-self: end;
   }
 }
 

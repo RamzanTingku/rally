@@ -144,7 +144,7 @@ export function EventAgenda({ eventId, startDate }: { eventId: string; startDate
   const clashes = items.reduce((a, i) => a + (i.conflicts.length > 0 ? 1 : 0), 0);
 
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-agenda">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-agenda">
       <h2 id="ev-agenda" style={{ margin: "0 0 4px", fontSize: 17 }}>
         {t("agenda.title")}
       </h2>
@@ -172,7 +172,7 @@ export function EventAgenda({ eventId, startDate }: { eventId: string; startDate
         <p style={{ fontSize: 14 }}>{t("agenda.empty")}</p>
       ) : (
         <div style={{ display: "flex", overflowX: "auto", border: "1px solid #e4e1d8", borderRadius: 8 }}>
-          <div style={{ width: 52, flex: "none", position: "relative", height: (to - from) * PX + 28 }}>
+          <div style={{ width: 52, flex: "none", position: "relative", height: (to - from) * PX + 28 + 14 }}>
             {Array.from({ length: (to - from) / 60 + 1 }, (_, h) => (
               <div
                 key={h}

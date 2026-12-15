@@ -181,7 +181,7 @@ export function AskPage() {
   const { plan, answer, partial } = ask.data ?? {};
   const counting = plan?.measure === "count";
   return (
-    <main className="r-page" style={{ maxWidth: 1000 }}>
+    <main className="r-page" style={{ maxWidth: 1080 }}>
       <header>
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("ask.title")}</h1>

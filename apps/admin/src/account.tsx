@@ -18,7 +18,7 @@ interface Device {
 export function AccountPage() {
   const { t } = useI18n();
   return (
-    <main className="r-page" style={{ maxWidth: 860 }}>
+    <main className="r-page" style={{ maxWidth: 1080 }}>
       <header>
         <div>
           <h1>{t("account.title")}</h1>
@@ -36,7 +36,7 @@ export function AccountPage() {
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="r-card" style={{ padding: "18px 20px" }} aria-label={title}>
+    <section className="r-card" style={{ padding: 20 }} aria-label={title}>
       <div
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}
       >

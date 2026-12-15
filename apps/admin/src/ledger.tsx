@@ -76,7 +76,7 @@ export function Ledger() {
   };
 
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="fin-ledger">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="fin-ledger">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <h2 id="fin-ledger" style={{ margin: 0, fontSize: 17 }}>
           {t("ledger.title")}
@@ -134,7 +134,7 @@ export function Ledger() {
         <div
           key={x.currency}
           data-testid={`ledger-${x.currency}`}
-          style={{ display: "flex", gap: 8, marginBottom: 10 }}
+          style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}
         >
           {(
             [
@@ -154,7 +154,7 @@ export function Ledger() {
         <p style={{ margin: 0, fontSize: 14 }}>{list.isLoading ? "…" : t("ledger.empty")}</p>
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="r-stack" style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ textAlign: "left", fontSize: 12, color: "var(--color-muted)" }}>
                 <th style={td}>{t("ledger.date")}</th>

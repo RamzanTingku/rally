@@ -47,7 +47,7 @@ export function ClientsPage() {
   }
   const [open, setOpen] = useState<Client | null>(null);
   return (
-    <main className="r-page" style={{ maxWidth: 1200 }}>
+    <main className="r-page">
       <header>
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.clients")}</h1>
@@ -100,9 +100,17 @@ export function ClientsPage() {
                       </div>
                     </div>
                   </td>
-                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{c.enquiries}</td>
-                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{c.won}</td>
-                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }} data-testid="client-revenue">
+                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }} data-label={t("clients.enquiries")}>
+                    {c.enquiries}
+                  </td>
+                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }} data-label={t("clients.won")}>
+                    {c.won}
+                  </td>
+                  <td
+                    style={{ ...td, fontVariantNumeric: "tabular-nums" }}
+                    data-testid="client-revenue"
+                    data-label={t("clients.revenue")}
+                  >
                     {formatMoney(revenue.get(key(c.phone)) ?? 0, "BDT", lang)}
                   </td>
                   <td style={{ ...td, fontSize: 13, whiteSpace: "nowrap" }}>
@@ -212,5 +220,5 @@ function ClientDialog({ client, onClose }: { client: Client; onClose: () => void
   );
 }
 
-const th = { padding: "12px 18px", fontWeight: 600 } as const;
-const td = { padding: "14px 18px", verticalAlign: "middle" } as const;
+const th = { padding: "12px 20px", fontWeight: 600 } as const;
+const td = { padding: "14px 20px", verticalAlign: "middle" } as const;

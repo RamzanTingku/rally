@@ -77,7 +77,7 @@ export function EventDocuments({ eventId }: { eventId: string }) {
   const size = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`);
 
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-docs">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-docs">
       <h2 id="ev-docs" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("docs.title")}
       </h2>
@@ -106,7 +106,11 @@ export function EventDocuments({ eventId }: { eventId: string }) {
         {docs.data?.documents.map((d) => (
           <li key={d.id} style={{ borderTop: "1px solid var(--color-line)", paddingTop: 10 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-              <button type="button" onClick={() => void open(d.id)} style={{ ...btn, padding: "2px 8px" }}>
+              <button
+                type="button"
+                onClick={() => void open(d.id)}
+                style={{ ...btn, minHeight: 28, padding: "2px 8px" }}
+              >
                 📄 {d.name}
               </button>
               <small>
