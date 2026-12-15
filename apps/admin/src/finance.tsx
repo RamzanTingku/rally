@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
@@ -138,7 +139,8 @@ export function FinancePage() {
       {creating && (
         <NewInvoice onClose={() => setCreating(false)} onCreated={(id) => (setCreating(false), setOpen(id))} />
       )}
-      {open && <InvoiceDialog id={open} onClose={() => setOpen(null)} />}
+      {/* Outside the app's own page, so that printing it leaves no blank pages behind. */}
+      {open && createPortal(<InvoiceDialog id={open} onClose={() => setOpen(null)} />, document.body)}
     </main>
   );
 }
@@ -239,7 +241,14 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const i = inv.data;
   const money = (m: number) => formatMoney(m, i?.currency ?? "BDT", lang);
   return (
-    <div role="dialog" aria-modal="true" aria-label={i?.number ?? ""} style={backdrop} onClick={onClose}>
+    <div
+      data-print-root
+      role="dialog"
+      aria-modal="true"
+      aria-label={i?.number ?? ""}
+      style={backdrop}
+      onClick={onClose}
+    >
       <div
         data-print
         style={{ ...panelBox, width: 560, display: "grid", gap: 12 }}
@@ -249,6 +258,7 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
           "…"
         ) : (
           <>
+            <p style={{ margin: 0, color: "var(--color-muted)", fontSize: 13 }}>{session?.agency}</p>
             <h2 style={{ margin: 0, display: "flex", justifyContent: "space-between", gap: 12 }}>
               <span>
                 {i.number} · {i.clientName}

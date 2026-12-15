@@ -1501,6 +1501,14 @@ describe("events (FR-6.1)", () => {
     expect(await screen.findByText("⚠ Same place as Dance (18:30–20:00)")).toBeTruthy();
     expect(screen.getByText("⚠ Rahim is also at Welcome (Office dinner), 18:45–19:15")).toBeTruthy();
     expect(screen.getByText("1 sessions clash. They are in red below.")).toBeTruthy();
+    // FR-6.8: the run sheet lists sessions with staff, then the client and vendors to call, and no money.
+    fireEvent.click(screen.getByRole("button", { name: /Run sheet/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Run sheet" });
+    await waitFor(() => expect(sheet.textContent).toContain("18:00–19:00Stage entryMain hallRahim"));
+    expect(sheet.textContent).toContain("Dhaka KitchenDinner for 250");
+    expect(sheet.textContent).not.toContain("৳");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Run sheet" })).toBeNull();
     const block = screen.getByTestId("agenda-a_1");
     fireEvent.pointerDown(block, { clientY: 100, pointerId: 1 });
     fireEvent.pointerMove(block, { clientY: 160, pointerId: 1 });

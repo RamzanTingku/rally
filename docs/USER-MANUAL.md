@@ -387,6 +387,8 @@ The template also adds tasks for each day, with due dates counted from that day.
   - a team member working **two sessions at once**, even when the other one is at a different event.
 - You can still save a session that clashes, for example when you plan to fix it later.
 
+**Run sheet.** Click **🖨 Run sheet** at the top of the event for the day on paper: every session in time order with its place and staff, then the client and each booked vendor with their phone numbers. It never shows money, so you can hand it to anyone. Click **Print or save as PDF**.
+
 **Checklist.** Every new event starts with a ready-made list for its type (a wedding has six tasks, from "Confirm the venue booking" two months before to "Collect the final payment" after the day). Due dates are counted from the event date, so if the date moves, the tasks move too.
 - Tick a task when it's done.
 - Add your own task at the bottom, with a date if you like.
