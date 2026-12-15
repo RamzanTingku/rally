@@ -140,7 +140,7 @@ Copy each project's **Project ID** (Settings → General) and your **Team ID** (
 2. Under **SMTP & API**, make an SMTP key. Then:
    - `SMTP_URL` = `smtp://<login>:<key>@smtp-relay.brevo.com:2525?requireTLS=true`. Write the `@` inside the login as `%40`. Port 2525 matters: Render's free plan blocks the usual email ports (25, 465 and 587)
    - `MAIL_FROM` = `Rally Dev <your sender address>`
-   - Or let the helper build both: copy the key, then run `pbpaste | node tools/mail-setting.mjs <login> <sender address> | pbcopy` and paste the result into Render
+   - Or let the helper build both: copy the key, then run `node tools/mail-setting.mjs <login> <sender address>` and paste the result into Render
 
 Dev sends **real** emails. Sign up and invite only addresses you control or people you're showing Rally to.
 
@@ -269,5 +269,7 @@ Each service applies its own new migrations when it starts, so a deploy updates 
 | Deploy fails at "Right branch for this environment" | Someone ran it by hand with the wrong branch. Dev deploys `main` only; live deploys `live` only |
 | "Pay online" button doesn't show | `SSLCOMMERZ_STORE_ID` or `SSLCOMMERZ_STORE_PASSWORD` is empty for that environment |
 | Client pays but the invoice stays unpaid | `API_PUBLIC_URL` is wrong, so SSLCommerz can't reach Rally. It must be the API's public `https://` address |
+| The Vercel step says "The commit author doesn't have access to this team" | Connect the GitHub account that writes the code to the Vercel account: Account Settings → Authentication → GitHub → Connect. Then run the Deploy workflow again |
+| The Vercel step says the token's contents are invalid | The token's name was saved instead of the token. Save the long key as `VERCEL_TOKEN` again |
 | `pnpm seed:demo` says "Refusing to seed: this is the live environment" | Working as intended. Point `RALLY_API_URL` at local or dev |
 | Emails don't arrive from dev | Check Brevo's log. A new Brevo account may need its sender confirmed first |
