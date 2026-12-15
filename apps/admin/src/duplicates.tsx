@@ -59,7 +59,7 @@ export function Duplicates({ leadId }: { leadId: string }) {
             </span>
             <button
               type="button"
-              style={{ ...btn, padding: "2px 10px", fontSize: 13 }}
+              style={{ ...btn, minHeight: 28, padding: "2px 10px", fontSize: 13 }}
               disabled={merge.isPending}
               aria-label={`${t("dup.merge")}: ${d.name}`}
               onClick={async () => (await askYes(t("dup.ask").replace("{name}", d.name))) && merge.mutate(d.id)}

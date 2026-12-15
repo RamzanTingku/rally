@@ -534,7 +534,7 @@ function FollowUp({ leadId }: { leadId: string }) {
                 type="button"
                 aria-label={`${t("lead.mention")} ${m.name}`}
                 onClick={() => setNote((n) => `${n}${n && !n.endsWith(" ") ? " " : ""}@${m.name} `)}
-                style={{ ...btn, padding: "2px 10px", fontSize: 13 }}
+                style={{ ...btn, minHeight: 28, padding: "2px 10px", fontSize: 13 }}
               >
                 @{m.name}
               </button>

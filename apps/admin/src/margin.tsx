@@ -109,7 +109,7 @@ export function QuoteApprovals() {
   const quotes = list.data?.quotes ?? [];
   if (quotes.length === 0) return null;
   return (
-    <section className="r-card" style={{ padding: 14, borderLeft: "4px solid #a05a00" }} aria-labelledby="q-approvals">
+    <section className="r-card" style={{ padding: 20, borderLeft: "4px solid #a05a00" }} aria-labelledby="q-approvals">
       <h2 id="q-approvals" style={{ margin: "0 0 6px", fontSize: 17 }}>
         {t("margin.waitingForYou").replace("{n}", String(quotes.length))}
       </h2>

@@ -51,7 +51,7 @@ export function BrandingSettings() {
   const agency = useAgency().data?.name ?? "";
 
   return (
-    <section className="r-card" style={{ padding: 16, display: "grid", gap: 12 }} aria-labelledby="set-brand">
+    <section className="r-card" style={{ padding: 20, display: "grid", gap: 12 }} aria-labelledby="set-brand">
       <h2 id="set-brand" style={{ margin: 0, fontSize: 18 }}>
         {t("brand.title")}
       </h2>
@@ -114,7 +114,7 @@ export function BrandingSettings() {
             maxLength={300}
             rows={2}
             onChange={(e) => setF({ ...f, footer: e.target.value })}
-            style={input}
+            style={{ ...input, height: "auto", padding: "8px 10px" }}
           />
         </label>
         <label style={field}>

@@ -56,13 +56,15 @@ export function TeamPage() {
   return (
     <main className="r-page">
       <header>
-        <h1>{t("team.title")}</h1>
-        <p className="r-sub">{t("team.sub")}</p>
+        <div>
+          <h1>{t("team.title")}</h1>
+          <p className="r-sub">{t("team.sub")}</p>
+        </div>
       </header>
       {owner && (
         <form
           className="r-card"
-          style={{ padding: 14, display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}
+          style={{ padding: 20, display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}
           onSubmit={(e) => {
             e.preventDefault();
             invite.mutate();
@@ -92,7 +94,7 @@ export function TeamPage() {
         <tbody>
           {team.data?.members.map((m) => (
             <tr key={m.userId} style={{ borderTop: "1px solid var(--color-line)" }}>
-              <td style={{ padding: 10 }}>
+              <td style={{ padding: "14px 20px" }}>
                 <b>{m.name}</b> {m.you && `(${t("team.you")})`}{" "}
                 {m.suspended && (
                   <span
@@ -110,7 +112,7 @@ export function TeamPage() {
                 <br />
                 <small>{m.email}</small>
               </td>
-              <td style={{ padding: 10 }}>
+              <td style={{ padding: "14px 20px" }}>
                 {owner && !m.you ? (
                   <select
                     aria-label={`${t("team.role")}: ${m.name}`}
@@ -134,7 +136,7 @@ export function TeamPage() {
                   (m.roles ?? [m.role]).map(roleName).join(" + ")
                 )}
               </td>
-              <td style={{ padding: 10, textAlign: "right" }}>
+              <td style={{ padding: "14px 20px", textAlign: "right" }}>
                 {owner && !m.you && (
                   <button
                     type="button"
@@ -165,7 +167,7 @@ export function TeamPage() {
           ))}
           {team.data?.invites.map((i) => (
             <tr key={i.id} style={{ borderTop: "1px solid var(--color-line)", color: "var(--color-muted)" }}>
-              <td style={{ padding: 10 }}>
+              <td style={{ padding: "14px 20px" }}>
                 {i.email}
                 <br />
                 <small>
@@ -175,8 +177,8 @@ export function TeamPage() {
                   )}
                 </small>
               </td>
-              <td style={{ padding: 10 }}>{roleName(i.role)}</td>
-              <td style={{ padding: 10, textAlign: "right" }}>
+              <td style={{ padding: "14px 20px" }}>{roleName(i.role)}</td>
+              <td style={{ padding: "14px 20px", textAlign: "right" }}>
                 {owner && (
                   <button
                     type="button"

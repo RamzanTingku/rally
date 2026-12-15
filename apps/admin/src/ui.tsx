@@ -67,7 +67,8 @@ export function StagePill({ stage, label }: { stage: string; label: string }) {
 
 /** Shared control styles, so dialogs and forms look the same everywhere. */
 export const btn = {
-  padding: "6px 12px",
+  padding: "6px 14px",
+  minHeight: 38,
   borderRadius: 8,
   border: "1.5px solid #d8d5cc",
   background: "#fff",

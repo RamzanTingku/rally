@@ -226,7 +226,7 @@ export function EventBills({ eventId, currency }: { eventId: string; currency: s
   const bills = list.data?.bills ?? [];
   const owed = bills.reduce((a, b) => a + b.balanceMinor, 0);
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-bills">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-bills">
       <h2 id="ev-bills" style={{ margin: "0 0 4px", fontSize: 17 }}>
         {t("bill.title")}
       </h2>
@@ -309,7 +309,7 @@ export function VendorBills() {
   const bills = list.data?.bills ?? [];
   const buckets = ["notYetDue", "late1to30", "late31to60", "late61to90", "lateOver90"] as const;
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="fin-bills">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="fin-bills">
       <h2 id="fin-bills" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("bill.payables")}
       </h2>

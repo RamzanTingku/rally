@@ -49,7 +49,7 @@ export function AssignmentSettings({ people, owner }: { people: Person[]; owner:
     setR({ ...r, members: r.members.includes(id) ? r.members.filter((m) => m !== id) : [...r.members, id] });
 
   return (
-    <section className="r-card" style={{ padding: 16, display: "grid", gap: 12 }} aria-labelledby="set-assign">
+    <section className="r-card" style={{ padding: 20, display: "grid", gap: 12 }} aria-labelledby="set-assign">
       <h2 id="set-assign" style={{ margin: 0, fontSize: 18 }}>
         {t("assign.title")}
       </h2>

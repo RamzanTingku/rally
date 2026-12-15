@@ -146,7 +146,7 @@ export function FinancePage() {
   );
 }
 
-const td = { padding: "12px 14px", verticalAlign: "top" } as const;
+const td = { padding: "14px 20px", verticalAlign: "top" } as const;
 
 function NewInvoice({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useI18n();
@@ -433,7 +433,7 @@ function PaymentChecks() {
   return (
     <section
       className="r-card"
-      style={{ padding: 14, borderLeft: "4px solid var(--color-blue)" }}
+      style={{ padding: 20, borderLeft: "4px solid var(--color-blue)" }}
       aria-labelledby="checks"
     >
       <h2 id="checks" style={{ margin: "0 0 4px", fontSize: 17 }}>

@@ -73,7 +73,7 @@ export function EventTickets({ eventId, currency }: { eventId: string; currency:
     });
 
   return (
-    <section className="r-card" style={{ padding: 14 }} aria-labelledby="ev-tickets">
+    <section className="r-card" style={{ padding: 20 }} aria-labelledby="ev-tickets">
       <h2 id="ev-tickets" style={{ margin: "0 0 8px", fontSize: 17 }}>
         {t("tix.title")}
       </h2>
@@ -118,7 +118,7 @@ export function EventTickets({ eventId, currency }: { eventId: string; currency:
               {x.salesEnd && <span>{t("tix.until").replace("{when}", when(x.salesEnd))}</span>}
               <button
                 type="button"
-                style={{ ...btn, padding: "1px 8px", fontSize: 12 }}
+                style={{ ...btn, minHeight: 28, padding: "1px 8px", fontSize: 12 }}
                 onClick={() => {
                   setEditing(x.id);
                   setF({
@@ -137,7 +137,7 @@ export function EventTickets({ eventId, currency }: { eventId: string; currency:
                 <button
                   type="button"
                   aria-label={`${t("tix.remove")}: ${x.name}`}
-                  style={{ ...btn, padding: "1px 8px", fontSize: 12 }}
+                  style={{ ...btn, minHeight: 28, padding: "1px 8px", fontSize: 12 }}
                   onClick={() => remove.mutate(x.id)}
                 >
                   ✕
