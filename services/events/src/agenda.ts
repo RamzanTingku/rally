@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 
@@ -132,7 +132,7 @@ export function agendaRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
   };
   const Body = z.object({
     title: z.string().trim().min(1).max(160),
-    day: z.iso.date(),
+    day: typedDate(),
     start: Clock,
     end: Clock,
     place,

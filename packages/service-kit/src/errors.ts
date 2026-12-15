@@ -90,7 +90,10 @@ export function registerErrorHandling(app: FastifyInstance): void {
       return send(
         reply,
         problem("validation", req, {
-          detail: `${errors.length} field${errors.length === 1 ? " is" : "s are"} invalid`,
+          // A rule with its own wording ("Check the year of the date") says more than a count.
+          detail: err.validation.every((v) => v.keyword === "custom")
+            ? [...new Set(errors.map((e) => e.message))].join(". ")
+            : `${errors.length} field${errors.length === 1 ? " is" : "s are"} invalid`,
           errors,
         }),
       );

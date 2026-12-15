@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import type { EVENT_TYPES } from "./db/events.js";
@@ -145,7 +145,7 @@ export function taskRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         tags,
         summary: "Add a task to the checklist",
         params: Ids,
-        body: z.object({ title: z.string().trim().min(1).max(200), dueDate: z.iso.date().nullish() }),
+        body: z.object({ title: z.string().trim().min(1).max(200), dueDate: typedDate().nullish() }),
         response: { 201: Task },
       },
     },
@@ -174,7 +174,7 @@ export function taskRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         body: z.object({
           done: z.boolean().optional(),
           title: z.string().trim().min(1).max(200).optional(),
-          dueDate: z.iso.date().nullable().optional(),
+          dueDate: typedDate().nullable().optional(),
         }),
         response: { 200: Task },
       },

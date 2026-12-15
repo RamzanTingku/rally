@@ -532,6 +532,7 @@ export function QuoteEditorPage() {
           >
             {t("cat.save")}
           </button>
+          {(form.status === "sent" || form.status === "expired") && <EditSent quoteId={quoteId} />}
           {(form.status === "draft" || form.status === "sent") && (
             <button
               type="button"
@@ -597,7 +598,7 @@ export function QuoteEditorPage() {
           {form.link && <ResetLink quoteId={form.id} />}
         </p>
       )}
-      {!editable && !["sent", "accepted", "revised"].includes(form.status) && (
+      {!editable && !["sent", "accepted", "revised", "expired"].includes(form.status) && (
         <p className="r-card" style={{ padding: 14 }}>
           {t("quote.locked")}
         </p>
@@ -614,8 +615,19 @@ export function QuoteEditorPage() {
         />
       )}
 
-      <div
-        style={{ display: "grid", gap: 20, gridTemplateColumns: "minmax(0, 1fr) 320px", alignItems: "start" }}
+      {/* A sent quote is read-only: without this its boxes look editable but nothing can be saved. */}
+      <fieldset
+        disabled={!editable}
+        style={{
+          display: "grid",
+          gap: 20,
+          gridTemplateColumns: "minmax(0, 1fr) 320px",
+          alignItems: "start",
+          border: 0,
+          margin: 0,
+          padding: 0,
+          minWidth: 0,
+        }}
         className="r-quote"
       >
         <div style={{ display: "grid", gap: 16 }}>
@@ -931,7 +943,7 @@ export function QuoteEditorPage() {
             )}
           </section>
         </aside>
-      </div>
+      </fieldset>
     </main>
   );
 }
@@ -954,6 +966,42 @@ function CopyLink({ link }: { link: string }) {
 }
 
 /** FR-2.8: a new private link when the old one went to the wrong person; the old one stops at once. */
+/** A sent quote is closed to changes: this opens its next version as a draft. The client's link moves to it once sent. */
+function EditSent({ quoteId }: { quoteId: string }) {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const revise = useMutation({
+    mutationFn: () =>
+      api<{ id: string }>(`/quotes/${quoteId}/revise`, { token: session?.accessToken ?? "", method: "POST" }),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ["quote", quoteId] });
+      void qc.invalidateQueries({ queryKey: ["quotes"] });
+      void navigate({ to: "/quotes/$quoteId", params: { quoteId: r.id } });
+    },
+  });
+  return (
+    <>
+      <button
+        type="button"
+        style={btn}
+        disabled={revise.isPending}
+        onClick={() => {
+          if (window.confirm(t("quote.editSentAsk"))) revise.mutate();
+        }}
+      >
+        ✏️ {t("quote.editSent")}
+      </button>
+      {revise.isError && (
+        <span role="alert" style={{ color: "#b3261e" }}>
+          {revise.error.message}
+        </span>
+      )}
+    </>
+  );
+}
+
 function ResetLink({ quoteId }: { quoteId: string }) {
   const { t } = useI18n();
   const { session } = useSession();

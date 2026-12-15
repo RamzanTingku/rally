@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { INVOICE_STATUSES, PAY_METHODS, invoiceStore } from "./db/invoices.js";
@@ -27,7 +27,7 @@ const Fields = z.object({
   clientEmail: optText(254),
   clientPhone: optText(20),
   title: z.string().trim().min(1).max(160),
-  dueDate: z.iso.date(),
+  dueDate: typedDate(),
   notes: optText(2000),
   lines: z.array(Line).max(100),
 });
@@ -236,7 +236,7 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
         body: z.object({
           amountMinor: z.number().int().min(1).max(1e13),
           method: z.enum(PAY_METHODS),
-          paidOn: z.iso.date(),
+          paidOn: typedDate(),
           reference: optText(120),
         }),
         response: { 200: Full },

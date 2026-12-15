@@ -1613,6 +1613,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotes/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit a quote that was already sent
+         * @description Closes the sent version and opens the next one as a draft copy. The client's link shows the new version once it is sent. Calling it again returns the same draft.
+         */
+        post: operations["sales_postQuotesIdRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes/{id}/send": {
         parameters: {
             query?: never;
@@ -6229,6 +6249,30 @@ export interface operations {
                         note: string | null;
                         /** @enum {string} */
                         state: "not-needed" | "needed" | "requested" | "approved" | "rejected";
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesIdRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
                     };
                 };
             };

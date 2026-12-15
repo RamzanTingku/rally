@@ -1,19 +1,19 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS } from "@rally/shared";
 import { member } from "./context.js";
 import { checkMarginBeforeSend } from "./margin.js";
-import { QUOTE_STATUSES, quoteStore, type Quote as QuoteRow, type QuoteLine } from "./db/quotes.js";
+import { linkWouldBeDead, QUOTE_STATUSES, quoteStore, type Quote as QuoteRow, type QuoteLine } from "./db/quotes.js";
 import type { Mailer } from "./mail.js";
 import { validityRuns } from "./validity.js";
 import { formatMoney, percentOf } from "@rally/shared";
 
 const Amount = z.number().int().min(0).max(1e13);
 const Bp = z.number().int().min(0).max(10_000);
-const Day = z.iso.date();
+const Day = typedDate();
 const text = (max: number) => z.string().trim().max(max);
 const optText = (max: number) =>
   text(max)
@@ -298,6 +298,28 @@ export function quoteRoutes(
   );
 
   v1.post(
+    "/quotes/:id/revise",
+    {
+      schema: {
+        tags: ["sales"],
+        summary: "Edit a quote that was already sent",
+        description:
+          "Closes the sent version and opens the next one as a draft copy. The client's link shows the new version once " +
+          "it is sent. Calling it again returns the same draft.",
+        params: Id,
+        response: { 200: z.object({ id: z.string() }) },
+      },
+    },
+    async (req) => {
+      const r = await store().revise(member(req).tenantId, req.params.id);
+      if (r === undefined) throw new AppError("not-found", "No such quote");
+      if (r === "locked")
+        throw new AppError("conflict", "Only a quote that is out with the client can get a new version");
+      return r;
+    },
+  );
+
+  v1.post(
     "/quotes/:id/link/reset",
     {
       schema: {
@@ -351,6 +373,10 @@ export function quoteRoutes(
         throw new AppError("validation", "Add the client's phone number first", {
           errors: [{ path: "clientPhone", message: "Add the client's phone number first" }],
         });
+      }
+      if (linkWouldBeDead(before.eventDate)) {
+        const message = `The event date (${before.eventDate}) is long past, so the client's link wouldn't open. Correct the date first`;
+        throw new AppError("validation", message, { errors: [{ path: "eventDate", message }] });
       }
       // FR-4.4: below the agency's minimum margin, only the owner or an approved quote goes out.
       if (before.status === "draft") await checkMarginBeforeSend(deps.pool!, req, before);

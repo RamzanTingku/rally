@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { REVIEWERS } from "./expenses.js";
@@ -99,7 +99,7 @@ export function reimbursementRoutes(app: FastifyInstance, deps: { pool?: DbPool 
             .max(200)
             .nullish()
             .transform((v) => v || null),
-          paidOn: z.iso.date(),
+          paidOn: typedDate(),
         }),
         response: { 201: z.object({ id: z.string() }) },
       },
