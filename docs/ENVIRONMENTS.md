@@ -140,6 +140,7 @@ Copy each project's **Project ID** (Settings → General) and your **Team ID** (
 2. Under **SMTP & API**, make an SMTP key. Then:
    - `SMTP_URL` = `smtp://<login>:<key>@smtp-relay.brevo.com:2525?requireTLS=true`. Write the `@` inside the login as `%40`. Port 2525 matters: Render's free plan blocks the usual email ports (25, 465 and 587)
    - `MAIL_FROM` = `Rally Dev <your sender address>`
+   - Or let the helper build both: copy the key, then run `pbpaste | node tools/mail-setting.mjs <login> <sender address> | pbcopy` and paste the result into Render
 
 Dev sends **real** emails. Sign up and invite only addresses you control or people you're showing Rally to.
 

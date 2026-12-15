@@ -1,0 +1,202 @@
+[
+  {
+    "part": "Start here",
+    "title": "Putting Rally on the internet",
+    "text": "Four free websites each do one job. We set them up one at a time.",
+    "boxes": [
+      [
+        "Neon",
+        "The notebook: everything Rally remembers"
+      ],
+      [
+        "Render",
+        "The kitchen: does the work nobody sees"
+      ],
+      [
+        "Vercel",
+        "The shop window: the pages people open"
+      ],
+      [
+        "GitHub",
+        "The recipe book: keeps the code"
+      ]
+    ],
+    "say": "Hello! In this video we put Rally on the internet, step by step. You don't need to know any coding. Four free websites each do one job. Neon is the notebook, where everything is remembered. Render is the kitchen, where the work happens. Vercel is the shop window, the pages people open. And GitHub is the recipe book, which keeps the code."
+  },
+  {
+    "part": "Start here",
+    "title": "Three copies of Rally",
+    "text": "The code is the same in all three. Only the settings change.",
+    "boxes": [
+      [
+        "Local",
+        "On your own computer, for building"
+      ],
+      [
+        "Dev",
+        "On the internet, for practice and showing people"
+      ],
+      [
+        "Live",
+        "For real customers, later"
+      ]
+    ],
+    "say": "We keep three copies of Rally. Local runs on your own computer. Dev is on the internet, for practice and for showing people. Live is for real customers, and comes later. The code is the same in all three. Only the settings change. Today we build dev."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "01-neon-empty.jpg",
+    "title": "Start a new project",
+    "what": "Sign in to Neon and press Create project.",
+    "why": "A database is Rally's notebook. Every enquiry, quote and invoice is written there."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "03-neon-filled.jpg",
+    "title": "Name it and choose a place",
+    "what": "Type rally-dev as the name, and choose Singapore as the region.",
+    "why": "The word dev reminds us this is the practice copy. Singapore is close to Dhaka, and the API will sit there too, so answers travel a short way."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "04-neon-version.jpg",
+    "title": "Choose version 17",
+    "what": "Name the database rally, and change the version to 17.",
+    "why": "Rally is tested on version 17. The same version everywhere means fewer surprises."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "05-neon-storage-on.jpg",
+    "title": "Turn on file storage",
+    "what": "Switch on Object storage, name the bucket rally-dev, and keep it Private. Then press Create project.",
+    "why": "Uploaded documents need a home. Private means nobody can open a client's file by guessing its link."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "09-neon-pooling-off.jpg",
+    "title": "Switch pooling off",
+    "what": "Press Connect, then switch Connection pooling off.",
+    "why": "Each part of Rally goes to its own area when it connects. Pooling shares connections, so that choice could get lost."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "title": "Let the computer invent the passwords",
+    "text": "One command makes two files in a private folder, outside the code.",
+    "boxes": [
+      [
+        "File 1",
+        "Makes ten areas in the database, each with its own password"
+      ],
+      [
+        "File 2",
+        "The settings Render needs, ready to paste"
+      ]
+    ],
+    "say": "Next, one command makes all the passwords for us and saves two files in a private folder. Why? Long random passwords are safest when nobody has to invent them or type them. The folder is outside the code, so passwords never reach GitHub."
+  },
+  {
+    "part": "Part 1: the database (Neon)",
+    "shot": "10-neon-sql.jpg",
+    "title": "Make ten locked rooms",
+    "what": "Open the SQL Editor, clear it, paste the first file, and press Run.",
+    "why": "Rally has ten parts, and each gets its own room and its own key. If one key is ever lost, the other nine rooms stay locked."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "11-render-blueprints.jpg",
+    "title": "Open Blueprints",
+    "what": "Sign in to Render, open Blueprints, and press New Blueprint Instance.",
+    "why": "A blueprint is a shopping list kept with the code. Render reads it and builds the same thing every time."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "12-render-connect.jpg",
+    "title": "Connect GitHub",
+    "what": "Press Connect account under GitHub, and choose only the projects Render needs.",
+    "why": "Render must read the code to run it. Give every service only the access it needs."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "14-render-repos.jpg",
+    "title": "Pick the code",
+    "what": "Find rally in the list and press Connect.",
+    "why": "Render takes the code straight from GitHub, so there is only one true copy."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "15-render-name.jpg",
+    "title": "Name the blueprint",
+    "what": "Type rally-dev, and keep the branch called main.",
+    "why": "Main is the finished, checked version of the code. Dev always runs that one."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "16-render-fields.jpg",
+    "title": "Leave the boxes empty for now",
+    "what": "Scroll down and skip the empty boxes. Press Deploy Blueprint.",
+    "why": "We'll paste all the settings at once later. Filling boxes one by one is how mistakes happen."
+  },
+  {
+    "part": "Part 2: the API (Render)",
+    "shot": "17-render-creating.jpg",
+    "title": "Render builds two things",
+    "what": "Watch Render make rally-redis-dev and rally-api-dev.",
+    "why": "The API does the work. Redis is its waiting list: slow jobs, like sending email, wait there so your screen stays fast."
+  },
+  {
+    "part": "Part 3: the websites (Vercel)",
+    "shot": "18-vercel-new.jpg",
+    "title": "Make two website projects",
+    "what": "Sign in to Vercel and make two empty projects.",
+    "why": "Rally has two websites. The admin is for the agency's staff. The portal is for their clients."
+  },
+  {
+    "part": "Part 3: the websites (Vercel)",
+    "shot": "19-vercel-name.jpg",
+    "title": "Give them clear names",
+    "what": "Name them rally-admin-dev and rally-portal-dev.",
+    "why": "A clear name tells you what it is, and that it's the practice copy, without opening it."
+  },
+  {
+    "part": "Part 3: the websites (Vercel)",
+    "shot": "20-vercel-root.jpg",
+    "title": "Say which folder to build",
+    "what": "Set Root Directory to apps/admin for one, and apps/portal for the other.",
+    "why": "Both websites live in the same code project. Vercel has to know which folder is which."
+  },
+  {
+    "part": "Part 3: the websites (Vercel)",
+    "shot": "21-vercel-address.jpg",
+    "title": "Choose a readable address",
+    "what": "Open Domains, edit the random address, and type rally-admin-dev.vercel.app.",
+    "why": "People can remember this one. The old random address simply forwards to it."
+  },
+  {
+    "part": "Part 4: the first start",
+    "shot": "23-render-failed.jpg",
+    "title": "It failed, and that's fine",
+    "what": "Go back to Render and look at the red Failed label. Then open Environment.",
+    "why": "Rally has no settings yet. It's like a car without keys: not broken, it just can't start."
+  },
+  {
+    "part": "Part 4: the first start",
+    "shot": "24-render-import.jpg",
+    "title": "Open the paste window",
+    "what": "Press Edit, then the small arrow beside Add variable, and choose Import from .env.",
+    "why": "This adds many settings in one go, so there is nothing to mistype."
+  },
+  {
+    "part": "Part 4: the first start",
+    "shot": "25-render-paste.jpg",
+    "title": "Paste the settings",
+    "what": "Paste the second file, press Add variables, then Save only.",
+    "why": "These settings tell this copy: you are dev, and this is your database. They are secret, so never put them in a chat or a picture."
+  },
+  {
+    "part": "Part 4: the first start",
+    "shot": "26-render-manual.jpg",
+    "title": "Start it by hand",
+    "what": "Press Manual Deploy, then Deploy latest commit.",
+    "why": "The first time, we start it ourselves to see that the settings work."
+  }
+]
