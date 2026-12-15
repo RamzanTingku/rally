@@ -708,6 +708,7 @@ describe.runIf(() => available)("the client accepts or asks for changes (FR-4.6,
           guests: 0,
           clientName: "Nusrat Jahan",
           costMinor: 200,
+          vatMinor: 9_750,
         },
       ],
     ]);

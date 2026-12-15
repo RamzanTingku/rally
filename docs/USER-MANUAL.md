@@ -436,7 +436,7 @@ The heading shows the total of the agreed prices (cancelled ones are left out).
 - **Collected:** what the client has paid so far.
 - **Budget (cost):** the costs from the quote.
 - **Spent so far:** your expenses total.
-- **Expected profit:** what the client pays minus the budget, or minus what you actually spent if that's more. If you overspend, you see it here straight away.
+- **Expected profit:** what the client pays, without the VAT, minus the budget, or minus what you actually spent if that's more. If you overspend, you see it here straight away.
 
 **Budget used.** A bar above the money tiles shows how much of the budget you have spent, for example "৳300,000 of ৳340,000 (88%)". It's green until 80%, amber from 80%, and red from 100%.
 

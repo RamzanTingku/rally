@@ -480,6 +480,7 @@ describe.runIf(() => available)("events (FR-6.1, FR-4.7, BRL-04)", () => {
         guests: 250,
         clientName: "Farhana Akter",
         costMinor: 34_000_000,
+        vatMinor: 6_337_500,
       },
     };
     const c = await pool.connect();
@@ -509,6 +510,7 @@ describe.runIf(() => available)("events (FR-6.1, FR-4.7, BRL-04)", () => {
       guests: 250,
       status: "confirmed",
       revenueMinor: 48_587_500,
+      vatMinor: 6_337_500,
       budgetMinor: 34_000_000,
       nextStatuses: ["live", "completed", "cancelled"],
     });

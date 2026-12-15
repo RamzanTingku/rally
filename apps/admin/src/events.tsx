@@ -42,6 +42,8 @@ export interface RallyEvent {
   nextStatuses: Status[];
   currency: string;
   revenueMinor: number;
+  /** The VAT inside revenueMinor: not the agency's money. */
+  vatMinor?: number;
   budgetMinor: number;
   budgetAlerts?: BudgetAlert[];
 }
@@ -299,8 +301,8 @@ export function EventPage() {
           ["ev.collected", paid],
           ["ev.budget", e.budgetMinor],
           ["ev.spent", spent],
-          // Profit and loss (FR-11.5): the price less the budget, or less what was spent once that's more.
-          ["ev.margin", e.revenueMinor - Math.max(e.budgetMinor, spent)],
+          // Profit and loss (FR-11.5): the price without VAT, less the budget, or less what was spent once that's more.
+          ["ev.margin", e.revenueMinor - (e.vatMinor ?? 0) - Math.max(e.budgetMinor, spent)],
         ].map(([k, v]) => (
           <div key={k as string} className="r-card" style={{ padding: 14 }}>
             <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{t(k as MessageKey)}</div>
