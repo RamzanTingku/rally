@@ -147,12 +147,21 @@ Copy each project's **Project ID** (Settings → General) and your **Team ID** (
 
 Dev sends **real** emails. Sign up and invite only addresses you control or people you're showing Rally to.
 
-### 4.6 Files (Cloudflare R2)
+### 4.6 Files (Neon Object Storage)
 
-1. In Cloudflare, under **R2**, create a private bucket `rally-dev`.
-2. Create an API token limited to that bucket.
-3. Fill in `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
-4. Browsers upload event documents straight to the bucket, so add a CORS rule under the bucket's **Settings → CORS policy**: allow `PUT` and `GET` from the admin's address (for example `https://dev-admin.example.com`), with the headers `content-type` and `content-length`. Locally, MinIO allows any origin, so nothing is needed.
+Event documents are stored in the same Neon project as the database, so there is no extra account. The browser sends each file straight to the bucket with a link that works for 5 minutes, and opens it with one that works for 10. Nothing in the bucket is public.
+
+1. In Neon, open the `rally-dev` project → **Object storage → Create bucket**. Name it `rally-dev` and keep it **Private**.
+2. Go to **Settings → Credentials → Create credential**. Name it `rally-api-dev-files`, tick `storage:read` and `storage:write` only, and let it expire after 1 year.
+3. Neon shows the secret once. Click **Copy snippet**, or **Download .env** if copying doesn't work, and leave the window open.
+4. Run `node tools/files-setting.mjs rally-dev`. It checks the key and puts five settings on your clipboard: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+5. In Render, paste them with **Add variable → Import from .env**, then save and deploy. Delete the downloaded file, if there is one.
+
+To test it, open an event, add a small PDF under **Documents**, open it, then remove it.
+
+**The dev key stops working on 15 December 2027.** Make a new one the same way before then, or uploads will fail.
+
+Any other S3-compatible store works too, such as Cloudflare R2. Leave out `S3_REGION` for R2, and add a CORS rule that allows `PUT` and `GET` from the admin's address with the header `content-type`. Buckets made in Neon already allow this. Locally, MinIO needs nothing.
 
 ### 4.7 Payments (SSLCommerz sandbox)
 
@@ -247,7 +256,7 @@ Each service applies its own new migrations when it starts, so a deploy updates 
 - **Rotate** (replace) live secrets once a year, and at once if one may have leaked or someone with access leaves:
   - database passwords: `ALTER ROLE … PASSWORD …`, then update the `DATABASE_URL_*`
   - signing keys: a new set from §4.2. Everyone has to sign in again
-  - SMTP, R2 and SSLCommerz keys: in each provider's dashboard
+  - SMTP, file storage and SSLCommerz keys: in each provider's dashboard
 - A secret never goes in code, a commit, a chat message or a ticket. CI's secret scan (gitleaks) checks every commit.
 
 ### Keeping an eye on them

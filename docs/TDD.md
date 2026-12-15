@@ -1868,7 +1868,7 @@ Every service reads the common variables below; each service reads only the prov
 | `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY_VERSION` | Envelope encryption |
 | `WEB_ADMIN_URL`, `PORTAL_URL`, `CORS_ORIGINS` | Links and CORS |
 | `BUNDLE_SERVICES` | Bundle mode only: which services to start in one process, e.g. `all` |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | R2 files |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | File storage (Neon on dev) |
 | `GOOGLE_MAPS_SERVER_KEY` | Places, Geocoding, Routes |
 | `GOOGLE_CLIENT_ID` | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS` | Billing and Connect |

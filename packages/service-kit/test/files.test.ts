@@ -46,6 +46,13 @@ describe("file storage (TDD §17.3)", () => {
     const got = await fetch(d.url);
     expect(got.status).toBe(200);
     expect(Buffer.from(await got.arrayBuffer())).toEqual(png);
+
+    // Another agency can't delete it; the owner can, and twice is fine.
+    await expect(files.remove({ tenantId: B }, t.key)).rejects.toThrow(/No such file/);
+    expect((await fetch(d.url)).status).toBe(200);
+    await files.remove({ tenantId: A }, t.key);
+    expect((await fetch(d.url)).status).toBe(404);
+    await files.remove({ tenantId: A }, t.key);
   });
 
   it.runIf(available)("expires uploads after 5 minutes and downloads after 10", async () => {

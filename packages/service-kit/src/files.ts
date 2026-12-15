@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ulid } from "ulid";
 import { tenantKey } from "./access-token.js";
@@ -29,8 +29,9 @@ export type FileKind = keyof typeof FILE_KINDS;
 
 export interface FileStorageOptions {
   bucket: string;
-  /** MinIO locally (http://127.0.0.1:9000) or https://<account>.r2.cloudflarestorage.com. */
+  /** MinIO locally (http://127.0.0.1:9000), or the store's S3 address (Neon, Cloudflare R2). */
   endpoint?: string;
+  /** Neon needs its own region; R2 and MinIO take the default, "auto". */
   region?: string;
   accessKeyId: string;
   secretAccessKey: string;
@@ -132,6 +133,16 @@ export class FileStorage {
       { expiresIn: this.downTtl, signingDate },
     );
     return { url, expiresAt: new Date(signingDate.getTime() + this.downTtl * 1000).toISOString() };
+  }
+
+  /** Deletes one of the agency's files for good. A file that is already gone is fine. */
+  async remove(ctx: { tenantId?: string }, key: string): Promise<void> {
+    if (!key.startsWith(this.prefix(ctx.tenantId)) || key.includes("..")) {
+      throw new AppError("not-found", "No such file");
+    }
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.o.bucket, Key: key }), {
+      abortSignal: AbortSignal.timeout(10_000),
+    });
   }
 }
 
