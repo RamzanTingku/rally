@@ -95,7 +95,7 @@ export function MarginApproval({ quoteId, version }: { quoteId: string; version:
 
 /** The owner's list of low-margin quotes waiting for them (FR-4.4); nothing for anyone else. */
 export function QuoteApprovals() {
-  const { t } = useI18n();
+  const { tn } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const list = useQuery({
@@ -111,7 +111,7 @@ export function QuoteApprovals() {
   return (
     <section className="r-card" style={{ padding: 20, borderLeft: "4px solid #a05a00" }} aria-labelledby="q-approvals">
       <h2 id="q-approvals" style={{ margin: "0 0 6px", fontSize: 17 }}>
-        {t("margin.waitingForYou").replace("{n}", String(quotes.length))}
+        {tn("margin.waitingForYou", quotes.length)}
       </h2>
       <ul style={{ margin: 0, paddingLeft: 20 }}>
         {quotes.map((q) => (

@@ -29,7 +29,7 @@ const RSVP_COLOR: Record<Rsvp, string> = { pending: "#5d6b7a", yes: "#1e8e3e", m
 
 /** Guests and RSVPs for one event (FR-6.6): groups, plus-ones, notes, each guest's own RSVP link, live counts. */
 export function EventGuests({ eventId, eventName }: { eventId: string; eventName: string }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const qc = useQueryClient();
@@ -202,7 +202,7 @@ export function EventGuests({ eventId, eventName }: { eventId: string; eventName
           <button type="button" style={btn} disabled={!paste.trim() || bulk.isPending} onClick={() => bulk.mutate()}>
             {t("guest.import")}
           </button>
-          {imported !== null && <span role="status">{t("guest.imported").replace("{n}", String(imported))}</span>}
+          {imported !== null && <span role="status">{tn("guest.imported", imported)}</span>}
         </div>
       </details>
     </section>

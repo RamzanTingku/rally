@@ -40,7 +40,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** The agenda builder (FR-6.3): sessions by day and place; drag to move or resize; clashes in red. */
 export function EventAgenda({ eventId, startDate }: { eventId: string; startDate: string | null }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const qc = useQueryClient();
@@ -149,7 +149,7 @@ export function EventAgenda({ eventId, startDate }: { eventId: string; startDate
         {t("agenda.title")}
       </h2>
       <p style={{ margin: "0 0 10px", fontSize: 14, color: clashes ? "#b3261e" : "var(--color-muted)" }}>
-        {clashes ? t("agenda.clashes").replace("{n}", String(clashes)) : t("agenda.hint")}
+        {clashes ? tn("agenda.clashes", clashes) : t("agenda.hint")}
       </p>
       {days.length > 1 && (
         <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>

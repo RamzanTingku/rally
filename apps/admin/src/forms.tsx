@@ -60,7 +60,7 @@ export function FormsPage() {
 }
 
 function FormCard({ form, agencySlug }: { form: FormSettings; agencySlug: string | undefined }) {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -95,7 +95,7 @@ function FormCard({ form, agencySlug }: { form: FormSettings; agencySlug: string
             {[
               form.capacity
                 ? t("forms.entriesOf").replace("{n}", String(form.submissions)).replace("{max}", String(form.capacity))
-                : t("forms.entries").replace("{n}", String(form.submissions)),
+                : tn("forms.entries", form.submissions),
               form.closesAt && form.state !== "closed" && t("forms.closesOn").replace("{date}", date(form.closesAt)),
               form.onePerPhone && t("forms.onePerPhone"),
               form.language === "bn" ? "বাংলা" : "English",

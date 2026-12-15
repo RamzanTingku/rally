@@ -19,7 +19,7 @@ interface State {
 
 /** Reimbursements and settle-up (FR-11.4): who is owed money, the fewest transfers to settle, and advances. */
 export function Reimbursements() {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const qc = useQueryClient();
@@ -78,9 +78,7 @@ export function Reimbursements() {
       )}
       {s && s.suggested.length > 0 && (
         <>
-          <h3 style={{ margin: "0 0 6px", fontSize: 15 }}>
-            {t("reim.settle").replace("{n}", String(s.suggested.length))}
-          </h3>
+          <h3 style={{ margin: "0 0 6px", fontSize: 15 }}>{tn("reim.settle", s.suggested.length)}</h3>
           <ol style={{ margin: "0 0 10px", paddingLeft: 20, display: "grid", gap: 6 }}>
             {s.suggested.map((m) => (
               <li key={`${m.from}-${m.to}`}>

@@ -44,7 +44,7 @@ function useVendors() {
 
 /** Vendors (FR-7.1): the agency's caterers, decorators, photographers and the rest. */
 export function VendorsPage() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { session } = useSession();
   const qc = useQueryClient();
   const vendors = useVendors();
@@ -128,15 +128,13 @@ export function VendorsPage() {
                 <small>{cat(v.category)}</small>
               </td>
               <td style={{ padding: "14px 20px" }}>{[v.phone, v.email].filter(Boolean).join(" · ") || "—"}</td>
-              <td style={{ padding: "14px 20px", textAlign: "right" }}>
-                {t("vendor.bookings").replace("{n}", String(v.bookings))}
-              </td>
+              <td style={{ padding: "14px 20px", textAlign: "right" }}>{tn("vendor.bookings", v.bookings)}</td>
               <td
                 style={{ padding: "14px 20px", textAlign: "right", whiteSpace: "nowrap" }}
                 data-testid={`rating-${v.id}`}
               >
                 {v.rating != null
-                  ? `★ ${v.rating.toFixed(1)} · ${t("vendor.ratings").replace("{n}", String(v.ratings ?? 0))}`
+                  ? `★ ${v.rating.toFixed(1)} · ${tn("vendor.ratings", v.ratings ?? 0)}`
                   : t("vendor.noRating")}
               </td>
             </tr>

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { formatMoney } from "@rally/shared";
 import { api } from "./api";
-import { useI18n, type MessageKey } from "./i18n";
+import { useI18n, type I18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { btn, input } from "./ui";
 
@@ -25,22 +25,58 @@ const PAGE = 500;
 const td = { padding: "6px 8px", borderTop: "1px solid #eeebe3", fontSize: 14, verticalAlign: "top" } as const;
 const csvCell = (v: string) => (/[",\n]/.test(v) || /^[=+\-@]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
+/** How `details` writes amounts, dates and words in the reader's language. */
+export interface DetailsText {
+  money: (minor: number, currency: string) => string;
+  date: (iso: string) => string;
+  time: (iso: string) => string;
+  t: I18n["t"];
+  tn: I18n["tn"];
+}
+
+/** Fields holding one of our own codes ("read_only"), not words somebody typed. */
+const CODES = new Set(
+  "via channel method provider kind severity status rule reason plan businessType from to".split(" "),
+);
+
 /**
- * The details worth reading from an entry's data: names, amounts, methods and notes. IDs are left out; they
- * mean nothing to a person and the entry already says what it is about.
+ * The details worth reading from an entry's data: names, amounts, dates, methods and notes. IDs and lists of
+ * IDs are left out; they mean nothing to a person and the entry already says what it is about.
  */
-export function details(summary: Record<string, unknown>, money: (minor: number, currency: string) => string): string {
-  const parts: string[] = [];
-  for (const [k, v] of Object.entries(summary)) {
-    if (/Id$|^id$/.test(k) || v === null || v === undefined || v === "") continue;
-    if (typeof v === "object" && v && "amountMinor" in v && "currency" in v) {
-      const m = v as { amountMinor: number; currency: string };
-      parts.push(money(Number(m.amountMinor), String(m.currency)));
-    } else if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
-      parts.push(String(v));
+export function details(summary: Record<string, unknown>, x: DetailsText): string {
+  const word = (v: string) => {
+    const known = x.t(`audit.v.${v}` as MessageKey) as string | undefined;
+    if (known) return known;
+    const plain = v.replace(/[-_]+/g, " ");
+    return plain.charAt(0).toUpperCase() + plain.slice(1);
+  };
+  const one = (k: string, v: unknown): string | null => {
+    if (/(Id|Ids|Minor)$|^id$/.test(k) || v === null || v === undefined || v === "") return null;
+    if (typeof v === "object") {
+      if (!("amountMinor" in v && "currency" in v)) return null;
+      return x.money(Number(v.amountMinor), String(v.currency));
     }
-  }
-  return parts.join(" · ");
+    if (typeof v === "boolean") return k === "deposit" && v ? x.t("audit.deposit") : null;
+    if (typeof v === "number") {
+      if (k === "number") return `Q-${String(v).padStart(4, "0")}`;
+      // The first version goes without saying.
+      if (k === "revision" || k === "version") return v > 1 ? x.t("audit.version").replace("{n}", String(v)) : null;
+      if (k === "guests" || k === "people") return x.tn("audit.guests", v);
+      if (k === "daysLeft") return x.tn("audit.daysLeft", v);
+      return String(v);
+    }
+    const text = String(v);
+    // An ID under another name, such as who paid a bill.
+    if (/^[0-9A-HJKMNP-TV-Z]{26}$/.test(text)) return null;
+    if (/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(text)) return x.time(text);
+    if (/^\d{4}-\d\d-\d\d$/.test(text))
+      return k === "dueOn" ? x.t("audit.due").replace("{date}", x.date(text)) : x.date(text);
+    return CODES.has(k) ? word(text) : text;
+  };
+  const { from, to, ...rest } = summary;
+  const change = typeof from === "string" && typeof to === "string" ? [`${word(from)} → ${word(to)}`] : [];
+  const parts = [...change, ...Object.entries(rest).map(([k, v]) => one(k, v))].filter(Boolean);
+  return [...new Set(parts)].join(" · ");
 }
 
 /**
@@ -48,7 +84,7 @@ export function details(summary: Record<string, unknown>, money: (minor: number,
  * The owner sees everything; finance sees the money entries (the API decides). Read-only by design.
  */
 export function AuditLog({ role, people }: { role: string; people: { userId: string; name: string }[] }) {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   const { session } = useSession();
   const token = session?.accessToken ?? "";
@@ -68,18 +104,24 @@ export function AuditLog({ role, people }: { role: string; people: { userId: str
   });
   const entries = log.data?.pages.flatMap((p) => p.entries) ?? [];
   const actions = log.data?.pages[0]?.actions ?? [];
-  const money = (m: number, c: string) => formatMoney(m, c, lang);
   const who = (id: string | null) =>
-    id ? (people.find((p) => p.userId === id)?.name ?? id.slice(-6)) : t("audit.system");
+    id ? (people.find((p) => p.userId === id)?.name ?? t("audit.former")) : t("audit.system");
   // An action added after this screen was written shows its plain name.
   const what = (a: string) => (t(`audit.a.${a}` as MessageKey) as string | undefined) ?? a;
   const when = (iso: string) =>
     new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const text: DetailsText = {
+    money: (m, c) => formatMoney(m, c, lang),
+    date: (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" }),
+    time: when,
+    t,
+    tn,
+  };
 
   const exportCsv = () => {
     const head = ["time", "person", "action", "item", "item id", "details"];
     const rows = entries.map((e) =>
-      [e.at, who(e.actorId), what(e.action), e.entity, e.entityId ?? "", details(e.summary, money)]
+      [e.at, who(e.actorId), what(e.action), e.entity, e.entityId ?? "", details(e.summary, text)]
         .map(csvCell)
         .join(","),
     );
@@ -165,7 +207,7 @@ export function AuditLog({ role, people }: { role: string; people: { userId: str
                   <td style={td}>
                     <b>{what(e.action)}</b>
                   </td>
-                  <td style={{ ...td, color: "var(--color-muted)" }}>{details(e.summary, money) || "—"}</td>
+                  <td style={{ ...td, color: "var(--color-muted)" }}>{details(e.summary, text) || "—"}</td>
                 </tr>
               ))}
             </tbody>
