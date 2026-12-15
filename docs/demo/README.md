@@ -27,6 +27,10 @@ automatic updates and email, with the reason for each step. No passwords or keys
 [rally-dev.json](../../tools/setup-video/rally-dev.json), and `tools/setup-video/make.mjs` turns that and a folder of
 screen pictures into the video.
 
+[move-taskflow.mp4](move-taskflow.mp4) (7 minutes) shows TaskFlow moving to new Neon, Render and Vercel accounts while
+its address stays the same: copy, test, switch. Its script is
+[move-taskflow.json](../../tools/setup-video/move-taskflow.json).
+
 ## Record them again
 
 With the local apps running ([how](../RUNNING.md)), plus Google Chrome and ffmpeg:
