@@ -636,6 +636,16 @@ export const epics = [
         t("Visual polish of the 'field operations' design", "M", ["design"], "SRS §6.1", "Screens reviewed against the style guide", { pts: 3 }),
       ]),
     ]),
+    feature("AI help", "Drafts from a model that a person checks: quotes, replies, receipts and questions.", [
+      story("AI does the typing", "As an agency user, I want AI to prepare quotes, replies, expenses and reports, so that I only check and click.", [
+        t("AI: make an enquiry and a quote from a client's pasted message", "H", ["api", "admin"], "FR-16.1, FR-16.5, AI.md", "Only catalogue items at catalogue prices; nothing saved before the person confirms", { pts: 5, done: true }),
+        t("AI: draft a reply to an enquiry in Bangla or English", "M", ["api", "admin"], "FR-16.2", "Phone, email and staff notes don't reach the provider; nothing is sent by Rally", { pts: 3, done: true }),
+        t("AI: fill in an expense from a photo of the receipt", "M", ["api", "admin"], "FR-16.3", "Payee, amount, date and method filled in to check", { pts: 3, done: true }),
+        t("AI: ask your business a question", "M", ["api", "admin"], "FR-16.4", "The AI picks the report; Rally works out the figures and shows how it read the question", { pts: 5, done: true }),
+        t("AI: demo videos with the real provider", "M", ["docs", "admin"], "FR-16.1, FR-16.2, FR-16.3, FR-16.4", "One short video for each helper", { pts: 1 }),
+        v("Create the AI provider key and try all four AI helpers with real messages and receipts", "H", ["admin"], "AI.md", "Bangla, English and mixed messages are read correctly, and mistakes are noted as tickets", { pts: 0.5, hours: 0.5 }),
+      ]),
+    ]),
     feature("Accessibility and language", "axe checks, screen readers and the Bangla pass.", [
       story("Usable with a screen reader and in Bangla", "As a user, I want the admin to work with a screen reader and in Bangla, so that nobody on the team is left out.", [
         t("Accessibility pass: axe checks and a screen-reader run", "H", ["admin", "portal", "testing"], "NFR-08", "No serious or critical axe violations", { pts: 3 }),

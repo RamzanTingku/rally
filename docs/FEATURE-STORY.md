@@ -91,7 +91,20 @@ do, and what Rally does for them. Step-by-step instructions are in the [User man
 3. After the wedding, the **profit and loss** for the event shows income minus vendor costs and
    expenses. The **margin** report shows which kinds of events are worth doing.
 
-## 9. Try it without setting anything up
+## 9. Let AI do the typing
+
+Tania's cousin writes on WhatsApp, half in Bangla and half in English: a wedding on 12 February, 300 guests, stage and
+dinner, 6 lakh. Karim pastes it into **Quote from a message**. Rally fills in the details, picks the matching items from
+the catalogue at the catalogue's prices, and shows that the total is a little over the client's budget. He checks it and
+creates the enquiry and the quote together.
+
+He asks for a **reply** in Bangla, changes a line and sends it from WhatsApp. Rafi **photographs a fuel receipt** and the
+expense form fills itself in. At the end of the month Nadia **asks**: "Which events lost money this year?" The AI picks
+the report, and Rally works out the figures from her own records.
+
+Nothing is saved or sent until a person checks it. [AI.md](AI.md) says what is shared with the AI service.
+
+## 10. Try it without setting anything up
 
 A ready-made **demo agency** with a week of enquiries, quotes, events and invoices lets anyone try Rally in a
 minute. Public pages include **privacy, terms and data deletion**.

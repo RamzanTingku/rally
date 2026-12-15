@@ -18,6 +18,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether AI help is switched on here */
+        get: operations["sales_getAi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit-log": {
         parameters: {
             query?: never;
@@ -566,6 +583,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expenses/read-receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a photo of a receipt and suggest the expense; nothing is saved */
+        post: operations["money_postExpensesReadReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/expenses/{id}": {
         parameters: {
             query?: never;
@@ -821,7 +855,8 @@ export interface paths {
         /** The agency's enquiries, newest first */
         get: operations["leads_getLeads"];
         put?: never;
-        post?: never;
+        /** Add one enquiry by hand, such as from a phone call or a chat message */
+        post: operations["leads_postLeads"];
         delete?: never;
         options?: never;
         head?: never;
@@ -951,6 +986,26 @@ export interface paths {
         get: operations["leads_getLeadsId"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leads/{id}/ai-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the next message to this client; nothing is sent
+         * @description The client's first name, their answers and what they already know about go to the AI provider. Their phone, email and the agency's internal notes never do.
+         */
+        post: operations["leads_postLeadsIdAiReply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1446,6 +1501,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotes/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a client's message and suggest an enquiry and quote lines; nothing is saved
+         * @description Works with Bangla, English and a mix. Only the agency's own catalogue items are suggested, at catalogue prices. The message and the catalogue's names go to the AI provider; costs and other clients never do.
+         */
+        post: operations["sales_postQuotesAiDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes/{id}": {
         parameters: {
             query?: never;
@@ -1604,6 +1679,26 @@ export interface paths {
         put?: never;
         /** Mark a reminder as handled */
         post: operations["leads_postRemindersIdDone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a question into a report plan
+         * @description Only the question and today's date go to the AI provider. No records do, and the figures are never the AI's.
+         */
+        post: operations["reports_postReportsAsk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1799,6 +1894,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sales_getAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
             };
         };
     };
@@ -3499,6 +3616,40 @@ export interface operations {
             };
         };
     };
+    money_postExpensesReadReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        amountMinor: number | null;
+                        currency: string | null;
+                        description: string | null;
+                        found: boolean;
+                        method: ("cash" | "bank" | "bkash" | "nagad" | "sslcommerz") | null;
+                        paidOn: string | null;
+                        paidTo: string | null;
+                    };
+                };
+            };
+        };
+    };
     money_putExpensesId: {
         parameters: {
             query?: never;
@@ -4358,6 +4509,44 @@ export interface operations {
             };
         };
     };
+    leads_postLeads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default {} */
+                    answers?: {
+                        /** Format: date */
+                        eventDate?: string;
+                        eventType?: string;
+                        guests?: number;
+                        message?: string;
+                    };
+                    email?: (string | null) | "";
+                    name: string;
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
     leads_getLeadsAssignmentRules: {
         parameters: {
             query?: never;
@@ -4620,6 +4809,39 @@ export interface operations {
                         utm: {
                             [key: string]: string;
                         };
+                    };
+                };
+            };
+        };
+    };
+    leads_postLeadsIdAiReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    goal?: string;
+                    /** @enum {string} */
+                    language: "en" | "bn";
+                    signAs: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reply: string;
                     };
                 };
             };
@@ -5634,6 +5856,55 @@ export interface operations {
             };
         };
     };
+    sales_postQuotesAiDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budgetMinor: number | null;
+                        clientEmail: string | null;
+                        clientName: string | null;
+                        clientPhone: string | null;
+                        eventDate: string | null;
+                        eventType: string;
+                        guests: number | null;
+                        lines: {
+                            catalogItemId: string;
+                            description: string | null;
+                            name: string;
+                            qtyMilli: number;
+                            reason: string;
+                            section: string | null;
+                            /** @enum {string} */
+                            unit: "each" | "per_guest" | "per_day" | "per_hour";
+                            unitCostMinor: number;
+                            unitPriceMinor: number;
+                        }[];
+                        notInCatalogue: string[];
+                        title: string;
+                        totalMinor: number;
+                    };
+                };
+            };
+        };
+    };
     sales_getQuotesId: {
         parameters: {
             query?: never;
@@ -6188,6 +6459,51 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         ok: true;
+                    };
+                };
+            };
+        };
+    };
+    reports_postReportsAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    question: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        about: "events" | "quotes" | "enquiries" | "money";
+                        direction: ("in" | "out") | null;
+                        from: string | null;
+                        /** @enum {string} */
+                        groupBy: "none" | "month" | "type" | "status" | "channel" | "name";
+                        limit: number;
+                        lossOnly: boolean;
+                        /** @enum {string} */
+                        measure: "count" | "value" | "cost" | "profit";
+                        name: string | null;
+                        /** @enum {string} */
+                        order: "highest" | "lowest" | "newest";
+                        status: string | null;
+                        title: string;
+                        to: string | null;
+                        type: string | null;
+                        understood: boolean;
                     };
                 };
             };

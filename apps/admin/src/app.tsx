@@ -22,6 +22,7 @@ import { ClientsPage } from "./clients";
 import { TeamPage } from "./team";
 import { RequestStatus, ScreenError } from "./states";
 import { AccountPage } from "./account";
+import { AskPage } from "./ask";
 import { FormsPage } from "./forms";
 import { VendorsPage } from "./vendors";
 import { CataloguePage } from "./catalogue";
@@ -131,7 +132,9 @@ const sections = [...NAV, ACCOUNT].map((item) =>
                             ? AccountPage
                             : item.path === "/forms"
                               ? FormsPage
-                              : () => <Section item={item} />,
+                              : item.path === "/reports"
+                                ? AskPage
+                                : () => <Section item={item} />,
   }),
 );
 

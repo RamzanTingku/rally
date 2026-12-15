@@ -449,6 +449,17 @@ Each agency gets a public site where customers browse what it offers and book in
 | FR-15.8 | The storefront and every offer shall share well on WhatsApp and Facebook: title, image and price in the link preview, and a "Share on WhatsApp" button. | S | Previews show image, title and price in WhatsApp and Facebook. | BR-40 |
 | FR-15.9 | Each offer shall also be shown in the app's client mode, so customers with the app can browse and book there too. | C | Booking in the app creates the same booking and booking page. | BR-40 |
 
+### 4.16 Module 16: AI help
+A model prepares drafts; a person checks each one. AI is off unless the environment has a provider's key. Setup, privacy and limits are in [AI.md](AI.md).
+
+| ID | Requirement | Pri | Acceptance criteria | BR |
+|---|---|---|---|---|
+| FR-16.1 | The team shall turn a client's pasted message (Bangla, English or a mix) into an enquiry and a quote to check. | S | Only the agency's own catalogue items are suggested, at catalogue prices; wishes that aren't in the catalogue are listed; nothing is saved before the person confirms. | BR-42 |
+| FR-16.2 | The team shall get a drafted reply to an enquiry, in Bangla or English. | S | The draft can be edited and opened in WhatsApp; Rally never sends it; phone, email and staff notes don't reach the provider. | BR-42 |
+| FR-16.3 | The team shall fill in an expense from a photo of the receipt. | S | Payee, amount, date and method are filled in to check; a receipt in another currency leaves the amount empty. | BR-42 |
+| FR-16.4 | The team shall ask about events, quotes, enquiries and payments in plain words. | S | The AI only picks the report; figures come from records the person may already see; the page shows how the question was understood. | BR-42 |
+| FR-16.5 | AI help shall keep to a daily limit per agency and never log prompts or answers. | S | Past the limit the person gets a clear message; no client detail appears in logs or errors. | BR-42 |
+
 ## 5. Screen inventory and main flows
 
 ### 5.1 Web admin
@@ -731,6 +742,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-39 | NFR-10 |
 | BR-40 | FR-15.1, FR-15.2, FR-15.3, FR-15.4, FR-15.5, FR-15.6, FR-15.8, FR-15.9 |
 | BR-41 | FR-15.2, FR-15.7 |
+| BR-42 | FR-16.1, FR-16.2, FR-16.3, FR-16.4, FR-16.5 |
 
 ## 10. Acceptance test scenarios
 End-to-end scenarios that prove version 1.0. Each becomes one or more feature files (see the [test plan](TEST-PLAN.md#7-feature-catalogue)).

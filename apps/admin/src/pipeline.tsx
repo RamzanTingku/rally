@@ -7,6 +7,7 @@ import { useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, type Lead } from "./inbox";
 import { useSession } from "./session";
+import { ReplyWriter, useAiOn } from "./ai";
 import { Avatar, STAGE_COLOR, StagePill } from "./ui";
 
 const STAGES = ["new", "contacted", "qualified", "quoted", "won", "lost"] as const;
@@ -317,6 +318,7 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
   });
   const people = new Map((team.data?.members ?? []).map((m) => [m.userId, m.name]));
   const [quoting, setQuoting] = useState(false);
+  const aiOn = useAiOn();
   const navigate = useNavigate();
   return (
     <aside
@@ -404,6 +406,7 @@ function LeadPanel({ id, onClose }: { id: string; onClose: () => void }) {
               </>
             )}
           </dl>
+          {aiOn && <ReplyWriter key={id} lead={lead.data} />}
           <FollowUp leadId={id} />
           <Duplicates leadId={id} />
           <h3 style={{ fontSize: 15 }}>{t("pipeline.timeline")}</h3>

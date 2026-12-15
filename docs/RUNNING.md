@@ -17,6 +17,7 @@ branches of code that behave differently.
 | Signing keys | `ACCESS_TOKEN_*`, `CONTEXT_*` (fresh for each environment) |
 | Email | `SMTP_URL`, `MAIL_FROM` (Mailpit locally, Brevo on dev and live) |
 | Payments | `SSLCOMMERZ_*` (sandbox on local and dev; real only on live) |
+| AI help | `AI_API_KEY` (empty = off), `AI_BASE_URL`, `AI_MODEL`. See [AI.md](AI.md) |
 | Addresses | `API_PUBLIC_URL`, `WEB_ADMIN_URL`, `PORTAL_URL`, `CORS_ORIGINS` |
 
 `RALLY_ENV` doesn't switch features on or off. It only turns on **safety checks** that stop a hosted copy

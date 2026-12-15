@@ -3,7 +3,8 @@ import { ulid } from "ulid";
 import { ensureBusTables, migrateWithLock } from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
-import { service } from "../src/service.js";
+import type { Ai, AiRequest } from "@rally/service-kit";
+import { leadsService, service } from "../src/service.js";
 import { normalisePhone } from "../src/submissions.js";
 import { SPAM_LIMITS } from "../src/routes.js";
 
@@ -833,6 +834,50 @@ describe.runIf(() => available)("assignment rules (FR-3.15)", () => {
         (e: { kind: string; data: { to?: string } }) => e.kind === "assigned" && e.data.to === chaya,
       ),
     ).toBe(true);
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("AI reply writer and enquiries added by hand (FR-16.2)", () => {
+  it("drafts from what the client knows, never their contact details or staff notes", async () => {
+    const asked: AiRequest<never>[] = [];
+    const ai = {
+      ask: async (r: AiRequest<never>) => (asked.push(r), { reply: "  Hello Tania!  " }),
+    } as unknown as Ai;
+    const { app, contextHeaders } = await testService(leadsService({ ai }), { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const post = (url: string, payload: object, headers = as) => app.inject({ method: "POST", url, headers, payload });
+
+    expect((await post("/v1/leads", { name: "Tania", phone: "12" })).statusCode).toBe(400);
+    const { id } = (
+      await post("/v1/leads", {
+        name: "Tania Hossain",
+        phone: "01712345678",
+        email: "tania@example.com",
+        answers: {
+          eventType: "wedding",
+          guests: 300,
+          message: "Stage and dinner please on 2027-02-12, 50000 advance. ০১৭১২-৩৪৫৬৭৮ or tania@home.example",
+        },
+      })
+    ).json();
+    expect((await app.inject({ method: "GET", url: `/v1/leads/${id}`, headers: as })).json()).toMatchObject({
+      channel: "manual",
+      stage: "new",
+      phone: "+8801712345678",
+      answers: { guests: 300 },
+    });
+    await post(`/v1/leads/${id}/notes`, { text: "Difficult client, quote high" });
+
+    const r = await post(`/v1/leads/${id}/ai-reply`, { language: "en", signAs: "Nodi Events" });
+    expect(r.json()).toEqual({ reply: "Hello Tania!" });
+    const sent = JSON.stringify(asked[0]!.data);
+    expect(sent).toContain("Stage and dinner please on 2027-02-12, 50000 advance. [phone] or [email]");
+    expect(sent).not.toMatch(/1712345678|tania@|Difficult|Hossain/);
+
+    const stranger = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await post(`/v1/leads/${id}/ai-reply`, { language: "en", signAs: "X" }, stranger)).statusCode).toBe(404);
     await app.close();
   });
 });

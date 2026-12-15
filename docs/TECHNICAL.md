@@ -56,7 +56,7 @@ flowchart LR
 
 | Package | What |
 |---|---|
-| `service-kit` | `defineService`, config (zod-validated env, `RALLY_ENV` safety checks), errors, bus, jobs, file storage, roles, idempotency, health, logging |
+| `service-kit` | `defineService`, config (zod-validated env, `RALLY_ENV` safety checks), errors, bus, jobs, file storage, roles, idempotency, health, logging, the AI client |
 | `contracts` | zod schemas for every bus event, with frozen JSON snapshots so a breaking change fails CI |
 | `api-client` | typed client generated from each service's OpenAPI |
 | `shared` | money (integer poisha, exact splits), phone (E.164), dates |
@@ -106,6 +106,7 @@ Contract snapshots: `pnpm --filter @rally/contracts snapshot`. New migration:
 | Tests and coverage | [TEST-PLAN.md](TEST-PLAN.md) |
 | Running locally, database, troubleshooting | [OPERATIONS.md](OPERATIONS.md) |
 | Local / dev / live | [RUNNING.md](RUNNING.md), [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| AI help: setup, privacy, limits | [AI.md](AI.md) |
 | For agency users | [USER-MANUAL.md](USER-MANUAL.md) |
 | The story of each feature | [FEATURE-STORY.md](FEATURE-STORY.md) |
 | What comes next | [ROADMAP.md](ROADMAP.md) |

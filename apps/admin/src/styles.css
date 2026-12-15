@@ -313,3 +313,16 @@ select {
     margin: 14mm;
   }
 }
+
+/* Hidden from the eye but still reachable by keyboard and screen readers. */
+.r-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+label:focus-within:has(> .r-sr-only) {
+  outline: 2px solid var(--color-primary, currentColor);
+  outline-offset: 2px;
+}
