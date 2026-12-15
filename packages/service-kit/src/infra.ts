@@ -21,6 +21,15 @@ export function createRedis(url: string): Redis {
   return redis;
 }
 
+/** For BullMQ: queues and workers share it, and each worker adds only its own blocking connection. */
+export function createJobsRedis(url: string): Redis {
+  const redis = new Redis(url, { maxRetriesPerRequest: null });
+  redis.on("error", () => {
+    /* reported through /health */
+  });
+  return redis;
+}
+
 export const redisCheck = (redis: Redis): Check => ({
   name: "redis",
   run: async () => {
@@ -28,7 +37,8 @@ export const redisCheck = (redis: Redis): Check => ({
   },
 });
 
-export function createInfra(config: Config): Infra {
+/** `sharedRedis`: use this client instead of opening one; its owner closes it. */
+export function createInfra(config: Config, sharedRedis?: Redis): Infra {
   if (!config.databaseUrl) throw new ConfigError("Invalid environment:\n  DATABASE_URL: required for this service");
   // verify: TLS with a checked certificate; local: TLS without checking it; off: plain (the local container).
   const ssl =
@@ -36,7 +46,7 @@ export function createInfra(config: Config): Infra {
       ? false
       : { rejectUnauthorized: config.databaseTls === "verify", minVersion: "TLSv1.2" as const };
   const db = createPool(config.databaseUrl, { ssl });
-  const redis = createRedis(config.redisUrl);
+  const redis = sharedRedis ?? createRedis(config.redisUrl);
 
   return {
     db,
@@ -51,7 +61,7 @@ export function createInfra(config: Config): Infra {
       redisCheck(redis),
     ],
     close: async () => {
-      await Promise.allSettled([db.end(), redis.quit()]);
+      await Promise.allSettled([db.end(), ...(sharedRedis ? [] : [redis.quit()])]);
     },
   };
 }

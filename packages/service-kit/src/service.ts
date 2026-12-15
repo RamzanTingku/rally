@@ -5,7 +5,7 @@ import type { Logger } from "pino";
 import { ConfigError, loadConfig, type Config } from "./config.js";
 import { generateContextKeys, publicKeyFrom } from "./context.js";
 import type { Check } from "./health.js";
-import { createInfra, createRedis, redisCheck } from "./infra.js";
+import { createInfra, createJobsRedis, createRedis, redisCheck } from "./infra.js";
 
 /** Blocking stream reads need their own connection. */
 const createRedisFor = (config: Config) => createRedis(config.redisUrl);
@@ -138,6 +138,17 @@ export interface PreparedService {
 }
 
 /**
+ * Redis clients that services in one process share, so bundle mode stays well inside a free plan's 50
+ * connections even while a deploy runs the old and new versions together. The caller closes them.
+ */
+export interface SharedRedis {
+  /** Ordinary commands. */
+  commands: Redis;
+  /** BullMQ (from createJobsRedis). */
+  jobs: Redis;
+}
+
+/**
  * Reads this service's settings, connects, and builds its server with the outbox relay and event
  * consumer running, without listening. Throws ConfigError on bad settings.
  */
@@ -145,7 +156,7 @@ export async function prepareService(
   def: ServiceDefinition,
   rawEnv: NodeJS.ProcessEnv = process.env,
   parentLogger?: Logger,
-  opts: { deferAttach?: boolean } = {},
+  opts: { deferAttach?: boolean; shared?: SharedRedis } = {},
 ): Promise<PreparedService> {
   const env = serviceEnv(def, rawEnv);
   const config = loadConfig(env, { service: `rally-${def.name}` });
@@ -163,7 +174,7 @@ export async function prepareService(
   let pool: DbPool | undefined;
   let sharedRedis: Redis | undefined;
   if (def.database) {
-    const infra = createInfra(config);
+    const infra = createInfra(config, opts.shared?.commands);
     pool = infra.db;
     sharedRedis = infra.redis;
     checks = infra.checks;
@@ -188,12 +199,13 @@ export async function prepareService(
         })
       : undefined;
     consumer?.start();
-    if (def.queues?.length) {
+    const jobsRedis = def.queues?.length ? (opts.shared?.jobs ?? createJobsRedis(config.redisUrl)) : undefined;
+    if (def.queues?.length && jobsRedis) {
       jobs = new Jobs({
         service: def.name,
         queues: def.queues,
         pool: infra.db,
-        connection: { url: config.redisUrl, maxRetriesPerRequest: null },
+        connection: jobsRedis,
         logger,
       });
       // Delayed jobs Redis lost (no persistence on the free tier) come back from scheduled_job.
@@ -210,15 +222,16 @@ export async function prepareService(
       await relay.stop();
       await consumer?.stop();
       await jobs?.close();
+      if (!opts.shared) await jobsRedis?.quit().catch(() => undefined);
       await infra.close();
     };
   } else {
-    const redis = createRedis(config.redisUrl);
+    const redis = opts.shared?.commands ?? createRedis(config.redisUrl);
     sharedRedis = redis;
     idempotencyStore = redisIdempotencyStore(redis, prefix);
     checks = [redisCheck(redis)];
     closeInfra = async () => {
-      await redis.quit().catch(() => undefined);
+      if (!opts.shared) await redis.quit().catch(() => undefined);
     };
   }
 
