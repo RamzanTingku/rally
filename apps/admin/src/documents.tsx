@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api";
+import { askYes } from "./question";
 import { useI18n } from "./i18n";
 import { useSession } from "./session";
 import { btn } from "./ui";
@@ -115,8 +116,8 @@ export function EventDocuments({ eventId }: { eventId: string }) {
                 type="button"
                 style={{ ...btn, marginLeft: "auto", padding: "2px 8px" }}
                 aria-label={`${t("docs.remove")}: ${d.name}`}
-                onClick={() => {
-                  if (window.confirm(t("docs.removeAsk").replace("{name}", d.name))) remove.mutate(d.id);
+                onClick={async () => {
+                  if (await askYes(t("docs.removeAsk").replace("{name}", d.name))) remove.mutate(d.id);
                 }}
               >
                 {t("docs.remove")}

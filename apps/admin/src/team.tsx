@@ -4,6 +4,7 @@ import { api } from "./api";
 import { AssignmentSettings } from "./assignment";
 import { AuditLog } from "./audit";
 import { BrandingSettings } from "./branding";
+import { askYes } from "./question";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { btn, field, input, primaryBtn } from "./ui";
@@ -138,9 +139,9 @@ export function TeamPage() {
                   <button
                     type="button"
                     style={{ ...btn, marginRight: 8 }}
-                    onClick={() => {
+                    onClick={async () => {
                       if (m.suspended) change.mutate({ method: "POST", path: `/team/members/${m.userId}/resume` });
-                      else if (window.confirm(t("team.suspendAsk").replace("{name}", m.name)))
+                      else if (await askYes(t("team.suspendAsk").replace("{name}", m.name)))
                         change.mutate({ method: "POST", path: `/team/members/${m.userId}/suspend` });
                     }}
                   >
@@ -151,8 +152,8 @@ export function TeamPage() {
                   <button
                     type="button"
                     style={btn}
-                    onClick={() => {
-                      if (window.confirm(t("team.removeAsk").replace("{name}", m.name)))
+                    onClick={async () => {
+                      if (await askYes(t("team.removeAsk").replace("{name}", m.name)))
                         change.mutate({ method: "DELETE", path: `/team/members/${m.userId}` });
                     }}
                   >

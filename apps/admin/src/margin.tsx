@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { api } from "./api";
+import { askText } from "./question";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { btn, primaryBtn } from "./ui";
@@ -73,8 +74,8 @@ export function MarginApproval({ quoteId, version }: { quoteId: string; version:
               type="button"
               style={btn}
               disabled={act.isPending}
-              onClick={() => {
-                const note = window.prompt(t("margin.why"))?.trim();
+              onClick={async () => {
+                const note = (await askText(t("margin.why")))?.trim();
                 if (note !== undefined) act.mutate({ approve: false, ...(note ? { note } : {}) });
               }}
             >

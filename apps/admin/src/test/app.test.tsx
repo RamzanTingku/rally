@@ -593,10 +593,9 @@ describe("notes and reminders", () => {
     await waitFor(() => expect(screen.queryByText("💬 Rahim mentioned you on Rumana Akter")).toBeNull());
     // FR-3.14: another enquiry from the same phone can be merged into this one.
     expect(screen.getByRole("heading", { name: "Same person? 1 other enquiries" })).toBeTruthy();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Merge into this one: Rumana A." }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, go ahead" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/leads/l_1/merge")?.body).toEqual({ from: "l_9" }));
-    confirm.mockRestore();
   });
 });
 
@@ -901,12 +900,20 @@ describe("sending a quote (FR-4.5)", () => {
     expect((await screen.findByTestId("quote-opens")).textContent).toContain("Opened 3 times");
     expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
     // FR-2.8: a new link, after a warning that the old one stops.
-    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: /New link/ }));
-    expect(ask.mock.calls[0]?.[0]).toContain("The old link stops working at once");
+    const newLink = screen.getByRole("button", { name: /New link/ });
+    const question = async () => {
+      fireEvent.click(newLink);
+      return within(await screen.findByRole("dialog", { name: /The old link stops working at once/ }));
+    };
+    // Cancel and Escape change nothing.
+    fireEvent.click((await question()).getByRole("button", { name: "Cancel" }));
+    await question();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.some((c) => c.path === "/quotes/q_2/link/reset")).toBe(false);
+    fireEvent.click((await question()).getByRole("button", { name: "Yes, go ahead" }));
     expect(await screen.findByText("New link made. Copy it and send it to the client.")).toBeTruthy();
     expect(calls.some((c) => c.path === "/quotes/q_2/link/reset")).toBe(true);
-    ask.mockRestore();
   });
 });
 
@@ -2035,7 +2042,6 @@ describe("my account (FR-2.6, FR-2.7)", () => {
           : { status: 400, body: { status: 400, title: "Invalid request", detail: "Your current password is wrong" } },
       "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
     });
-    vi.stubGlobal("confirm", () => true);
     render(<App history={at("/account")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     expect(await screen.findByRole("heading", { name: "My account" })).toBeTruthy();
     const nameBox = await screen.findByLabelText("Name");
@@ -2047,6 +2053,7 @@ describe("my account (FR-2.6, FR-2.7)", () => {
     expect(screen.getByText("Chrome on Android")).toBeTruthy();
     expect(screen.getByText("This device")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign out everywhere else" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, go ahead" }));
     expect(await screen.findByText("Signed out of 1 other device.")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("Chrome on Android")).toBeNull());
 

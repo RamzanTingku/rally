@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
+import { askText } from "./question";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
 import { VendorBills } from "./bills";
@@ -369,8 +370,8 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 <button
                   type="button"
                   style={btn}
-                  onClick={() => {
-                    const reason = window.prompt(t("inv.voidWhy"));
+                  onClick={async () => {
+                    const reason = await askText(t("inv.voidWhy"));
                     if (reason && reason.trim().length >= 3) act.mutate({ path: "/void", body: { reason } });
                   }}
                 >
@@ -473,8 +474,8 @@ function PaymentChecks() {
             type="button"
             style={btn}
             disabled={decide.isPending}
-            onClick={() => {
-              const note = window.prompt(t("claims.why"));
+            onClick={async () => {
+              const note = await askText(t("claims.why"));
               if (note?.trim()) decide.mutate({ id: c.id, verify: false, note: note.trim() });
             }}
           >
