@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { formatMoney, toMinor } from "@rally/shared";
 import { api } from "./api";
+import { RunSheetButton } from "./run-sheet";
 import { EventVendors } from "./vendors";
 import { EventBills } from "./bills";
 import { EventAgenda } from "./agenda";
@@ -185,6 +186,7 @@ export function EventPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <RunSheetButton event={e} />
           {e.nextStatuses.map((s) => (
             <button
               key={s}

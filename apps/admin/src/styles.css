@@ -279,22 +279,33 @@ select {
   }
 }
 
-/* Printing an invoice (FR-10.1): only the open document, on plain A4. */
+/* Printing a document (invoice FR-10.1, run sheet FR-6.8): only the open one, on plain A4. It opens as a child of
+   <body>, so the app can be taken away and the document flows over as many pages as it needs. */
 @media print {
-  body:has([data-print]) * {
-    visibility: hidden;
+  html,
+  body {
+    background: #fff !important;
   }
-  [data-print],
-  [data-print] * {
-    visibility: visible;
+  body:has(> [data-print-root]) > :not([data-print-root]) {
+    display: none !important;
   }
-  [data-print] {
-    position: absolute;
-    inset: 0 auto auto 0;
+  [data-print-root] {
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+    background: none !important;
+    backdrop-filter: none !important;
+  }
+  [data-print-root] [data-print] {
     width: 100% !important;
     box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
   }
-  .no-print {
+  .no-print,
+  [data-print] button,
+  [data-print] form {
     display: none !important;
   }
   @page {
