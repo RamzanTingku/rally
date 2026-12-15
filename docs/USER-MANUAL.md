@@ -581,6 +581,8 @@ The moment the client accepts, Rally creates:
 | Second payment | 50% | Draft | 2 weeks before the event |
 | Final payment | 20% | Draft | a week after the event |
 
+Each invoice shows its own share of the quote's VAT, and together the three add up to exactly the quote's total. Invoices made before this was added show VAT as 0; their totals are right.
+
 The client sees the sent invoices on their quote link, under **Payments**.
 
 **When the client pays** (by bKash, Nagad, bank transfer or cash):
