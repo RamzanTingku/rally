@@ -78,3 +78,4 @@ export {
 } from "./files.js";
 export { startTelemetry, telemetryEndpoints, type Telemetry, type TelemetryBackend } from "./telemetry.js";
 export { assertLowCardinality, count, isFast, observeGauge, record, recordHttp } from "./metrics.js";
+export { typedDate } from "./dates.js";

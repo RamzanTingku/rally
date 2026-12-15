@@ -3,7 +3,7 @@ import { quoteTotals, type LineUnit, type QuoteTotals } from "@rally/shared";
 import { randomBytes } from "node:crypto";
 import { quoteAcceptedV2, quoteChangesRequested, quoteDrafted, quoteSent } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
-import { withTransaction, type DbPool } from "@rally/service-kit/db";
+import { withTransaction, type DbClient, type DbPool } from "@rally/service-kit/db";
 
 export const QUOTE_STATUSES = ["draft", "sent", "accepted", "declined", "expired", "revised"] as const;
 
@@ -169,6 +169,42 @@ export const LINK_DAYS_AFTER_EVENT = 90;
 /** A link works until 90 days after the event; a quote with no event date keeps its link. */
 const LINK_LIVE = `(event_date IS NULL OR event_date::date >= current_date - ${LINK_DAYS_AFTER_EVENT})`;
 
+/** True when the client's link would already be switched off for an event on this day. */
+export const linkWouldBeDead = (eventDate: string | null, now = new Date()) =>
+  !!eventDate && eventDate < new Date(now.getTime() - LINK_DAYS_AFTER_EVENT * 86_400_000).toISOString().slice(0, 10);
+
+/** Closes a sent quote and opens its next revision as a draft copy. `note` is what the client asked for, if they did. */
+async function openRevision(db: DbClient, r: Row, note: string | null): Promise<{ id: string; revision: number }> {
+  const id = ulid();
+  const revision = (r.revision as number) + 1;
+  await db.query(
+    `UPDATE quotes SET status = 'revised', updated_at = now(),
+       changes_requested_at = CASE WHEN $2 THEN now() ELSE changes_requested_at END WHERE id = $1`,
+    [r.id, note !== null],
+  );
+  // An expired quote gets a fresh two weeks; its old date would expire the copy at once.
+  await db.query(
+    `INSERT INTO quotes (id, tenant_id, number, revision, previous_id, change_note, lead_id, client_name,
+       client_phone, client_email, title, event_date, guests, currency, discount_bp, vat_bp, notes, terms,
+       valid_until, status, total_minor, margin_minor, created_by)
+     SELECT $2, tenant_id, number, $3, id, $4, lead_id, client_name, client_phone, client_email, title,
+       event_date, guests, currency, discount_bp, vat_bp, notes, terms,
+       CASE WHEN $5 THEN $6 ELSE valid_until END, 'draft', total_minor, margin_minor, created_by
+     FROM quotes WHERE id = $1`,
+    [
+      r.id,
+      id,
+      revision,
+      note,
+      r.status === "expired",
+      new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+    ],
+  );
+  const lines = await db.query<Row>("SELECT * FROM quote_lines WHERE quote_id = $1 ORDER BY position", [r.id]);
+  await writeLines(db, (r.tenant_id as string).trim(), id, lines.rows.map(toLine));
+  return { id, revision };
+}
+
 export function quoteStore(pool: DbPool) {
   return {
     /**
@@ -325,24 +361,7 @@ export function quoteStore(pool: DbPool) {
         if (!r) return undefined;
         if (r.status !== "sent") return "locked";
         const tenantId = (r.tenant_id as string).trim();
-        const id = ulid();
-        const revision = (r.revision as number) + 1;
-        await db.query(
-          "UPDATE quotes SET status = 'revised', changes_requested_at = now(), updated_at = now() WHERE id = $1",
-          [r.id],
-        );
-        await db.query(
-          `INSERT INTO quotes (id, tenant_id, number, revision, previous_id, change_note, lead_id, client_name,
-             client_phone, client_email, title, event_date, guests, currency, discount_bp, vat_bp, notes, terms,
-             valid_until, status, total_minor, margin_minor, created_by)
-           SELECT $2, tenant_id, number, $3, id, $4, lead_id, client_name, client_phone, client_email, title,
-             event_date, guests, currency, discount_bp, vat_bp, notes, terms, valid_until, 'draft', total_minor,
-             margin_minor, created_by
-           FROM quotes WHERE id = $1`,
-          [r.id, id, revision, comment],
-        );
-        const lines = await db.query<Row>("SELECT * FROM quote_lines WHERE quote_id = $1 ORDER BY position", [r.id]);
-        await writeLines(db, tenantId, id, lines.rows.map(toLine));
+        const { id, revision } = await openRevision(db, r, comment);
         const leadId = (r.lead_id as string | null)?.trim();
         await publish(
           db,
@@ -358,6 +377,25 @@ export function quoteStore(pool: DbPool) {
           { tenantId },
         );
         return "ok";
+      });
+    },
+
+    /**
+     * The agency edits a quote it already sent: the sent version closes and a draft copy opens. The client's
+     * link moves to the copy once that is sent. Asked twice, it returns the draft that is already open.
+     */
+    async revise(tenantId: string, id: string): Promise<{ id: string } | "locked" | undefined> {
+      return withTransaction(pool, async (db) => {
+        const { rows } = await db.query<Row>(
+          `SELECT q.*, (SELECT n.id FROM quotes n WHERE n.tenant_id = q.tenant_id AND n.previous_id = q.id) AS next_id
+           FROM quotes q WHERE q.tenant_id = $1 AND q.id = $2 FOR UPDATE`,
+          [tenantId, id],
+        );
+        const r = rows[0];
+        if (!r) return undefined;
+        if (r.status === "revised" && r.next_id) return { id: r.next_id as string };
+        if (r.status !== "sent" && r.status !== "expired") return "locked";
+        return { id: (await openRevision(db, r, null)).id };
       });
     },
 

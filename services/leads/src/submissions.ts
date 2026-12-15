@@ -1,7 +1,7 @@
 import { z } from "zod";
 // The full metadata (server only) knows which numbers are mobiles, so a landline is caught (FR-3.4).
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { FormField } from "./forms.js";
 
 /** Builds the validator for a form's answers from its fields (one schema for web, Flow and import: TDD §14.1). */
@@ -17,7 +17,7 @@ export function answersSchema(fields: FormField[]) {
           .transform((v) => v.toLowerCase());
         break;
       case "date":
-        s = z.iso.date();
+        s = typedDate();
         break;
       case "number":
         s = z.coerce.number().int().min(0).max(100_000);

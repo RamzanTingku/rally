@@ -13486,6 +13486,49 @@
         ]
       }
     },
+    "/v1/quotes/{id}/revise": {
+      "post": {
+        "description": "Closes the sent version and opens the next one as a draft copy. The client's link shows the new version once it is sent. Calling it again returns the same draft.",
+        "operationId": "sales_postQuotesIdRevise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Edit a quote that was already sent",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes/{id}/send": {
       "post": {
         "description": "Gives the quote a private link that opens without signing in, and marks it sent. By email Rally sends it; for WhatsApp the answer has a wa.me link with the message ready. Sending again keeps the same link.",

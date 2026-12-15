@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { payBill } from "./db/bills.js";
@@ -66,7 +66,7 @@ export function billRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
             .nullish()
             .transform((v) => v || null),
           amountMinor: z.number().int().positive(),
-          dueDate: z.iso.date(),
+          dueDate: typedDate(),
         }),
         response: { 201: z.object({ id: z.string() }) },
       },
@@ -188,7 +188,7 @@ export function billRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefin
         body: z.object({
           amountMinor: z.number().int().positive(),
           method: z.enum(BILL_METHODS),
-          paidOn: z.iso.date(),
+          paidOn: typedDate(),
         }),
         response: { 201: z.object({ id: z.string() }) },
       },

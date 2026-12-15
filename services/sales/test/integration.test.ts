@@ -574,6 +574,61 @@ describe.runIf(() => available)("quote expiry and reminder (FR-4.8)", () => {
 });
 
 describe.runIf(() => available)("the client accepts or asks for changes (FR-4.6, FR-5.2)", () => {
+  it("lets the agency fix a sent quote on the same link, and refuses impossible or long-past dates", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const pub = contextHeaders();
+    const lines = [{ name: "Stage", unit: "each", qtyMilli: 1000, unitPriceMinor: 50_000, unitCostMinor: 100 }];
+    const payload = { clientName: "Date Test", title: "Wedding", guests: 100, lines };
+    const create = (eventDate: string) =>
+      app.inject({ method: "POST", url: "/v1/quotes", headers: as, payload: { ...payload, eventDate } });
+
+    // A year typed as 545 is refused with a message people understand.
+    const bad = await create("0545-06-30");
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().detail).toBe("Check the year of the date");
+
+    const in30 = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+    const v1 = (await create(in30)).json().id as string;
+    const post = (id: string, what: string, body: object = {}, headers = as) =>
+      app.inject({ method: "POST", url: `/v1/quotes/${id}/${what}`, headers, payload: body });
+    // Drafts are edited directly; only a quote that is out gets a new version.
+    expect((await post(v1, "revise")).statusCode).toBe(409);
+
+    const link = (await post(v1, "send", { via: "link" })).json().link as string;
+    // A quote saved before the check, with the wrong year: its link is dead, and it can't be sent again as it is.
+    await pool.query("UPDATE quotes SET event_date = '0545-06-30' WHERE id = $1", [v1]);
+    const open = () => app.inject({ method: "GET", url: `/v1/public/quotes/${link.split("/q/")[1]}`, headers: pub });
+    expect((await open()).statusCode).toBe(404);
+    const again = await post(v1, "send", { via: "link" });
+    expect(again.statusCode).toBe(400);
+    expect(again.json().detail).toContain("Correct the date first");
+
+    // Another agency can't touch it.
+    expect((await post(v1, "revise", {}, contextHeaders({ userId: ulid(), tenantId: ulid() }))).statusCode).toBe(404);
+    const v2 = (await post(v1, "revise")).json().id as string;
+    expect((await post(v1, "revise")).json().id).toBe(v2); // a double click opens the same draft
+    const get = async (id: string) =>
+      (await app.inject({ method: "GET", url: `/v1/quotes/${id}`, headers: as })).json();
+    expect(await get(v1)).toMatchObject({ status: "revised", nextId: v2 });
+    const draft = await get(v2);
+    expect(draft).toMatchObject({ status: "draft", revision: 2, changeNote: null, lines: [{ name: "Stage" }] });
+
+    const saved = await app.inject({
+      method: "PUT",
+      url: `/v1/quotes/${v2}`,
+      headers: as,
+      payload: { ...draft, eventDate: in30 },
+    });
+    expect(saved.statusCode).toBe(200);
+    expect((await post(v2, "send", { via: "link" })).json().link).toBe(link);
+    const seen = await open();
+    expect(seen.statusCode).toBe(200);
+    expect(seen.json()).toMatchObject({ revision: 2, eventDate: in30, canRespond: true });
+    await app.close();
+  });
+
   it("asks for changes on version 1, accepts version 2 on the same link, and locks it", async () => {
     const { app, contextHeaders } = await testService(service, { pool });
     const tenantId = ulid();

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError, checkPlanLimit } from "@rally/service-kit";
+import { AppError, checkPlanLimit, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
 import { EVENT_STATUSES, EVENT_TYPES, MOVES, eventStore } from "./db/events.js";
@@ -16,12 +16,10 @@ const opt = (max: number) =>
 const Input = z.object({
   name: z.string().trim().min(1).max(160),
   type: z.enum(EVENT_TYPES),
-  startDate: z.iso
-    .date()
+  startDate: typedDate()
     .nullish()
     .transform((v) => v ?? null),
-  endDate: z.iso
-    .date()
+  endDate: typedDate()
     .nullish()
     .transform((v) => v ?? null),
   venue: opt(200),
