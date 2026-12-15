@@ -4,7 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { AppError, typedDate } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { member } from "./context.js";
-import { INVOICE_STATUSES, PAY_METHODS, invoiceStore } from "./db/invoices.js";
+import { INVOICE_STATUSES, PAY_METHODS, dhakaToday, invoiceStore } from "./db/invoices.js";
 import { formatMoney } from "@rally/shared";
 import { overdueRuntime } from "./overdue.js";
 
@@ -50,7 +50,10 @@ const Invoice = z.object({
   subtotalMinor: z.number(),
   vatMinor: z.number(),
   totalMinor: z.number(),
+  /** Payments minus refunds. */
   paidMinor: z.number(),
+  /** Refunded for good, so taken off what is still to pay. */
+  creditedMinor: z.number(),
   balanceMinor: z.number(),
   notes: z.string().nullable(),
   sentAt: z.string().nullable(),
@@ -67,6 +70,18 @@ const Full = Invoice.extend({
       amountMinor: z.number(),
       method: z.string(),
       paidOn: z.string(),
+      reference: z.string().nullable(),
+      refundedMinor: z.number(),
+    }),
+  ),
+  refunds: z.array(
+    z.object({
+      id: z.string(),
+      paymentId: z.string(),
+      amountMinor: z.number(),
+      method: z.string(),
+      refundedOn: z.string(),
+      reason: z.string(),
       reference: z.string().nullable(),
     }),
   ),
@@ -253,6 +268,59 @@ export function invoiceRoutes(app: FastifyInstance, deps: { pool?: DbPool | unde
         });
       }
       return full(tenantId, req.params.id);
+    },
+  );
+
+  v1.post(
+    "/invoices/:id/refunds",
+    {
+      schema: {
+        tags,
+        summary: "Record money given back from a payment, all or part of it (FR-10.7)",
+        description:
+          "Rally records the refund; the agency sends the money itself, in SSLCommerz's panel for an online payment. " +
+          "With owedAgain false, the amount comes off the invoice, which is void once nothing of it is left.",
+        params: Id,
+        body: z.object({
+          paymentId: z.string().length(26),
+          amountMinor: z.number().int().min(1).max(1e13),
+          method: z.enum(PAY_METHODS),
+          refundedOn: typedDate(),
+          reason: z.string().trim().min(3).max(200),
+          reference: optText(120),
+          owedAgain: z.boolean().default(false),
+        }),
+        response: { 200: Full },
+      },
+    },
+    async (req) => {
+      const { tenantId, userId } = member(req);
+      const bad = (path: string, message: string) =>
+        new AppError("validation", message, { errors: [{ path, message }] });
+      if (req.body.refundedOn > dhakaToday()) throw bad("refundedOn", "The refund date can't be in the future");
+      const r = await store().refund(tenantId, userId, req.params.id, req.body);
+      if (r === undefined) throw new AppError("not-found", "No such invoice");
+      if (r === "no-payment") throw new AppError("not-found", "No such payment on this invoice");
+      if (r === "too-much") throw bad("amountMinor", "That's more than is left of this payment");
+      if (r === "too-early") throw bad("refundedOn", "The refund can't be before the payment");
+      const inv = await full(tenantId, req.params.id);
+      if (inv.clientEmail && overdueRuntime.mailer) {
+        const money = (m: number) => formatMoney(m, inv.currency);
+        // The refund is saved either way; an email that fails is logged.
+        await overdueRuntime
+          .mailer({
+            to: inv.clientEmail,
+            subject: `Refund for invoice ${inv.number}: ${money(req.body.amountMinor)}`,
+            text:
+              `${inv.title}\nRefunded: ${money(req.body.amountMinor)} on ${req.body.refundedOn}.\n` +
+              `Reason: ${req.body.reason}\n` +
+              (req.body.reference ? `Reference: ${req.body.reference}\n` : "") +
+              (inv.balanceMinor > 0 ? `Still to pay on this invoice: ${money(inv.balanceMinor)}.\n` : "") +
+              "If the money doesn't reach you in a few days, please ask your planner.",
+          })
+          .catch((err: unknown) => req.log.error({ err, invoiceId: inv.id }, "could not email a refund"));
+      }
+      return inv;
     },
   );
 

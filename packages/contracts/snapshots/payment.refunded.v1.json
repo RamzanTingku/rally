@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "refundId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "paymentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "invoiceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        }
+      },
+      "required": ["amountMinor", "currency"],
+      "additionalProperties": false
+    },
+    "method": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": ["refundId", "paymentId", "invoiceId", "amount", "method", "reason"],
+  "additionalProperties": false
+}

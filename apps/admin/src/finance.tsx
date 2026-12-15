@@ -18,6 +18,7 @@ export interface Invoice {
   quoteId: string | null;
   clientName: string;
   clientPhone?: string | null;
+  clientEmail?: string | null;
   title: string;
   currency: string;
   issueDate: string;
@@ -28,12 +29,29 @@ export interface Invoice {
   vatMinor: number;
   totalMinor: number;
   paidMinor: number;
+  creditedMinor?: number;
   balanceMinor: number;
   voidReason: string | null;
 }
 interface FullInvoice extends Invoice {
   lines: { description: string; qtyMilli: number; unitPriceMinor: number; vatBp: number; amountMinor: number }[];
-  payments: { id: string; amountMinor: number; method: string; paidOn: string; reference: string | null }[];
+  payments: Payment[];
+  refunds?: {
+    id: string;
+    amountMinor: number;
+    method: string;
+    refundedOn: string;
+    reason: string;
+    reference: string | null;
+  }[];
+}
+interface Payment {
+  id: string;
+  amountMinor: number;
+  method: string;
+  paidOn: string;
+  reference: string | null;
+  refundedMinor?: number;
 }
 
 const COLOR: Record<Status | "overdue", string> = {
@@ -239,6 +257,7 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
       setPay((p) => ({ ...p, amount: "", reference: "" }));
     },
   });
+  const [giving, setGiving] = useState<Payment | null>(null);
   const i = inv.data;
   const money = (m: number) => formatMoney(m, i?.currency ?? "BDT", lang);
   return (
@@ -260,11 +279,16 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
         ) : (
           <>
             <p style={{ margin: 0, color: "var(--color-muted)", fontSize: 13 }}>{session?.agency}</p>
-            <h2 style={{ margin: 0, display: "flex", justifyContent: "space-between", gap: 12 }}>
+            <h2 style={{ margin: 0, display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12 }}>
               <span>
                 {i.number} · {i.clientName}
               </span>
-              <button type="button" className="no-print" style={btn} onClick={() => window.print()}>
+              <button
+                type="button"
+                className="no-print"
+                style={{ ...btn, fontSize: 14, alignSelf: "start", flexShrink: 0 }}
+                onClick={() => window.print()}
+              >
                 🖨 {t("inv.print")}
               </button>
             </h2>
@@ -277,36 +301,73 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 {i.lines.map((l, n) => (
                   <tr key={n}>
                     <td>{l.description}</td>
-                    <td style={{ textAlign: "right" }}>{money(l.amountMinor)}</td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{money(l.amountMinor)}</td>
                   </tr>
                 ))}
                 <tr>
                   <td>{t("inv.vatAmount")}</td>
-                  <td style={{ textAlign: "right" }}>{money(i.vatMinor)}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{money(i.vatMinor)}</td>
                 </tr>
                 <tr style={{ fontWeight: 700 }}>
                   <td>{t("inv.total")}</td>
-                  <td style={{ textAlign: "right" }}>{money(i.totalMinor)}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{money(i.totalMinor)}</td>
                 </tr>
                 {i.payments.map((p) => (
                   <tr key={p.id} style={{ color: "#1e8e3e" }}>
                     <td>
                       {t("inv.paid")} · {t(`inv.m.${p.method}` as MessageKey)} · {p.paidOn}
                       {p.reference ? ` · ${p.reference}` : ""}
+                      {p.amountMinor > (p.refundedMinor ?? 0) && (
+                        <button
+                          type="button"
+                          className="no-print"
+                          style={{ ...btn, minHeight: 26, padding: "1px 8px", marginLeft: 8 }}
+                          aria-label={`${t("inv.refund")}: ${money(p.amountMinor)} · ${p.paidOn}`}
+                          onClick={() => setGiving(p)}
+                        >
+                          {t("inv.refund")}
+                        </button>
+                      )}
                     </td>
-                    <td style={{ textAlign: "right" }}>−{money(p.amountMinor)}</td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>−{money(p.amountMinor)}</td>
                   </tr>
                 ))}
+                {i.refunds?.map((r) => (
+                  <tr key={r.id} style={{ color: "#b3261e" }}>
+                    <td>
+                      {t("inv.refunded")} · {t(`inv.m.${r.method}` as MessageKey)} · {r.refundedOn} · {r.reason}
+                      {r.reference ? ` · ${r.reference}` : ""}
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>+{money(r.amountMinor)}</td>
+                  </tr>
+                ))}
+                {(i.creditedMinor ?? 0) > 0 && (
+                  <tr>
+                    <td>{t("inv.credited")}</td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>−{money(i.creditedMinor ?? 0)}</td>
+                  </tr>
+                )}
                 <tr style={{ fontWeight: 700 }}>
                   <td>{t("inv.balance")}</td>
-                  <td style={{ textAlign: "right" }} data-testid="inv-balance">
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }} data-testid="inv-balance">
                     {money(i.balanceMinor)}
                   </td>
                 </tr>
               </tbody>
             </table>
             {i.voidReason && <p style={{ margin: 0 }}>🚫 {i.voidReason}</p>}
-            {(i.status === "sent" || i.status === "partially_paid") && (
+            {giving && (
+              <RefundForm
+                key={giving.id}
+                payment={giving}
+                currency={i.currency}
+                emailed={Boolean(i.clientEmail)}
+                busy={act.isPending}
+                onCancel={() => setGiving(null)}
+                onSave={(body) => act.mutate({ path: "/refunds", body }, { onSuccess: () => setGiving(null) })}
+              />
+            )}
+            {!giving && (i.status === "sent" || i.status === "partially_paid") && (
               <form
                 style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, alignItems: "end" }}
                 onSubmit={(e) => {
@@ -391,6 +452,137 @@ function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** FR-10.7: give back all or part of one payment, and say whether the client owes it again. */
+function RefundForm({
+  payment: p,
+  currency,
+  emailed,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  payment: Payment;
+  currency: string;
+  emailed: boolean;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (body: object) => void;
+}) {
+  const { t, lang } = useI18n();
+  const left = p.amountMinor - (p.refundedMinor ?? 0);
+  const [f, setF] = useState({
+    amount: (left / 100).toFixed(2),
+    method: p.method,
+    on: today(),
+    reason: "",
+    reference: "",
+    owedAgain: false,
+  });
+  const amountMinor = toMinor(f.amount, currency) ?? 0;
+  const tooMuch = amountMinor > left;
+  return (
+    <form
+      aria-label={t("inv.refundTitle")}
+      className="no-print"
+      style={{ display: "grid", gap: 10, padding: 12, borderRadius: 10, background: "#f3f1ea" }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (amountMinor < 1 || tooMuch) return;
+        onSave({
+          paymentId: p.id,
+          amountMinor,
+          method: f.method,
+          refundedOn: f.on,
+          reason: f.reason,
+          reference: f.reference || null,
+          owedAgain: f.owedAgain,
+        });
+      }}
+    >
+      <b>{t("inv.refundTitle")}</b>
+      <p style={{ margin: 0, fontSize: 13 }}>
+        {t(p.method === "sslcommerz" ? "inv.refundOnline" : "inv.refundHow")}
+        {emailed ? ` ${t("inv.refundEmail")}` : ""}
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+        <label style={field}>
+          {t("inv.amount")}
+          <input
+            required
+            inputMode="decimal"
+            value={f.amount}
+            aria-invalid={tooMuch}
+            onChange={(e) => setF({ ...f, amount: e.target.value })}
+            style={input}
+          />
+        </label>
+        <label style={field}>
+          {t("inv.method")}
+          <select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} style={input}>
+            {["cash", "bank", "bkash", "nagad", ...(p.method === "sslcommerz" ? ["sslcommerz"] : [])].map((m) => (
+              <option key={m} value={m}>
+                {t((m === "sslcommerz" ? "bill.m.sslcommerz" : `inv.m.${m}`) as MessageKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={field}>
+          {t("inv.refundOn")}
+          <input
+            type="date"
+            required
+            min={p.paidOn}
+            max={today()}
+            value={f.on}
+            onChange={(e) => setF({ ...f, on: e.target.value })}
+            style={input}
+          />
+        </label>
+      </div>
+      {tooMuch && (
+        <p role="alert" style={{ margin: 0, color: "#b3261e", fontSize: 13 }}>
+          {t("inv.refundMax").replace("{amount}", formatMoney(left, currency, lang))}
+        </p>
+      )}
+      <label style={field}>
+        {t("inv.refundWhy")}
+        <input
+          required
+          minLength={3}
+          maxLength={200}
+          value={f.reason}
+          onChange={(e) => setF({ ...f, reason: e.target.value })}
+          style={input}
+        />
+      </label>
+      <label style={field}>
+        {t("inv.reference")}
+        <input
+          maxLength={120}
+          value={f.reference}
+          onChange={(e) => setF({ ...f, reference: e.target.value })}
+          style={input}
+        />
+      </label>
+      <label style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 14 }}>
+        <input type="checkbox" checked={f.owedAgain} onChange={(e) => setF({ ...f, owedAgain: e.target.checked })} />
+        <span>
+          {t("inv.owedAgain")}
+          <small style={{ display: "block", color: "var(--color-muted)" }}>{t("inv.owedAgainHelp")}</small>
+        </span>
+      </label>
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        <button type="button" style={btn} onClick={onCancel}>
+          {t("pipeline.cancel")}
+        </button>
+        <button type="submit" style={primaryBtn} disabled={busy || tooMuch || amountMinor < 1}>
+          {t("inv.refundSave")}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { QueueDefinition } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { formatMoney } from "@rally/shared";
-import { invoiceNumber } from "./db/invoices.js";
+import { invoiceNumber, stillToPay } from "./db/invoices.js";
 import type { Mailer } from "./mail.js";
 
 /** FR-10.10: reminders 1, 3 and 7 days after the due date, at 10:00 Dhaka. They stop once paid or voided. */
@@ -39,7 +39,7 @@ export async function runOverdue(deps: { pool: DbPool; mailer: Mailer }, job: Ov
   if (!r || (r.status !== "sent" && r.status !== "partially_paid")) return "stopped" as const;
   const due = r.due_date instanceof Date ? r.due_date : new Date(`${r.due_date as string}T00:00:00`);
   const dueDay = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
-  const balance = Number(r.total_minor) - Number(r.paid_minor);
+  const balance = stillToPay(r);
   if (r.client_email) {
     const number = invoiceNumber(r.year as number, r.seq as number);
     await deps.mailer({

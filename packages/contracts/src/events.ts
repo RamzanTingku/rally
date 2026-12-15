@@ -326,6 +326,21 @@ export const paymentSucceeded = defineEvent({
   }),
 });
 
+export const paymentRefunded = defineEvent({
+  type: "payment.refunded",
+  version: 1,
+  source: "money",
+  description: "The agency gave a client back all or part of a payment (FR-10.7).",
+  data: z.object({
+    refundId: id,
+    paymentId: id,
+    invoiceId: id,
+    amount: money,
+    method: z.string(),
+    reason: z.string(),
+  }),
+});
+
 export const paymentSubscriptionPaid = defineEvent({
   type: "payment.subscription-paid",
   version: 1,
@@ -370,6 +385,7 @@ export const EVENTS = [
   incidentCreated,
   invoiceIssued,
   paymentSucceeded,
+  paymentRefunded,
   invoicePaid,
   expenseRecorded,
   billPaid,

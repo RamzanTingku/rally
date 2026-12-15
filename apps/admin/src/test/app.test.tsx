@@ -1066,6 +1066,89 @@ describe("invoices (FR-10.2)", () => {
   });
 });
 
+describe("refunds (FR-10.7)", () => {
+  it("gives back part of a payment, refuses too much, and shows sums that add up", async () => {
+    let back = 0;
+    const inv = () => ({
+      id: "i_1",
+      number: "INV-2026-0001",
+      quoteId: null,
+      clientName: "Farhana Akter",
+      clientEmail: "farhana@example.test",
+      title: "Wedding deposit",
+      currency: "BDT",
+      issueDate: "2026-12-01",
+      dueDate: "2026-12-20",
+      status: "paid",
+      overdue: false,
+      subtotalMinor: 10_000_000,
+      vatMinor: 0,
+      totalMinor: 10_000_000,
+      paidMinor: 10_000_000 - back,
+      creditedMinor: back,
+      balanceMinor: 0,
+      voidReason: null,
+      lines: [],
+      payments: [
+        {
+          id: "p_1",
+          amountMinor: 10_000_000,
+          method: "sslcommerz",
+          paidOn: "2026-12-02",
+          reference: "V1",
+          refundedMinor: back,
+        },
+      ],
+      refunds: back
+        ? [
+            {
+              id: "r_1",
+              amountMinor: back,
+              method: "sslcommerz",
+              refundedOn: "2026-12-12",
+              reason: "Cancelled",
+              reference: null,
+            },
+          ]
+        : [],
+    });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/invoices": () => ({ status: 200, body: { invoices: [inv()] } }),
+      "/invoices/i_1": () => ({ status: 200, body: inv() }),
+      "/invoices/i_1/refunds": () => {
+        back = 4_000_000;
+        return { status: 200, body: inv() };
+      },
+      "/reminders/due": () => ({ status: 200, body: { reminders: [] } }),
+    });
+    render(<App history={at("/finance")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.click(await screen.findByText("INV-2026-0001"));
+    const dialog = await screen.findByRole("dialog", { name: "INV-2026-0001" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: /^Refund:/ }));
+    const form = within(within(dialog).getByRole("form", { name: "Give money back" }));
+    expect(form.getByText(/SSLCommerz panel first.*gets an email/)).toBeTruthy();
+    fireEvent.change(form.getByLabelText("Amount (৳)"), { target: { value: "100001" } });
+    expect(form.getByRole("alert").textContent).toContain("100,000.00");
+    expect((form.getByRole("button", { name: "Record refund" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(form.getByLabelText("Amount (৳)"), { target: { value: "40000" } });
+    fireEvent.change(form.getByLabelText("Why? The client sees this"), { target: { value: "Cancelled" } });
+    fireEvent.click(form.getByRole("button", { name: "Record refund" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/invoices/i_1/refunds")?.body).toMatchObject({
+        paymentId: "p_1",
+        amountMinor: 4_000_000,
+        method: "sslcommerz",
+        reason: "Cancelled",
+        owedAgain: false,
+      }),
+    );
+    expect((await within(dialog).findByText(/^Refunded/)).textContent).toContain("Cancelled");
+    expect(within(dialog).getByText("Taken off this invoice").parentElement!.textContent).toContain("40,000.00");
+    expect(within(dialog).queryByRole("form", { name: "Give money back" })).toBeNull();
+  });
+});
+
 describe("vendor bills (FR-7.5)", () => {
   it("shows what is owed by age, highlights late bills and pays part of one", async () => {
     const bill = {

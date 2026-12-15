@@ -291,7 +291,7 @@ export default async function QuotePage({
                     {i.overdue ? ` · ${t("overdue")}` : ""}
                   </div>
                 </div>
-                <div style={amount}>{i.status === "paid" ? `✓ ${money(i.totalMinor)}` : money(i.balanceMinor)}</div>
+                <div style={amount}>{i.status === "paid" ? `✓ ${money(i.paidMinor)}` : money(i.balanceMinor)}</div>
                 {i.status !== "paid" && q.quoteId && canPayOnline && (
                   <form action={payOnline.bind(null, token, q.quoteId, i.number)} className="no-print">
                     <button type="submit" style={payButton}>

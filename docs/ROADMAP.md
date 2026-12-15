@@ -9,7 +9,7 @@ Where Rally is today and what comes after the MVP. The full task list lives on t
 
 Built and running locally: agency sign-up and trial, team and roles, branding, enquiry forms, live inbox,
 pipeline, assignment rules, duplicates, CSV, clients, catalogue, quotes with versions, booking page,
-SSLCommerz sandbox payments, events (agenda, tasks, guests, RSVP, vendors, purchase orders, documents),
+SSLCommerz sandbox payments, refunds, events (agenda, tasks, guests, RSVP, vendors, purchase orders, documents),
 expenses with approvals, splits and rebilling, budgets, reimbursements, invoices, ledger, profit per event,
 dashboard, audit log, English and Bangla, demo agency, AI help (quote from a message, reply writer, receipt
 reader, ask your business). See [FEATURE-STORY.md](FEATURE-STORY.md).
@@ -20,7 +20,7 @@ reader, ask your business). See [FEATURE-STORY.md](FEATURE-STORY.md).
 |---|---|---|---|
 | 1 | **Dev environment online** (Render + Vercel + Aiven/Neon + Brevo + R2) | Show Rally to agencies and testers on a real address | 1 |
 | 2 | **CI deploy pipeline** with smoke test and rollback | Every merge to `main` reaches dev safely | 1 |
-| 3 | **Finish the MVP stories**: shared documents on the booking page and vendor link, form builder fields, refunds and daily reconciliation | Close the half-built stories | 3 |
+| 3 | **Finish the MVP stories**: shared documents on the booking page and vendor link, form builder fields, refunds through SSLCommerz's own API and daily reconciliation | Close the half-built stories | 3 |
 | 4 | **WhatsApp and Facebook** (Cloud API, WhatsApp Flows, Lead Ads, Messenger) | Most enquiries start there | 6 |
 | 5 | **Subscription billing** for agencies, plan upgrades, trial reminders | Rally earns money | 3 |
 | 6 | **Platform console** for us: agencies, plans, usage, support | Run the business | 2 |
