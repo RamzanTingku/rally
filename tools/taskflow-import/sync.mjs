@@ -35,7 +35,7 @@ import { epics, REPO, STORY_POINTS, tickets } from "./rally-tasks.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const args = parseArgs(process.argv.slice(2));
-const API = String(args.api ?? process.env.TASKFLOW_API ?? "https://taskflow-api-0f7w.onrender.com").replace(/\/+$/, "");
+const API = String(args.api ?? process.env.TASKFLOW_API ?? "https://taskflow-api-l9nr.onrender.com").replace(/\/+$/, "");
 const WEB = String(args.web ?? process.env.TASKFLOW_WEB ?? "https://taskflow-ramzan.vercel.app").replace(/\/+$/, "");
 const NAME = String(args.name ?? "Rally");
 const KEY = String(args.key ?? "RLY");
