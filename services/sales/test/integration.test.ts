@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ulid } from "ulid";
 import { ensureBusTables, migrateWithLock } from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
+import type { Ai, AiRequest } from "@rally/service-kit";
 import { testService } from "@rally/service-kit/testing";
 import { salesService } from "../src/service.js";
 import { memoryMailer } from "../src/mail.js";
@@ -749,6 +750,80 @@ describe.runIf(() => available)("the client accepts or asks for changes (FR-4.6,
       payload: { name: "Arif Hossain", agree: true },
     });
     expect(r.statusCode).toBe(409);
+    await app.close();
+  });
+});
+
+describe.runIf(() => available)("a quote from a pasted message (FR-16.1)", () => {
+  const answer = {
+    clientName: "Tania Hossain",
+    phone: "01712345678",
+    email: "not an email",
+    eventType: "wedding",
+    title: "Wedding reception",
+    eventDate: "2027-02-12",
+    guests: 300,
+    budget: 500_000,
+    lines: [] as { ref: string; quantity: number; reason: string }[],
+    notInCatalogue: ["Fireworks"],
+  };
+
+  it("uses only this agency's items at catalogue prices, saves nothing, and keeps costs from the AI", async () => {
+    const asked: AiRequest<never>[] = [];
+    const ai = {
+      ask: async (r: AiRequest<never>) => {
+        asked.push(r);
+        const refs = (r.data.catalogue as { ref: string; name: string }[]).map((c) => c.ref);
+        // The model repeats a line, makes one up and asks for a silly quantity.
+        return {
+          ...answer,
+          lines: [...refs, refs[0]!, "i99"].map((ref) => ({ ref, quantity: 2, reason: "asked for it" })),
+        };
+      },
+    } as unknown as Ai;
+    const { app, contextHeaders } = await testService(salesService({ mailer, ai }), { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId });
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    const item = (headers: Record<string, string>, payload: object) =>
+      app.inject({ method: "POST", url: "/v1/catalog/items", headers, payload });
+    await item(as, { name: "Kacchi dinner", unit: "per_guest", costMinor: 90_000, priceMinor: 125_000 });
+    await item(as, { name: "Stage", unit: "each", costMinor: 4_000_000, priceMinor: 5_500_000 });
+    await item(other, { name: "Someone else's secret item", unit: "each", costMinor: 1, priceMinor: 2 });
+
+    const r = await app.inject({
+      method: "POST",
+      url: "/v1/quotes/ai-draft",
+      headers: as,
+      payload: { message: "Apu, 12 Feb e 300 joner biye, stage ar kacchi lagbe" },
+    });
+    expect(r.statusCode).toBe(200);
+    const d = r.json();
+    expect(d.lines.map((l: { name: string; qtyMilli: number }) => [l.name, l.qtyMilli])).toEqual([
+      ["Kacchi dinner", 1000],
+      ["Stage", 2000],
+    ]);
+    // (300 x 1,250 + 2 x 55,000) + 15% VAT
+    expect(d.totalMinor).toBe(55_775_000);
+    expect(d).toMatchObject({ guests: 300, budgetMinor: 50_000_000, clientEmail: null, notInCatalogue: ["Fireworks"] });
+    const sent = JSON.stringify(asked[0]!.data);
+    expect(sent).not.toContain("secret");
+    expect(sent).not.toMatch(/cost|9_?0_?000|4000000/i);
+    expect((await app.inject({ method: "GET", url: "/v1/quotes", headers: as })).json().quotes).toEqual([]);
+    await app.close();
+  });
+
+  it("says so when AI is off", async () => {
+    const { app, contextHeaders } = await testService(salesService({ mailer, ai: null }), { pool });
+    const headers = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    expect((await app.inject({ method: "GET", url: "/v1/ai", headers })).json()).toEqual({ enabled: false });
+    const r = await app.inject({
+      method: "POST",
+      url: "/v1/quotes/ai-draft",
+      headers,
+      payload: { message: "A wedding" },
+    });
+    expect(r.statusCode).toBe(503);
     await app.close();
   });
 });

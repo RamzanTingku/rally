@@ -11,7 +11,8 @@ Built and running locally: agency sign-up and trial, team and roles, branding, e
 pipeline, assignment rules, duplicates, CSV, clients, catalogue, quotes with versions, booking page,
 SSLCommerz sandbox payments, events (agenda, tasks, guests, RSVP, vendors, purchase orders, documents),
 expenses with approvals, splits and rebilling, budgets, reimbursements, invoices, ledger, profit per event,
-dashboard, audit log, English and Bangla, demo agency. See [FEATURE-STORY.md](FEATURE-STORY.md).
+dashboard, audit log, English and Bangla, demo agency, AI help (quote from a message, reply writer, receipt
+reader, ask your business). See [FEATURE-STORY.md](FEATURE-STORY.md).
 
 ## Next: in order
 
@@ -36,7 +37,7 @@ dashboard, audit log, English and Bangla, demo agency. See [FEATURE-STORY.md](FE
 - Agency custom domains for forms and the booking page
 - Data export and account deletion for agencies
 - Stripe for agencies outside Bangladesh
-- AI help: draft quotes from an enquiry, summarise a lead's history
+- More AI help: summarise a lead's history, suggest vendors for an event, warn about a budget likely to run over
 
 ## How we decide
 

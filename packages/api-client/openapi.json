@@ -117,6 +117,36 @@
         ]
       }
     },
+    "/v1/ai": {
+      "get": {
+        "operationId": "sales_getAi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Whether AI help is switched on here",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/audit-log": {
       "get": {
         "operationId": "reports_getAuditLog",
@@ -5353,6 +5383,115 @@
         ]
       }
     },
+    "/v1/expenses/read-receipt": {
+      "post": {
+        "operationId": "money_postExpensesReadReceipt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "image": {
+                    "maxLength": 4000000,
+                    "pattern": "^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountMinor": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "found": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "cash",
+                            "bank",
+                            "bkash",
+                            "nagad",
+                            "sslcommerz"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "paidOn": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "paidTo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "found",
+                    "paidTo",
+                    "description",
+                    "amountMinor",
+                    "currency",
+                    "paidOn",
+                    "method"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read a photo of a receipt and suggest the expense; nothing is saved",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/v1/expenses/{id}": {
       "delete": {
         "operationId": "money_deleteExpensesId",
@@ -8271,6 +8410,107 @@
         "tags": [
           "leads"
         ]
+      },
+      "post": {
+        "operationId": "leads_postLeads",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "answers": {
+                    "default": {},
+                    "properties": {
+                      "eventDate": {
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "type": "string"
+                      },
+                      "eventType": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "guests": {
+                        "maximum": 100000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "message": {
+                        "maxLength": 4000,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "format": "email",
+                            "maxLength": 254,
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "phone": {
+                    "maxLength": 20,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add one enquiry by hand, such as from a phone call or a chat message",
+        "tags": [
+          "leads"
+        ]
       }
     },
     "/v1/leads/assignment-rules": {
@@ -8983,6 +9223,81 @@
           }
         },
         "summary": "One enquiry with its timeline",
+        "tags": [
+          "leads"
+        ]
+      }
+    },
+    "/v1/leads/{id}/ai-reply": {
+      "post": {
+        "description": "The client's first name, their answers and what they already know about go to the AI provider. Their phone, email and the agency's internal notes never do.",
+        "operationId": "leads_postLeadsIdAiReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "goal": {
+                    "maxLength": 300,
+                    "type": "string"
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "bn"
+                    ],
+                    "type": "string"
+                  },
+                  "signAs": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "language",
+                  "signAs"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "reply": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reply"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Draft the next message to this client; nothing is sent",
         "tags": [
           "leads"
         ]
@@ -11642,6 +11957,194 @@
         ]
       }
     },
+    "/v1/quotes/ai-draft": {
+      "post": {
+        "description": "Works with Bangla, English and a mix. Only the agency's own catalogue items are suggested, at catalogue prices. The message and the catalogue's names go to the AI provider; costs and other clients never do.",
+        "operationId": "sales_postQuotesAiDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "message": {
+                    "maxLength": 4000,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "budgetMinor": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "eventDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "eventType": {
+                      "type": "string"
+                    },
+                    "guests": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogItemId": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "section": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "unit": {
+                            "enum": [
+                              "each",
+                              "per_guest",
+                              "per_day",
+                              "per_hour"
+                            ],
+                            "type": "string"
+                          },
+                          "unitCostMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "section",
+                          "catalogItemId",
+                          "name",
+                          "description",
+                          "unit",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "unitCostMinor",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notInCatalogue": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "clientName",
+                    "clientPhone",
+                    "clientEmail",
+                    "eventType",
+                    "title",
+                    "eventDate",
+                    "guests",
+                    "budgetMinor",
+                    "lines",
+                    "notInCatalogue",
+                    "totalMinor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read a client's message and suggest an enquiry and quote lines; nothing is saved",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes/{id}": {
       "get": {
         "operationId": "sales_getQuotesId",
@@ -13783,6 +14286,160 @@
         "summary": "Mark a reminder as handled",
         "tags": [
           "leads"
+        ]
+      }
+    },
+    "/v1/reports/ask": {
+      "post": {
+        "description": "Only the question and today's date go to the AI provider. No records do, and the figures are never the AI's.",
+        "operationId": "reports_postReportsAsk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "question": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "about": {
+                      "enum": [
+                        "events",
+                        "quotes",
+                        "enquiries",
+                        "money"
+                      ],
+                      "type": "string"
+                    },
+                    "direction": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "in",
+                            "out"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "from": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "groupBy": {
+                      "enum": [
+                        "none",
+                        "month",
+                        "type",
+                        "status",
+                        "channel",
+                        "name"
+                      ],
+                      "type": "string"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "lossOnly": {
+                      "type": "boolean"
+                    },
+                    "measure": {
+                      "enum": [
+                        "count",
+                        "value",
+                        "cost",
+                        "profit"
+                      ],
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "order": {
+                      "enum": [
+                        "highest",
+                        "lowest",
+                        "newest"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "understood": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "understood",
+                    "title",
+                    "about",
+                    "from",
+                    "to",
+                    "status",
+                    "type",
+                    "name",
+                    "direction",
+                    "lossOnly",
+                    "measure",
+                    "groupBy",
+                    "order",
+                    "limit"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Turn a question into a report plan",
+        "tags": [
+          "reports"
         ]
       }
     },

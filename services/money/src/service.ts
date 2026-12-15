@@ -1,7 +1,8 @@
 import { expenseOnBillPaid } from "./bills.js";
 import { ledgerRoutes } from "./ledger.js";
 import { reimbursementRoutes } from "./reimbursements.js";
-import { defineService, type QueueDefinition } from "@rally/service-kit";
+import { aiFromEnv, defineService, type Ai, type QueueDefinition } from "@rally/service-kit";
+import { receiptRoutes } from "./receipt.js";
 import { claimRoutes } from "./claims.js";
 import { expenseRoutes } from "./expenses.js";
 import { mailerFromEnv, type Mailer } from "./mail.js";
@@ -15,7 +16,7 @@ import { scheduleOnAcceptance } from "./schedule.js";
  * Payment providers, invoices, orders, payments, refunds, ledger, expenses and profit (FR-10, FR-11).
  * Owns the Postgres schema `rally_money`, reached as role `rally_money`; no other service reads it (ADR-017).
  */
-export const moneyService = (opts: { mailer?: Mailer; gateway?: SslcommerzClient | null } = {}) =>
+export const moneyService = (opts: { mailer?: Mailer; ai?: Ai | null; gateway?: SslcommerzClient | null } = {}) =>
   defineService({
     name: "money",
     port: 4107,
@@ -29,6 +30,7 @@ export const moneyService = (opts: { mailer?: Mailer; gateway?: SslcommerzClient
       invoiceRoutes(v1, { pool });
       claimRoutes(v1, { pool });
       expenseRoutes(v1, { pool });
+      receiptRoutes(v1, { ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env) });
       ledgerRoutes(v1, { pool });
       reimbursementRoutes(v1, { pool });
       const cfg = sslcommerzFromEnv(env);

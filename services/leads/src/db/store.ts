@@ -122,6 +122,7 @@ export interface ImportRow {
   email: string | undefined;
   stage: Stage;
   tags: string[];
+  answers?: Record<string, unknown>;
 }
 
 /**
@@ -187,6 +188,32 @@ export async function recordQuoteEvent(
       [ulid(), tenantId, leadId, JSON.stringify({ from, to: move.to })],
     );
   }
+}
+
+/** A lead typed or imported by the agency; a known phone number keeps its contact. */
+async function insertByHand(
+  tx: DbClient,
+  c: { tenantId: string; row: ImportRow; actorUserId: string; channel: "import" | "manual" },
+): Promise<string> {
+  const { row: r } = c;
+  const { rows } = await tx.query<{ id: string }>(
+    `INSERT INTO contacts (id, tenant_id, name, phone, email) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE(contacts.email, EXCLUDED.email)
+     RETURNING id`,
+    [ulid(), c.tenantId, r.name, r.phone, r.email ?? null],
+  );
+  const leadId = ulid();
+  await tx.query(
+    `INSERT INTO leads (id, tenant_id, contact_id, channel, stage, answers, tags)
+     VALUES ($1, $2, $3, 'manual', $4, $5, $6::varchar[])`,
+    [leadId, c.tenantId, rows[0]!.id, r.stage, JSON.stringify(r.answers ?? {}), r.tags],
+  );
+  await tx.query(
+    "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'submitted', $4, $5)",
+    [ulid(), c.tenantId, leadId, JSON.stringify({ channel: c.channel }), c.actorUserId],
+  );
+  await publish(tx, leadCreated, { leadId, channel: "manual" }, { tenantId: c.tenantId });
+  return leadId;
 }
 
 /** Reads and writes rally_leads. Every query names the tenant. */
@@ -440,27 +467,14 @@ export function leadStore(pool: DbPool) {
      */
     async importLeads(c: { tenantId: string; rows: ImportRow[]; actorUserId: string }): Promise<number> {
       return withTransaction(pool, async (tx) => {
-        for (const r of c.rows) {
-          const { rows } = await tx.query<{ id: string }>(
-            `INSERT INTO contacts (id, tenant_id, name, phone, email) VALUES ($1, $2, $3, $4, $5)
-             ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE(contacts.email, EXCLUDED.email)
-             RETURNING id`,
-            [ulid(), c.tenantId, r.name, r.phone, r.email ?? null],
-          );
-          const leadId = ulid();
-          await tx.query(
-            `INSERT INTO leads (id, tenant_id, contact_id, channel, stage, answers, tags)
-             VALUES ($1, $2, $3, 'manual', $4, '{}'::jsonb, $5::varchar[])`,
-            [leadId, c.tenantId, rows[0]!.id, r.stage, r.tags],
-          );
-          await tx.query(
-            "INSERT INTO lead_events (id, tenant_id, lead_id, kind, data, actor_user_id) VALUES ($1, $2, $3, 'submitted', $4, $5)",
-            [ulid(), c.tenantId, leadId, JSON.stringify({ channel: "import" }), c.actorUserId],
-          );
-          await publish(tx, leadCreated, { leadId, channel: "manual" }, { tenantId: c.tenantId });
-        }
+        for (const r of c.rows) await insertByHand(tx, { ...c, row: r, channel: "import" });
         return c.rows.length;
       });
+    },
+
+    /** One enquiry that came by phone, in person or as a chat message. */
+    async addLead(c: { tenantId: string; row: ImportRow; actorUserId: string }): Promise<string> {
+      return withTransaction(pool, (tx) => insertByHand(tx, { ...c, channel: "manual" }));
     },
 
     /**

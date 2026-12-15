@@ -8,6 +8,7 @@ import { useCatalog } from "./catalogue";
 import { MarginApproval, QuoteApprovals } from "./margin";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
+import { MessageToQuote, useAiOn } from "./ai";
 import { backdrop, btn, field, input, panelBox, primaryBtn, StagePill } from "./ui";
 
 type Status = "draft" | "sent" | "accepted" | "declined" | "expired" | "revised";
@@ -94,6 +95,9 @@ export function QuotesPage() {
   const { session } = useSession();
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
+  const [reading, setReading] = useState(false);
+  const aiOn = useAiOn();
+  const agency = useAgency();
   const navigate = useNavigate();
   const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
   const quotes = useQuery({
@@ -109,9 +113,16 @@ export function QuotesPage() {
           <h1 style={{ fontFamily: "var(--font-heading)" }}>{t("nav.quotes")}</h1>
           <p className="r-sub">{t("quote.lead")}</p>
         </div>
-        <button type="button" style={primaryBtn} onClick={() => setCreating(true)}>
-          {t("quote.new")}
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          {aiOn && (
+            <button type="button" style={btn} onClick={() => setReading(true)}>
+              ✨ {t("ai.fromMessage")}
+            </button>
+          )}
+          <button type="button" style={primaryBtn} onClick={() => setCreating(true)}>
+            {t("quote.new")}
+          </button>
+        </div>
       </header>
       <QuoteApprovals />
       <input
@@ -183,6 +194,13 @@ export function QuotesPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {reading && (
+        <MessageToQuote
+          currency={agency.data?.currency ?? "BDT"}
+          onClose={() => setReading(false)}
+          onCreated={(id) => void navigate({ to: "/quotes/$quoteId", params: { quoteId: id } })}
+        />
       )}
       {creating && (
         <NewQuoteDialog

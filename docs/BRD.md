@@ -434,6 +434,7 @@ Priorities use MoSCoW: **M** must have, **S** should have, **C** could have.
 | BR-39 | Apps | Rally is available in Bangla and English | Usable by every staff member | S | — |
 | BR-40 | Sales | Customers browse the agency's events on a public storefront with a rich gallery and full details, and book in a few taps without an account | More bookings with less back-and-forth | M | G1, G5 |
 | BR-41 | Sales | The storefront fits the agency's kind of business (tours, weddings, corporate, concerts) | Each agency looks like a specialist | S | G1 |
+| BR-42 | Sales, Finance | AI prepares quotes, replies, expenses and reports for the team to check | Less typing, faster answers to clients, and no figures made up by a machine | S | G1 |
 
 ## 10. Business rules
 | ID | Rule |

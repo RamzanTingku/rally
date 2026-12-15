@@ -3,7 +3,7 @@ import { EventDocuments } from "./documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { formatMoney, toMinor } from "@rally/shared";
+import { formatMoney, fromMinor, toMinor } from "@rally/shared";
 import { api } from "./api";
 import { RunSheetButton } from "./run-sheet";
 import { EventVendors } from "./vendors";
@@ -13,6 +13,7 @@ import { EventTickets } from "./tickets";
 import type { Invoice } from "./finance";
 import { useI18n, type MessageKey } from "./i18n";
 import { useSession } from "./session";
+import { ReceiptReader, useAiOn } from "./ai";
 import { btn, field, input, primaryBtn, StagePill } from "./ui";
 
 type Status = "planning" | "confirmed" | "live" | "completed" | "closed" | "cancelled";
@@ -516,6 +517,7 @@ function Expenses({ eventId, currency, clientName }: { eventId: string; currency
   });
   // FR-11.2: the recorder fixes a rejected or waiting expense and sends it again.
   const [fixing, setFixing] = useState<string | null>(null);
+  const aiOn = useAiOn();
   const done = () => {
     void qc.invalidateQueries({ queryKey: key });
     // A budget warning is written once the events service hears of the expense: look again shortly after.
@@ -634,6 +636,22 @@ function Expenses({ eventId, currency, clientName }: { eventId: string; currency
           </button>
         </div>
       ))}
+      {aiOn && (
+        <ReceiptReader
+          currency={currency}
+          onRead={(r) =>
+            setF((x) => ({
+              ...x,
+              description: r.description ?? x.description,
+              paidTo: r.paidTo ?? x.paidTo,
+              amount:
+                r.amountMinor && (!r.currency || r.currency === currency) ? fromMinor(r.amountMinor, currency) : "",
+              paidOn: r.paidOn ?? x.paidOn,
+              method: r.method ?? x.method,
+            }))
+          }
+        />
+      )}
       <form
         style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}
         onSubmit={(ev) => {

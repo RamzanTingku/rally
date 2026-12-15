@@ -67,6 +67,8 @@ services:
       # SSLCommerz SANDBOX store; the API refuses to start with SSLCOMMERZ_LIVE=true outside live
       - { key: SSLCOMMERZ_STORE_ID, sync: false }
       - { key: SSLCOMMERZ_STORE_PASSWORD, sync: false }
+      # AI help; leave empty to keep it off (docs/AI.md)
+      - { key: AI_API_KEY, sync: false }
 
   - type: keyvalue
     name: rally-redis-dev

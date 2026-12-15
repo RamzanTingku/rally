@@ -25,6 +25,7 @@ This manual explains how to use Rally, step by step, in plain language. It is fo
 17. [From quote to paid booking: step-by-step tutorials](#17-from-quote-to-paid-booking-step-by-step-tutorials)
 18. [Common questions](#18-common-questions)
 19. [Try it with the demo agency](#19-try-it-with-the-demo-agency)
+20. [AI help: quotes, replies, receipts and questions](#20-ai-help-quotes-replies-receipts-and-questions)
 
 ---
 
@@ -635,3 +636,46 @@ If someone has set up Rally on a computer for you (see the [technical guide](OPE
   6. Open **Events** → **Wedding reception**: tick a checklist task, book the photographer, add an expense and watch **Expected profit**.
   7. Open **Finance** and verify the payment waiting under **Payments to check**.
   8. Then follow the five tutorials in [section 17](#17-from-quote-to-paid-booking-step-by-step-tutorials) with that enquiry: make a quote, send it as a link, open the link in a private window to accept it, and record the deposit in **Finance**.
+
+## 20. AI help: quotes, replies, receipts and questions
+
+Rally can do some of the typing for you. **Always check what it prepares.** Nothing is saved or sent until you click.
+If you don't see these buttons, AI help isn't switched on for your Rally.
+
+### Make a quote from a client's message
+
+1. Open **Quotes** and click **Quote from a message**.
+2. Paste the message from WhatsApp or Facebook. Bangla, English or a mix is fine. Click **Read the message**.
+3. Check the client, phone, date and guests, and fix anything that's wrong.
+4. Untick any item you don't want. Prices come from your catalogue. Things the client asked for that you don't sell are listed below.
+5. Click **Create draft**. Rally makes the quote, and an enquiry too if there is a phone number.
+
+It works best when your catalogue is filled in, because Rally only suggests items from it.
+
+### Write a reply to a client
+
+1. Open **Pipeline** and click the enquiry.
+2. Under **Write a reply**, type what you want to say if you have something in mind, such as "ask if the hall is booked". Choose Bangla or English.
+3. Click **Write a draft**, then change it as you like.
+4. Click **Open in WhatsApp** to send it yourself, or **Copy**.
+
+### Read a receipt
+
+1. Open the event and go to **Expenses**.
+2. Click **Read a receipt** and take or choose a photo. Make sure the total is clear.
+3. Check the amount, date and payment method, then click **Add expense**.
+
+If the receipt is in another currency, the amount is left empty for you to fill in. The photo itself isn't kept.
+
+### Ask about your business
+
+1. Open **Reports** and type a question, such as "Which events lost money this year?", or click an example.
+2. Read the line under the title. It shows how Rally understood you: which records, dates and status.
+3. If that's not what you meant, ask again in other words.
+
+Rally works out the figures from your own records. The AI only chooses the report. You can ask about events, quotes, enquiries and payments.
+
+### What is shared with the AI service
+
+The message you paste, the receipt photo, or the question you type. Your costs, staff notes and other clients are never sent.
+When it writes a reply, the client's phone number and email are left out.

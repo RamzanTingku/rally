@@ -33,3 +33,5 @@ export * from "./money.js";
 export * from "./quote.js";
 export * from "./color.js";
 export * from "./plans.js";
+
+export { amountOf, runAsk, type AskAnswer, type AskPlan, type AskRow } from "./ask.js";
