@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm -w turbo run build --filter=@rally/admin",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/v1/:path*", "destination": "https://api-url.invalid/v1/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

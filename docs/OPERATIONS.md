@@ -300,7 +300,7 @@ Moved to **[ENVIRONMENTS.md](ENVIRONMENTS.md)**: setting up dev ([§4](ENVIRONME
 | `.env` (local) | Copied from `.env.example`. Local-only values plus keys from `pnpm keys:dev`. **Never commit it.** |
 | GitHub → Settings → Environments (`dev`, `live`) | Only what the deploy job needs, per environment: the Render deploy hook, the Vercel token and the addresses ([ENVIRONMENTS.md §4.8](ENVIRONMENTS.md#48-github-let-the-workflow-deploy-dev)) |
 | Render → Environment | Every API variable: database URLs, `REDIS_URL`, signing keys, provider keys. The full list is in [TDD §22.3](TDD.md#223-service-environment-variables) |
-| Vercel → Settings → Environment Variables | `VITE_API_URL` (admin), `RALLY_API_URL` (portal), monitoring keys |
+| GitHub → Settings → Environments | `API_URL`, `ADMIN_URL`, `PORTAL_URL` and the deploy secrets; the workflow passes the addresses to Vercel |
 | Your password manager | A copy of every production secret |
 
 Rules:
