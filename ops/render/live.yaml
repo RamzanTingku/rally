@@ -13,8 +13,9 @@ services:
     region: singapore
     dockerfilePath: ops/docker/services.Dockerfile
     dockerContext: .
-    # Every service in one process (bundle mode), with background jobs inside it.
-    dockerCommand: sh -c "cd services/bundle && exec node --import @rally/service-kit/instrument dist/main.js"
+    # Every service in one process (bundle mode), with background jobs inside it. Plain words only: Render
+    # doesn't keep the quotes of a `sh -c "…"` command.
+    dockerCommand: node --import ./packages/service-kit/dist/instrument.js services/bundle/dist/main.js
     healthCheckPath: /ready
     # Deploys go through .github/workflows/deploy.yml after CI passes, not on every push.
     autoDeploy: false
