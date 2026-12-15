@@ -226,6 +226,10 @@ export function documentRoutes(
       const { tenantId } = member(req);
       const d = await docOfEvent(tenantId, req.params.id, req.params.docId);
       await pool().query("DELETE FROM event_documents WHERE tenant_id = $1 AND id = $2", [tenantId, d.id]);
+      // The document is off the event either way; a file the store couldn't delete is logged, to clear up later.
+      await deps.files
+        ?.remove({ tenantId }, d.file_key)
+        .catch((err: unknown) => req.log.error({ err, key: d.file_key }, "could not delete a removed document's file"));
       return reply.code(204).send(null);
     },
   );

@@ -94,7 +94,7 @@ keys and the SSLCommerz sandbox, so nothing on dev can touch real money or real 
 
 - **Set it up once** (about an hour, free plans): [ENVIRONMENTS.md §4](ENVIRONMENTS.md#4-dev-set-up-once).
   In short: a free PostgreSQL server, Render (API + Redis from [`render.yaml`](../render.yaml)), Vercel
-  (admin and portal), Brevo (email), Cloudflare R2 (files), SSLCommerz sandbox.
+  (admin and portal), Brevo (email), Neon (database and files), SSLCommerz sandbox.
 - **Every day:** merge a pull request to `main`; Render and Vercel deploy it. Check `<api>/health` shows
   `"environment": "dev"` and the new `"version"`.
 - **Demo data:** sign up a demo agency on the dev admin, or run `pnpm seed:demo` against the dev API
@@ -110,7 +110,7 @@ Live is **not running yet**. Everything it needs is in the repository:
 When you decide to launch:
 
 1. **Get the accounts:** a paid PostgreSQL with daily backups, your own domain, Brevo sending from that domain,
-   an SSLCommerz **live** store (needs your trade licence and bank details), Cloudflare R2.
+   an SSLCommerz **live** store (needs your trade licence and bank details), file storage (Neon or Cloudflare R2).
 2. **Make fresh secrets** for live: new signing keys and database passwords. Never reuse dev's.
 3. **Create the `live` branch** from a `main` that has been checked on dev.
 4. **Create the services** from `ops/render/live.yaml` on Render and two new Vercel projects pointing at the
