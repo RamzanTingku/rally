@@ -1,4 +1,8 @@
 {
+  "home": {
+    "intro": "Your event agency uses Rally to send you quotes, invoices and event plans.",
+    "help": "To see yours, open the link your agency sent you by email or WhatsApp. Lost it? Ask your agency to send it again."
+  },
   "storefront": {
     "title": "{agency}",
     "intro": "Trips and events by {agency}. Offers arrive with the storefront tickets."
