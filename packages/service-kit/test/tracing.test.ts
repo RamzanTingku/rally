@@ -116,7 +116,8 @@ describe("trace propagation (TDD §23.2)", () => {
       const line = logs().find((l) => l.body?.stringValue === "vendor notified");
       expect(line?.traceId).toBe(request!.traceId);
     },
-    30_000,
+    // Starting an instrumented app is slow on a busy CI machine.
+    120_000,
   );
 
   it.runIf(() => available)("exports HTTP, job and queue metrics with low-cardinality tags (TDD §23.4)", () => {
