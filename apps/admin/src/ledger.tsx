@@ -9,6 +9,7 @@ import { btn, input } from "./ui";
 interface Entry {
   id: string;
   direction: "in" | "out";
+  refund?: boolean;
   date: string;
   amountMinor: number;
   currency: string;
@@ -55,7 +56,7 @@ export function Ledger() {
     const rows = entries.map((e) =>
       [
         e.date,
-        e.direction,
+        e.refund ? "refund" : e.direction,
         (e.amountMinor / 100).toFixed(2),
         e.currency,
         e.method,
@@ -167,9 +168,10 @@ export function Ledger() {
             <tbody>
               {entries.map((e) => (
                 <tr key={`${e.direction}-${e.id}`}>
-                  <td style={td}>{e.date}</td>
+                  <td style={{ ...td, whiteSpace: "nowrap" }}>{e.date}</td>
                   <td style={td}>
-                    <b>{e.party ?? "—"}</b> · {e.detail}
+                    <b>{e.party ?? "—"}</b> · {e.refund ? `${t("inv.refunded")} · ` : ""}
+                    {e.detail}
                     {e.reference ? <small style={{ color: "var(--color-muted)" }}> · {e.reference}</small> : null}
                   </td>
                   <td style={td}>{eventName(e.eventId) || "—"}</td>
@@ -178,12 +180,13 @@ export function Ledger() {
                     style={{
                       ...td,
                       textAlign: "right",
+                      whiteSpace: "nowrap",
                       fontWeight: 650,
-                      color: e.direction === "in" ? "#1e8e3e" : "#b3261e",
+                      color: e.direction === "in" && !e.refund ? "#1e8e3e" : "#b3261e",
                     }}
                   >
-                    {e.direction === "in" ? "+" : "−"}
-                    {money(e.amountMinor, e.currency)}
+                    {e.direction === "in" && !e.refund ? "+" : "−"}
+                    {money(Math.abs(e.amountMinor), e.currency)}
                   </td>
                 </tr>
               ))}

@@ -43,7 +43,10 @@ export const invoices = pgTable(
     subtotalMinor: minor("subtotal_minor").notNull(),
     vatMinor: minor("vat_minor").notNull(),
     totalMinor: minor("total_minor").notNull(),
+    /** Payments minus refunds. */
     paidMinor: minor("paid_minor").notNull().default(0),
+    /** Refunded, and the client doesn't owe it again (FR-10.7): taken off what is still to pay. */
+    creditedMinor: minor("credited_minor").notNull().default(0),
     notes: text("notes"),
     sentAt: at("sent_at"),
     voidedAt: at("voided_at"),
@@ -96,6 +99,29 @@ export const payments = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("payments_invoice").on(t.tenantId, t.invoiceId)],
+);
+
+/** Money given back from one payment (FR-10.7). Several part refunds may add up to the payment, never past it. */
+export const refunds = pgTable(
+  "refunds",
+  {
+    id: char("id", { length: 26 }).primaryKey(),
+    tenantId: char("tenant_id", { length: 26 }).notNull(),
+    invoiceId: char("invoice_id", { length: 26 })
+      .notNull()
+      .references(() => invoices.id),
+    paymentId: char("payment_id", { length: 26 })
+      .notNull()
+      .references(() => payments.id),
+    amountMinor: minor("amount_minor").notNull(),
+    method: varchar("method", { length: 12 }).notNull(),
+    refundedOn: date("refunded_on", { mode: "string" }).notNull(),
+    reason: varchar("reason", { length: 200 }).notNull(),
+    reference: varchar("reference", { length: 120 }),
+    recordedBy: char("recorded_by", { length: 26 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("refunds_invoice").on(t.tenantId, t.invoiceId), index("refunds_payment").on(t.paymentId)],
 );
 
 /**

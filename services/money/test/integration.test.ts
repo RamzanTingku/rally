@@ -650,6 +650,122 @@ describe.runIf(() => available)("payments ledger (FR-10.8)", () => {
   });
 });
 
+describe.runIf(() => available)("refunds (FR-10.7)", () => {
+  it("gives money back per payment, never too much, and only asks for it again when told to", async () => {
+    const { app, contextHeaders } = await testService(service, { pool });
+    const tenantId = ulid();
+    const as = contextHeaders({ userId: ulid(), tenantId, role: "owner" });
+    const call = (method: "GET" | "POST", url: string, payload?: object, headers = as) =>
+      app.inject({ method, url: `/v1${url}`, headers, ...(payload ? { payload } : {}) });
+    const invoice = async (amounts: number[]) => {
+      const { id } = (
+        await call("POST", "/invoices", {
+          clientName: "Farhana Akter",
+          clientEmail: "farhana@example.test",
+          title: "Wedding deposit",
+          dueDate: "2027-01-31",
+          lines: [{ description: "Deposit", qtyMilli: 1000, unitPriceMinor: 10_000_000, vatBp: 0 }],
+        })
+      ).json();
+      await call("POST", `/invoices/${id}/send`);
+      for (const amountMinor of amounts)
+        await call("POST", `/invoices/${id}/payments`, { amountMinor, method: "bkash", paidOn: "2026-12-10" });
+      return (await call("GET", `/invoices/${id}`)).json();
+    };
+    const back = (inv: { id: string }, paymentId: string, amountMinor: number, more: object = {}) =>
+      call("POST", `/invoices/${inv.id}/refunds`, {
+        paymentId,
+        amountMinor,
+        method: "bkash",
+        refundedOn: "2026-12-12",
+        reason: "Client cancelled",
+        ...more,
+      });
+
+    // Cancelled: part comes back, the agency keeps the rest, and the client isn't asked for it again.
+    const a = await invoice([6_000_000, 4_000_000]);
+    const [first, second] = a.payments;
+    mailer.sent.length = 0;
+    const part = await back(a, first.id, 5_000_000, { reference: "TX-B1" });
+    expect(part.statusCode).toBe(200);
+    expect(part.json()).toMatchObject({
+      status: "paid",
+      paidMinor: 5_000_000,
+      creditedMinor: 5_000_000,
+      balanceMinor: 0,
+    });
+    expect(part.json().payments[0]).toMatchObject({ refundedMinor: 5_000_000 });
+    expect(part.json().refunds).toEqual([
+      expect.objectContaining({ paymentId: first.id, amountMinor: 5_000_000, reason: "Client cancelled" }),
+    ]);
+    expect(mailer.sent[0]).toMatchObject({ to: "farhana@example.test" });
+    expect(mailer.sent[0]!.text).toContain("Reference: TX-B1");
+    expect(mailer.sent[0]!.text).not.toContain("Still to pay");
+
+    // Never more than is left of that payment, nor dated before it or in the future, nor someone else's.
+    expect((await back(a, first.id, 1_000_001)).statusCode).toBe(400);
+    expect((await back(a, second.id, 1, { refundedOn: "2026-12-09" })).statusCode).toBe(400);
+    expect((await back(a, second.id, 1, { refundedOn: "2099-01-01" })).statusCode).toBe(400);
+    expect((await back(a, ulid(), 1)).statusCode).toBe(404);
+    const other = contextHeaders({ userId: ulid(), tenantId: ulid() });
+    const theirs = await call(
+      "POST",
+      `/invoices/${a.id}/refunds`,
+      { paymentId: second.id, amountMinor: 1, method: "cash", refundedOn: "2026-12-12", reason: "Not mine" },
+      other,
+    );
+    expect(theirs.statusCode).toBe(404);
+
+    // Two refunds at the same moment can't both take the last of a payment.
+    const twice = await Promise.all([back(a, first.id, 1_000_000), back(a, first.id, 1_000_000)]);
+    expect(twice.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+
+    // Once everything is back, nothing is left of the invoice: it is void and keeps the reason.
+    expect((await back(a, second.id, 4_000_000)).json()).toMatchObject({
+      status: "void",
+      paidMinor: 0,
+      balanceMinor: 0,
+      voidReason: "Client cancelled",
+    });
+
+    // Paid from the wrong number: the client owes it again, and can pay again.
+    const b = await invoice([10_000_000]);
+    expect((await back(b, b.payments[0].id, 10_000_000, { owedAgain: true })).json()).toMatchObject({
+      status: "sent",
+      paidMinor: 0,
+      balanceMinor: 10_000_000,
+    });
+    const again = { amountMinor: 10_000_000, method: "bank", paidOn: "2026-12-13" };
+    expect((await call("POST", `/invoices/${b.id}/payments`, again)).json()).toMatchObject({ status: "paid" });
+
+    // After a refund for good on a part-paid invoice, only the rest can be paid.
+    const c = await invoice([3_000_000]);
+    expect((await back(c, c.payments[0].id, 3_000_000)).json()).toMatchObject({
+      status: "sent",
+      balanceMinor: 7_000_000,
+    });
+    const pay = (amountMinor: number) =>
+      call("POST", `/invoices/${c.id}/payments`, { amountMinor, method: "cash", paidOn: "2026-12-13" });
+    expect((await pay(7_000_001)).statusCode).toBe(400);
+    expect((await pay(7_000_000)).json()).toMatchObject({ status: "paid", balanceMinor: 0 });
+
+    // The ledger shows each refund, and money in still equals what the invoices say was paid.
+    const ledger = (await call("GET", "/ledger")).json();
+    expect(ledger.entries.filter((e: { refund: boolean }) => e.refund)).toHaveLength(5);
+    expect(ledger.entries.find((e: { refund: boolean }) => e.refund)).toMatchObject({ direction: "in" });
+    const { rows } = await pool.query("SELECT sum(paid_minor)::int AS paid FROM invoices WHERE tenant_id = $1", [
+      tenantId,
+    ]);
+    expect(ledger.totals).toEqual([{ currency: "BDT", inMinor: rows[0].paid, outMinor: 0, netMinor: rows[0].paid }]);
+    const { rows: out } = await pool.query(
+      "SELECT count(*)::int AS n FROM outbox WHERE type = 'payment.refunded' AND envelope->>'tenantId' = $1",
+      [tenantId],
+    );
+    expect(out[0].n).toBe(5);
+    await app.close();
+  });
+});
+
 describe.runIf(() => available)("vendor bill payments (FR-7.5)", () => {
   it("records each bill payment once as the event's expense, which can't be deleted here", async () => {
     const { app, contextHeaders } = await testService(service, { pool });

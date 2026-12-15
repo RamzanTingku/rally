@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { divRound, percentOf } from "@rally/shared";
-import { invoiceIssued, invoicePaid, paymentSucceeded } from "@rally/contracts";
+import { invoiceIssued, invoicePaid, paymentRefunded, paymentSucceeded } from "@rally/contracts";
 import { publish } from "@rally/service-kit";
 import { withTransaction, type DbPool } from "@rally/service-kit/db";
 import { planOverdue } from "../overdue.js";
@@ -53,6 +53,9 @@ const day = (v: unknown) =>
 const iso = (d: unknown) => (d ? (d as Date).toISOString() : null);
 export const invoiceNumber = (year: number, seq: number) => `INV-${year}-${String(seq).padStart(4, "0")}`;
 
+/** What a client still has to pay: the total, less what they paid and what was refunded for good. */
+export const stillToPay = (r: Row) => Number(r.total_minor) - Number(r.credited_minor) - Number(r.paid_minor);
+
 function toInvoice(r: Row) {
   const status = r.status as InvoiceStatus;
   const dueDate = day(r.due_date);
@@ -74,7 +77,8 @@ function toInvoice(r: Row) {
     vatMinor: Number(r.vat_minor),
     totalMinor: Number(r.total_minor),
     paidMinor: Number(r.paid_minor),
-    balanceMinor: status === "void" ? 0 : Number(r.total_minor) - Number(r.paid_minor),
+    creditedMinor: Number(r.credited_minor),
+    balanceMinor: status === "void" ? 0 : stillToPay(r),
     notes: (r.notes as string | null) ?? null,
     sentAt: iso(r.sent_at),
     voidedAt: iso(r.voided_at),
@@ -95,6 +99,13 @@ async function writeLines(db: Pick<DbPool, "query">, tenantId: string, id: strin
     );
   }
 }
+
+/** A void invoice's rebilled expenses go back to waiting for the next invoice (FR-11.5). */
+const releaseRebilled = (db: Pick<DbPool, "query">, tenantId: string, id: string) =>
+  db.query("UPDATE expenses SET rebilled_invoice_id = NULL WHERE tenant_id = $1 AND rebilled_invoice_id = $2", [
+    tenantId,
+    id,
+  ]);
 
 /** Invoices and payments of one agency. Every query names the agency. */
 export function invoiceStore(pool: DbPool) {
@@ -155,6 +166,10 @@ export function invoiceStore(pool: DbPool) {
         "SELECT * FROM payments WHERE tenant_id = $1 AND invoice_id = $2 ORDER BY paid_on, created_at",
         [tenantId, id],
       );
+      const backs = await pool.query<Row>(
+        "SELECT * FROM refunds WHERE tenant_id = $1 AND invoice_id = $2 ORDER BY refunded_on, created_at",
+        [tenantId, id],
+      );
       const ls: InvoiceLine[] = lines.rows.map((l) => ({
         description: l.description as string,
         qtyMilli: l.qty_milli as number,
@@ -171,6 +186,18 @@ export function invoiceStore(pool: DbPool) {
           method: p.method as string,
           paidOn: day(p.paid_on),
           reference: (p.reference as string | null) ?? null,
+          refundedMinor: backs.rows
+            .filter((b) => b.payment_id === p.id)
+            .reduce((sum, b) => sum + Number(b.amount_minor), 0),
+        })),
+        refunds: backs.rows.map((b) => ({
+          id: (b.id as string).trim(),
+          paymentId: (b.payment_id as string).trim(),
+          amountMinor: Number(b.amount_minor),
+          method: b.method as string,
+          refundedOn: day(b.refunded_on),
+          reason: b.reason as string,
+          reference: (b.reference as string | null) ?? null,
         })),
       };
     },
@@ -334,7 +361,7 @@ export function invoiceStore(pool: DbPool) {
         const r = rows[0];
         if (!r) return undefined;
         if (r.status !== "sent" && r.status !== "partially_paid") return "locked" as const;
-        const balance = Number(r.total_minor) - Number(r.paid_minor);
+        const balance = stillToPay(r);
         if (p.amountMinor > balance) return "too-much" as const;
         const paymentId = ulid();
         await db.query(
@@ -344,7 +371,7 @@ export function invoiceStore(pool: DbPool) {
         );
         await db.query(
           `UPDATE invoices SET paid_minor = paid_minor + $2,
-             status = CASE WHEN paid_minor + $2 >= total_minor THEN 'paid' ELSE 'partially_paid' END,
+             status = CASE WHEN paid_minor + $2 >= total_minor - credited_minor THEN 'paid' ELSE 'partially_paid' END,
              updated_at = now() WHERE id = $1`,
           [id, p.amountMinor],
         );
@@ -376,6 +403,76 @@ export function invoiceStore(pool: DbPool) {
       });
     },
 
+    /**
+     * Records money given back from one payment (FR-10.7), never more than is left of it. The client either owes
+     * that amount again, or doesn't: then it comes off the invoice, which is void once nothing of it is left.
+     */
+    async refund(
+      tenantId: string,
+      userId: string,
+      id: string,
+      p: {
+        paymentId: string;
+        amountMinor: number;
+        method: (typeof PAY_METHODS)[number];
+        refundedOn: string;
+        reason: string;
+        reference: string | null;
+        owedAgain: boolean;
+      },
+    ) {
+      return withTransaction(pool, async (db) => {
+        const { rows } = await db.query<Row>("SELECT * FROM invoices WHERE tenant_id = $1 AND id = $2 FOR UPDATE", [
+          tenantId,
+          id,
+        ]);
+        const r = rows[0];
+        if (!r) return undefined;
+        const pays = await db.query<Row>(
+          `SELECT p.amount_minor, p.paid_on,
+             (SELECT coalesce(sum(b.amount_minor), 0) FROM refunds b WHERE b.payment_id = p.id) AS refunded
+           FROM payments p WHERE p.tenant_id = $1 AND p.invoice_id = $2 AND p.id = $3`,
+          [tenantId, id, p.paymentId],
+        );
+        const payment = pays.rows[0];
+        if (!payment) return "no-payment" as const;
+        if (p.amountMinor > Number(payment.amount_minor) - Number(payment.refunded)) return "too-much" as const;
+        if (p.refundedOn < (day(payment.paid_on) as string)) return "too-early" as const;
+        const refundId = ulid();
+        await db.query(
+          `INSERT INTO refunds (id, tenant_id, invoice_id, payment_id, amount_minor, method, refunded_on, reason,
+             reference, recorded_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [refundId, tenantId, id, p.paymentId, p.amountMinor, p.method, p.refundedOn, p.reason, p.reference, userId],
+        );
+        const paid = Number(r.paid_minor) - p.amountMinor;
+        const credited = Number(r.credited_minor) + (p.owedAgain ? 0 : p.amountMinor);
+        const owed = Number(r.total_minor) - credited;
+        const status: InvoiceStatus = owed <= 0 ? "void" : paid >= owed ? "paid" : paid > 0 ? "partially_paid" : "sent";
+        await db.query(
+          `UPDATE invoices SET paid_minor = $2, credited_minor = $3, status = $4::varchar, updated_at = now(),
+             voided_at = CASE WHEN $4::varchar = 'void' THEN now() END,
+             void_reason = CASE WHEN $4::varchar = 'void' THEN $5 END
+           WHERE id = $1`,
+          [id, paid, credited, status, p.reason],
+        );
+        if (status === "void") await releaseRebilled(db, tenantId, id);
+        await publish(
+          db,
+          paymentRefunded,
+          {
+            refundId,
+            paymentId: p.paymentId,
+            invoiceId: id,
+            amount: { amountMinor: p.amountMinor, currency: (r.currency as string).trim() },
+            method: p.method,
+            reason: p.reason,
+          },
+          { tenantId },
+        );
+        return "ok" as const;
+      });
+    },
+
     /** Voids an invoice: it keeps its number and can't be paid. Not once money came in (refund first). */
     async void(tenantId: string, id: string, reason: string) {
       const { rows } = await pool.query<Row>(
@@ -384,11 +481,7 @@ export function invoiceStore(pool: DbPool) {
         [tenantId, id, reason],
       );
       if (rows[0]) {
-        // Its rebilled expenses go back to waiting for the next invoice (FR-11.5).
-        await pool.query(
-          "UPDATE expenses SET rebilled_invoice_id = NULL WHERE tenant_id = $1 AND rebilled_invoice_id = $2",
-          [tenantId, id],
-        );
+        await releaseRebilled(pool, tenantId, id);
         return "ok" as const;
       }
       const exists = await pool.query("SELECT 1 FROM invoices WHERE tenant_id = $1 AND id = $2", [tenantId, id]);

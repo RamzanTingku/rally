@@ -10,6 +10,8 @@ const Entry = z.object({
   id: z.string(),
   /** in: a client paid an invoice; out: the agency paid an expense or a vendor bill */
   direction: z.enum(["in", "out"]),
+  /** Money given back to a client: in, with an amount below zero */
+  refund: z.boolean(),
   date: z.string(),
   amountMinor: z.number().int(),
   currency: z.string(),
@@ -31,7 +33,7 @@ type Row = Record<string, unknown>;
 
 /**
  * The payments ledger (FR-10.8): every payment in and every expense out, filtered by date, event, client and
- * method, with totals per currency. Money in always equals the invoice payments (minus refunds, once there are any).
+ * method, with totals per currency. Money in always equals the invoice payments minus refunds.
  */
 export function ledgerRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
@@ -62,12 +64,17 @@ export function ledgerRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       const client = q.client ? `%${q.client.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : null;
       const params = [tenantId, q.from ?? null, q.to ?? null, q.eventId ?? null, q.method ?? null, client];
       const filtered = `SELECT * FROM (
-           SELECT p.id, 'in' AS direction, to_char(p.paid_on, 'YYYY-MM-DD') AS date, p.amount_minor, i.currency,
+           SELECT p.id, 'in' AS direction, false AS refund, to_char(p.paid_on, 'YYYY-MM-DD') AS date, p.amount_minor, i.currency,
              p.method, i.event_id, i.client_name AS party, i.year, i.seq, i.title AS detail, p.reference, p.created_at
            FROM payments p JOIN invoices i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id
            WHERE p.tenant_id = $1 AND ($6::text IS NULL OR i.client_name ILIKE $6)
            UNION ALL
-           SELECT e.id, 'out', to_char(e.paid_on, 'YYYY-MM-DD'), e.amount_minor, e.currency, e.method, e.event_id,
+           SELECT b.id, 'in', true, to_char(b.refunded_on, 'YYYY-MM-DD'), -b.amount_minor, i.currency,
+             b.method, i.event_id, i.client_name, i.year, i.seq, i.title, b.reference, b.created_at
+           FROM refunds b JOIN invoices i ON i.id = b.invoice_id AND i.tenant_id = b.tenant_id
+           WHERE b.tenant_id = $1 AND ($6::text IS NULL OR i.client_name ILIKE $6)
+           UNION ALL
+           SELECT e.id, 'out', false, to_char(e.paid_on, 'YYYY-MM-DD'), e.amount_minor, e.currency, e.method, e.event_id,
              e.paid_to, NULL, NULL, e.description, NULL, e.created_at
            FROM expenses e
            WHERE e.tenant_id = $1 AND $6::text IS NULL AND e.status = 'approved'
@@ -88,6 +95,7 @@ export function ledgerRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       const entries = rows.map((r) => ({
         id: String(r.id),
         direction: r.direction as "in" | "out",
+        refund: r.refund as boolean,
         date: String(r.date),
         amountMinor: Number(r.amount_minor),
         currency: String(r.currency).trim(),
