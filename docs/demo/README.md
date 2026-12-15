@@ -20,6 +20,13 @@ real app running locally, and every name and number in them is invented. No soun
 documents, changing a quote after the client asks for changes, and low-margin approval. The
 [feature story](../FEATURE-STORY.md) and the [user manual](../USER-MANUAL.md) describe them.
 
+## How the dev copy was set up
+
+[setup-rally-dev.mp4](setup-rally-dev.mp4) (8 minutes) is for complete beginners: the database, the API, the websites,
+automatic updates and email, with the reason for each step. No passwords or keys are shown. Its script is
+[rally-dev.json](../../tools/setup-video/rally-dev.json), and `tools/setup-video/make.mjs` turns that and a folder of
+screen pictures into the video.
+
 ## Record them again
 
 With the local apps running ([how](../RUNNING.md)), plus Google Chrome and ffmpeg:

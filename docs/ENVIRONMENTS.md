@@ -2,10 +2,13 @@
 
 How to set up, deploy and look after each copy of Rally. Written for the owner. No step needs coding.
 
+🎬 New to this? Watch the [beginner's video](demo/setup-rally-dev.mp4) first (8 minutes). It shows how dev was set up, screen by
+screen, and why each step is there.
+
 | | **Local** | **Dev** | **Live** |
 |---|---|---|---|
 | What it is | Your laptop, where new work is built and tested | A hosted copy of Rally that looks and works like the real product. You show it to agencies, investors and testers | The real product, used by paying agencies with real clients and real money |
-| Status | ✅ In use | ⏳ Ready to set up ([§4](#4-dev-set-up-once)) | 💤 Not used yet. The code and files for it are ready ([§6](#6-live-when-you-are-ready)) |
+| Status | ✅ In use | ✅ In use since 15 December 2026 ([how it was set up](#4-dev-set-up-once)) | 💤 Not used yet. The code and files for it are ready ([§6](#6-live-when-you-are-ready)) |
 | `RALLY_ENV` | `local` | `dev` | `live` |
 | Code it runs | Whatever you have checked out | The `main` branch, deployed by itself after every merge | The `live` branch, deployed only when you release |
 | Database | Docker Postgres on your laptop | **Its own** PostgreSQL server | **Its own** PostgreSQL server, with backups |
