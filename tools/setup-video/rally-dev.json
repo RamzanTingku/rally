@@ -198,5 +198,130 @@
     "title": "Start it by hand",
     "what": "Press Manual Deploy, then Deploy latest commit.",
     "why": "The first time, we start it ourselves to see that the settings work."
+  },
+  {
+    "part": "Part 4: the first start",
+    "title": "When something fails, read the logs",
+    "text": "Open Logs in Render and read the last few lines. They usually name the problem.",
+    "boxes": [
+      [
+        "What we saw",
+        "\"not found\": the start command was written in a way Render can't read"
+      ],
+      [
+        "What we did",
+        "Corrected the command in the code, and it started"
+      ]
+    ],
+    "say": "When something fails, don't guess. Open Logs, and read the last few lines. They usually name the problem. Ours said: not found. The start command was written in a way Render can't read. We corrected it in the code, and Rally started."
+  },
+  {
+    "part": "Part 5: automatic updates (GitHub)",
+    "title": "Two keys for GitHub",
+    "text": "GitHub checks every change, then updates Render and Vercel for you.",
+    "boxes": [
+      [
+        "Deploy Hook",
+        "From Render, under Settings. It means: please update Rally"
+      ],
+      [
+        "Access token",
+        "From Vercel, under Tokens. It lets GitHub publish the websites"
+      ]
+    ],
+    "say": "Now let's make updates automatic. GitHub checks every change, then updates Render and Vercel for us. For that it needs two keys: the deploy hook from Render, and an access token from Vercel. Why keep them in GitHub's secrets? Because nobody can read them there, not even you."
+  },
+  {
+    "part": "Part 5: automatic updates (GitHub)",
+    "shot": "27-vercel-tokens.jpg",
+    "title": "Make the Vercel key",
+    "what": "On the Tokens page, press Create Token, and copy the long key.",
+    "why": "The key is shown only once. Its name, like rally-dev-github, is not the key. We mixed them up the first time, and Vercel refused it."
+  },
+  {
+    "part": "Part 5: automatic updates (GitHub)",
+    "title": "Tell Vercel you are you",
+    "text": "In Vercel, open Account Settings, then Authentication, and connect GitHub.",
+    "boxes": [
+      [
+        "Why",
+        "The free plan publishes only code written by the account's owner. Connecting GitHub proves that's you"
+      ]
+    ],
+    "say": "One more step in Vercel. Open Account Settings, then Authentication, and connect GitHub. Why? The free plan publishes only code written by the owner of the account. Connecting GitHub shows Vercel that the owner and the writer are both you."
+  },
+  {
+    "part": "Part 6: email (Brevo)",
+    "shot": "29-brevo-keys.jpg",
+    "title": "Make an email key",
+    "what": "Sign in to Brevo, open SMTP and API, and press Generate SMTP key. Copy it before you close the window.",
+    "why": "Brevo is Rally's postman. Without it, confirmation links, password resets and quotes never leave."
+  },
+  {
+    "part": "Part 6: email (Brevo)",
+    "title": "Paste the email settings into Render",
+    "text": "A small helper turns the key into two settings. Paste them the same way as before.",
+    "boxes": [
+      [
+        "SMTP_URL",
+        "How to reach the postman, with your key inside"
+      ],
+      [
+        "MAIL_FROM",
+        "The name and address people see"
+      ]
+    ],
+    "say": "A small helper turns that key into two settings, ready to paste into Render, the same way as before. One says how to reach the postman. The other is the name and address people see. Emails may land in spam for now. The live version will use its own domain, which fixes that."
+  },
+  {
+    "part": "Part 6: email (Brevo)",
+    "title": "A full waiting room",
+    "text": "During an update, the old and new copies of Rally run side by side for a moment.",
+    "boxes": [
+      [
+        "Before",
+        "29 connections each: 58 together, but the free plan allows 50"
+      ],
+      [
+        "After",
+        "13 connections each: 26 together, so updates fit"
+      ]
+    ],
+    "say": "Here's one more real problem. During an update, the old and new copies of Rally run side by side for a moment. Each opened twenty nine connections to Redis. Together that's fifty eight, but the free plan allows fifty. So we made the parts of Rally share. Now it's twenty six, and updates fit."
+  },
+  {
+    "part": "Part 7: try it",
+    "shot": "30-sign-up.jpg",
+    "title": "Sign up",
+    "what": "Open rally-admin-dev.vercel.app, start a trial, and click the link in the confirmation email.",
+    "why": "This is the real test. If the email arrives and you can sign in, every piece is working together."
+  },
+  {
+    "part": "Part 7: try it",
+    "title": "What you built",
+    "text": "From now on, every checked change goes online by itself.",
+    "boxes": [
+      [
+        "Neon",
+        "Remembers"
+      ],
+      [
+        "Render",
+        "Works"
+      ],
+      [
+        "Vercel",
+        "Shows"
+      ],
+      [
+        "GitHub",
+        "Checks and updates"
+      ],
+      [
+        "Brevo",
+        "Delivers"
+      ]
+    ],
+    "say": "And that's it. Neon remembers. Render works. Vercel shows. GitHub checks and updates. And Brevo delivers the email. Two things to remember: the free API sleeps after fifteen quiet minutes, so the first page can take a minute. And never share a key in a chat or a picture. Well done!"
   }
 ]
