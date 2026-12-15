@@ -118,7 +118,7 @@ export function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) 
 
 /** FR-3.17: export the list as CSV, or import enquiries from a CSV file; failed rows are listed. */
 export function ImportExport({ query }: { query: string }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const qc = useQueryClient();
@@ -159,9 +159,7 @@ export function ImportExport({ query }: { query: string }) {
           {importCsv.error.message}
         </span>
       )}
-      {result && result.failed.length === 0 && (
-        <span role="status">{t("bulk.imported").replace("{n}", String(result.imported))}</span>
-      )}
+      {result && result.failed.length === 0 && <span role="status">{tn("bulk.imported", result.imported)}</span>}
       {result && result.failed.length > 0 && (
         <div role="alert" style={{ flexBasis: "100%", color: "#7a3b00" }}>
           {t("bulk.importFailed")}

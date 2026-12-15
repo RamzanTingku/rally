@@ -55,7 +55,7 @@ function useBillActions(onPaid: () => void) {
 
 /** One bill: what is owed, how late it is, and a form to pay all or part of it (FR-7.5). */
 function BillRow({ b, showEvent, onPaid }: { b: Bill; showEvent: boolean; onPaid: () => void }) {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const money = (m: number) => formatMoney(m, b.currency, lang);
   const [paying, setPaying] = useState(false);
   const [f, setF] = useState({ amount: "", method: "cash", paidOn: today() });
@@ -90,9 +90,7 @@ function BillRow({ b, showEvent, onPaid }: { b: Bill; showEvent: boolean; onPaid
           {t("bill.due")} {b.dueDate}
         </span>
         <b style={{ color: STATUS_COLOR[b.status], fontSize: 14 }}>
-          {b.status === "overdue"
-            ? t("bill.late").replace("{n}", String(b.daysLate))
-            : t(`bill.st.${b.status}` as MessageKey)}
+          {b.status === "overdue" ? tn("bill.late", b.daysLate) : t(`bill.st.${b.status}` as MessageKey)}
         </b>
       </div>
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 14, alignItems: "center" }}>

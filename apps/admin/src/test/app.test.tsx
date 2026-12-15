@@ -592,7 +592,7 @@ describe("notes and reminders", () => {
     fireEvent.click(within(mention.parentElement!).getByRole("button", { name: "Seen" }));
     await waitFor(() => expect(screen.queryByText("💬 Rahim mentioned you on Rumana Akter")).toBeNull());
     // FR-3.14: another enquiry from the same phone can be merged into this one.
-    expect(screen.getByRole("heading", { name: "Same person? 1 other enquiries" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Same person? 1 other enquiry" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Merge into this one: Rumana A." }));
     fireEvent.click(await screen.findByRole("button", { name: "Yes, go ahead" }));
     await waitFor(() => expect(calls.find((c) => c.path === "/leads/l_1/merge")?.body).toEqual({ from: "l_9" }));
@@ -731,7 +731,7 @@ describe("quotes", () => {
     });
     render(<App history={at("/quotes")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
     // FR-4.4: the owner sees low-margin quotes waiting for them.
-    expect(await screen.findByRole("heading", { name: "1 low-margin quotes wait for your approval" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "1 low-margin quote waits for your approval" })).toBeTruthy();
     expect(await screen.findByText("Q-0007")).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
 
@@ -1183,7 +1183,7 @@ describe("vendor bills (FR-7.5)", () => {
     // FR-11.4: who is owed what, and one click records a suggested settle-up payment.
     expect((await screen.findByTestId("reim-u_karim")).textContent).toBe("Karim is owed ৳2,000.00");
     expect(screen.getByTestId("reim-u_rahim").textContent).toBe("Rahim owes ৳2,000.00");
-    expect(screen.getByText("Settle up in 1 payments")).toBeTruthy();
+    expect(screen.getByText("Settle up in 1 payment")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === "/reimbursements" && c.body)?.body).toMatchObject({
@@ -1507,7 +1507,7 @@ describe("events (FR-6.1)", () => {
     // FR-6.3: clashes show in red with the reason; dragging a session saves its new time in 15-minute steps.
     expect(await screen.findByText("⚠ Same place as Dance (18:30–20:00)")).toBeTruthy();
     expect(screen.getByText("⚠ Rahim is also at Welcome (Office dinner), 18:45–19:15")).toBeTruthy();
-    expect(screen.getByText("1 sessions clash. They are in red below.")).toBeTruthy();
+    expect(screen.getByText("1 session clashes. It is in red below.")).toBeTruthy();
     // FR-6.8: the run sheet lists sessions with staff, then the client and vendors to call, and no money.
     fireEvent.click(screen.getByRole("button", { name: /Run sheet/ }));
     const sheet = await screen.findByRole("dialog", { name: "Run sheet" });

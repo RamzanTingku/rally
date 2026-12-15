@@ -18,7 +18,7 @@ interface Duplicate {
 
 /** FR-3.14: other enquiries from the same person, which can be merged into this one with their whole timeline. */
 export function Duplicates({ leadId }: { leadId: string }) {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const { session } = useSession();
   const token = session?.accessToken ?? "";
   const qc = useQueryClient();
@@ -42,7 +42,7 @@ export function Duplicates({ leadId }: { leadId: string }) {
       style={{ border: "1px solid #e0a800", borderRadius: 8, padding: "8px 10px", margin: "10px 0" }}
     >
       <h3 id="lead-dups" style={{ fontSize: 15, margin: "0 0 6px" }}>
-        {t("dup.title").replace("{n}", String(dups.length))}
+        {tn("dup.title", dups.length)}
       </h3>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
         {dups.map((d) => (
