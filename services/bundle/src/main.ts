@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
   ConfigError,
+  createJobsRedis,
   createLogger,
   createRedis,
   generateContextKeys,
@@ -37,11 +38,18 @@ async function main(): Promise<void> {
   const sharedEnv = { ...env, CONTEXT_PUBLIC_KEY: pem(keys.publicKey, "spki") };
 
   const defs = pickServices(env.BUNDLE_SERVICES);
+  const redis = createRedis(config.redisUrl);
+  const jobsRedis = createJobsRedis(config.redisUrl);
   const prepared: PreparedService[] = [];
   try {
     for (const def of defs) {
       // Bundled services never listen: the gateway reaches them in-process, so their ports are unused.
-      prepared.push(await prepareService(def, sharedEnv, logger, { deferAttach: true }));
+      prepared.push(
+        await prepareService(def, sharedEnv, logger, {
+          deferAttach: true,
+          shared: { commands: redis, jobs: jobsRedis },
+        }),
+      );
     }
   } catch (e) {
     if (e instanceof ConfigError) {
@@ -60,7 +68,6 @@ async function main(): Promise<void> {
   await Promise.all(Object.values(apps).map((a) => a.ready()));
 
   const settings = loadGatewaySettings(config, { ...env, CONTEXT_SIGNING_KEY: pem(keys.privateKey, "pkcs8") });
-  const redis = createRedis(config.redisUrl);
   // /health and /ready cover every bundled service, each check named after its service.
   const serviceChecks: Check[] = defs.flatMap((d, i) =>
     prepared[i]!.checks.map((c) => ({ name: `${d.name}.${c.name}`, run: c.run })),
@@ -82,7 +89,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, "shutting down");
     await gateway.close();
     await Promise.all(prepared.map((p) => p.close()));
-    await redis.quit().catch(() => undefined);
+    await Promise.allSettled([redis.quit(), jobsRedis.quit()]);
     process.exit(0);
   };
   process.once("SIGTERM", () => void shutdown("SIGTERM"));

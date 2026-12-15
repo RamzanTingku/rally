@@ -26,7 +26,7 @@ export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { checkPlanLimit, planOf, rememberPlan } from "./plans.js";
 export { accessChangedAt, markAccessChanged } from "./access-changes.js";
 export { registerHealthRoutes, type Check, type CheckResult, type HealthOptions } from "./health.js";
-export { createInfra, createRedis, redisCheck, type Infra } from "./infra.js";
+export { createInfra, createJobsRedis, createRedis, redisCheck, type Infra } from "./infra.js";
 export { createLogger, loggerOptions } from "./logger.js";
 export { contactHash, newTraceparent, sampledWarn, traceFields } from "./log-fields.js";
 export { genRequestId } from "./request-id.js";

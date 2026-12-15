@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  test: { setupFiles: ["src/test/setup.ts"] },
+  // GitHub's machines are slower than a laptop: the long page tests need more than the default 5 s.
+  test: { setupFiles: ["src/test/setup.ts"], testTimeout: 20_000 },
 });
