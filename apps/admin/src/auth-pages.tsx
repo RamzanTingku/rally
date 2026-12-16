@@ -5,21 +5,30 @@ import { api, ApiError } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { PasswordInput } from "./password-input";
 import { DEMO_SESSION, useSession } from "./session";
+import { RunSheet } from "./videos";
 import { Count, useSeconds } from "./wake";
 
 /** Split layout from the design (admin/SignIn): brand panel on the left, the form on the right. */
-function AuthLayout({ children }: { children: ReactNode }) {
+function AuthLayout({ children, tour = false }: { children: ReactNode; tour?: boolean }) {
   const { t, lang, setLang } = useI18n();
   return (
     <div style={{ display: "flex", flexWrap: "wrap", minHeight: "100vh", background: "var(--color-paper)" }}>
       <aside style={brand}>
         <div style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 26 }}>{t("app.name")}</div>
-        <div>
-          <p style={{ fontFamily: "var(--font-heading)", fontSize: 38, lineHeight: 1.15, maxWidth: 440, margin: 0 }}>
-            {t("auth.tagline")}
-          </p>
-          <p style={{ color: "#b9b6ae", marginTop: 24 }}>{t("auth.steps")}</p>
-        </div>
+        {tour ? (
+          <div className="r-tour">
+            <p>{t("videos.lead")}</p>
+            <RunSheet />
+            <a href="/videos">{t("videos.all")}</a>
+          </div>
+        ) : (
+          <div>
+            <p style={{ fontFamily: "var(--font-heading)", fontSize: 38, lineHeight: 1.15, maxWidth: 440, margin: 0 }}>
+              {t("auth.tagline")}
+            </p>
+            <p style={{ color: "#b9b6ae", marginTop: 24 }}>{t("auth.steps")}</p>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setLang(lang === "en" ? "bn" : "en")}
@@ -126,7 +135,7 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const form = useForm(() => login(email, password));
   return (
-    <AuthLayout>
+    <AuthLayout tour>
       <h1 style={h1}>{t("signIn.title")}</h1>
       <p style={lead}>
         {t("signIn.welcome")} <Link to="/sign-up">{t("signIn.trial")}</Link>
@@ -253,7 +262,7 @@ export function SignUpPage() {
     );
   }
   return (
-    <AuthLayout>
+    <AuthLayout tour>
       <h1 style={h1}>{t("signUp.title")}</h1>
       <p style={lead}>
         {t("signUp.lead")} <Link to="/sign-in">{t("signIn.submit")}</Link>
@@ -456,7 +465,6 @@ const brand = {
   display: "flex",
   flexDirection: "column",
   justifyContent: "space-between",
-  minHeight: 360,
   gap: 32,
 } as const;
 const h1 = { fontFamily: "var(--font-heading)", fontSize: 30, margin: 0 } as const;

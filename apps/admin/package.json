@@ -5,8 +5,8 @@
   "description": "React + Vite admin and super-admin console",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
-    "dev": "vite",
+    "build": "node copy-clips.mjs && tsc -p tsconfig.json --noEmit && vite build",
+    "dev": "node copy-clips.mjs && vite",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",

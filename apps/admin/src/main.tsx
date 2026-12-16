@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { operations, themeCss } from "@rally/ui";
 import { App } from "./app";
+import { I18nProvider } from "./i18n";
+import { VideosPage } from "./videos";
 import "./styles.css";
 
 // Admin is a staff tool: the "operations" theme (docs/design/README.md).
@@ -13,6 +15,13 @@ const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");
 createRoot(root).render(
   <StrictMode>
-    <App waitForServer />
+    {/* The videos need no server, so they never wait for one that is asleep. */}
+    {/^\/videos\/?$/.test(window.location.pathname) ? (
+      <I18nProvider>
+        <VideosPage />
+      </I18nProvider>
+    ) : (
+      <App waitForServer />
+    )}
   </StrictMode>,
 );

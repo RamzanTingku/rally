@@ -12,3 +12,6 @@ coverage/
 # local tooling
 *.tsbuildinfo
 next-env.d.ts
+
+# copied from docs/demo at build time
+apps/admin/public/clips/
