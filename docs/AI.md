@@ -1,5 +1,7 @@
 # AI help in Rally
 
+Prefer to watch? [The helpers in use](demo/ai/1-ai-in-use.mp4) and [how they work](demo/ai/2-how-the-ai-works.mp4).
+
 Rally has five AI helpers. Each one prepares a draft. A person checks it, and nothing is saved or sent until they click.
 
 | Helper | Where | What it does |

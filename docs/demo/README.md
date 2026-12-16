@@ -20,6 +20,11 @@ real app running locally, and every name and number in them is invented. No soun
 documents, changing a quote after the client asks for changes, and low-margin approval. The
 [feature story](../FEATURE-STORY.md) and the [user manual](../USER-MANUAL.md) describe them.
 
+## AI videos
+
+Two more, with a spoken explanation: [the AI helpers in use](ai/1-ai-in-use.mp4) and
+[how the AI works](ai/2-how-the-ai-works.mp4). What each one covers, with times, is in [ai/README.md](ai/README.md).
+
 ## How the dev copy was set up
 
 [setup-rally-dev.mp4](setup-rally-dev.mp4) (8 minutes) is for complete beginners: the database, the API, the websites,
