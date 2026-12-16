@@ -28,12 +28,20 @@ const READ = new Set(["GET", "HEAD", "OPTIONS"]);
 /** What a read-only agency may still change (FR-1.4): its own sign-in, and billing to pay its way back. */
 const READ_ONLY_OPEN = ["/auth", "/billing"];
 
+/** The AI helpers (FR-16) only answer with a draft and save nothing, so demo visitors may try them. */
+const AI_DRAFTS = /^\/(quotes\/ai-(listen|draft)|leads\/\w+\/ai-reply|expenses\/read-receipt|reports\/ask)$/;
+
+/** A demo visitor asking the AI for a draft. */
+export const isDemoAi = (p: { userId?: string; readOnly?: boolean }, method: string, path: string): boolean =>
+  isDemoUser(p.userId) && Boolean(p.readOnly) && method === "POST" && AI_DRAFTS.test(path);
+
 /**
- * Demo visitors only look (FR-1.15): no change reaches a service, except leaving. Identity makes every visitor's
+ * Demo visitors only look (FR-1.15): no change reaches a service, except leaving and the AI's drafts. Identity makes every visitor's
  * token read-only; the bundle's own token, which fills the demo, isn't.
  */
 export function checkDemo(p: { userId?: string; readOnly?: boolean }, method: string, path: string): void {
   if (!isDemoUser(p.userId) || !p.readOnly || READ.has(method) || path === "/auth/logout") return;
+  if (isDemoAi(p, method, path)) return;
   throw new AppError("forbidden", "This is the demo, so nothing can be changed. Sign up free to try it yourself.");
 }
 

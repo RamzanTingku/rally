@@ -7,7 +7,10 @@ import type { GatewaySettings } from "./config.js";
 import { forward } from "./forward.js";
 import { checkLimits, memoryStore, type RateLimitStore } from "./rate-limit.js";
 import { ROUTES, routeMatcher, type Route } from "./routes.js";
-import { checkDemo, checkReadOnly, checkRole } from "./roles.js";
+import { checkDemo, checkReadOnly, checkRole, isDemoAi } from "./roles.js";
+
+/** AI drafts one address may ask for in the public demo. */
+const DEMO_AI = { max: 10, windowMs: 3_600_000 };
 
 export interface GatewayDeps extends Omit<ServerDeps, "routes" | "context"> {
   settings: GatewaySettings;
@@ -72,7 +75,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
           }
           checkDemo(principal, req.method, path);
           checkRole(principal.role, req.method, path, principal.roles);
-          checkReadOnly(principal.readOnly, req.method, path);
+          if (!isDemoAi(principal, req.method, path)) checkReadOnly(principal.readOnly, req.method, path);
         }
 
         const checks = principal
@@ -83,6 +86,8 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
                 limit: settings.limits.user,
               },
               ...(principal.tenantId ? [{ key: `tenant:${principal.tenantId}`, limit: settings.limits.tenant }] : []),
+              // The demo is one agency with one daily AI allowance: no single visitor may use it up.
+              ...(isDemoAi(principal, req.method, path) ? [{ key: `demo-ai:${req.ip}`, limit: DEMO_AI }] : []),
             ]
           : [{ key: `ip:${req.ip}:${route.service}`, limit: settings.limits.public }];
         try {
@@ -93,7 +98,12 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
           if (!r.allowed) {
             reply.header("retry-after", r.resetSeconds);
             req.log.warn({ route: route.path, service: route.service }, "rate limit hit");
-            throw new AppError("rate-limited", `Too many requests; try again in ${r.resetSeconds} s`);
+            throw new AppError(
+              "rate-limited",
+              r.resetSeconds > 90
+                ? `Too many requests; try again in ${Math.ceil(r.resetSeconds / 60)} minutes`
+                : `Too many requests; try again in ${r.resetSeconds} s`,
+            );
           }
         } catch (e) {
           if (e instanceof AppError) throw e;

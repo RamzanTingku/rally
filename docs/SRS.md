@@ -267,7 +267,7 @@ Each table lists the requirement, its priority, its acceptance criteria (AC) and
 | FR-1.12 | Platform owners shall edit plans: name, monthly and annual price per currency, limits and included features, without a deploy; agencies keep their current price until renewal. | S | A new limit applies to new and renewing subscriptions; the change is audited. | BR-02, BR-04 |
 | FR-1.13 | Finance ops shall see every subscription invoice and payment, retry a failed charge, issue an SSLCommerz annual invoice, and give a credit or extend a trial with a reason. | S | Every action is audited and visible to the agency Owner where it changes their bill. | BR-02, BR-04 |
 | FR-1.14 | The Rally team shall post announcements (for example planned maintenance) shown as a banner to all agencies or to chosen plans, with a start and end time. | C | The banner appears and disappears on time; agencies can dismiss it. | BR-04 |
-| FR-1.15 | Anyone shall look around a made-up agency without signing up. | S | One click opens it; nothing can be changed and no email is sent; visitors don't see each other; the data is remade each week; the live environment has no demo. | BR-01 |
+| FR-1.15 | Anyone shall look around a made-up agency without signing up. | S | One click opens it; nothing can be changed (the AI helpers may be tried, as they save nothing) and no email is sent; visitors don't see each other; the data is remade each week; the live environment has no demo. | BR-01 |
 
 ### 4.2 Module 2: Auth and team
 | ID | Requirement | Pri | Acceptance criteria | BR |
