@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ulid } from "ulid";
 import { ensureBusTables, migrateWithLock } from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
-import type { Ai, AiRequest } from "@rally/service-kit";
+import type { Ai, AiRequest, AiSpeech } from "@rally/service-kit";
 import { testService } from "@rally/service-kit/testing";
 import { salesService } from "../src/service.js";
 import { memoryMailer } from "../src/mail.js";
@@ -822,6 +822,39 @@ describe.runIf(() => available)("a quote from a pasted message (FR-16.1)", () =>
     lines: [] as { ref: string; quantity: number; reason: string }[],
     notInCatalogue: ["Fireworks"],
   };
+
+  it("writes down a spoken request, and refuses anything that isn't a recording (FR-16.6)", async () => {
+    const heard: AiSpeech[] = [];
+    const ai = { transcribe: async (r: AiSpeech) => (heard.push(r), "Wedding for 200 guests") } as unknown as Ai;
+    const { app, contextHeaders } = await testService(salesService({ mailer, ai }), { pool });
+    const tenantId = ulid();
+    const headers = contextHeaders({ userId: ulid(), tenantId });
+    const listen = (audio: string, h: Record<string, string> = headers) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/quotes/ai-listen",
+        headers: h,
+        payload: { audio, language: "bn" },
+      });
+    const sound = Buffer.from("sound").toString("base64");
+    const r = await listen(`data:audio/webm;codecs=opus;base64,${sound}`);
+    expect([r.statusCode, r.json()]).toEqual([200, { text: "Wedding for 200 guests" }]);
+    expect(heard).toEqual([{ tenantId, audio: Buffer.from("sound"), type: "audio/webm", language: "bn" }]);
+    expect((await listen(`data:audio/mp4;codecs=mp4a.40.2;base64,${sound}`)).statusCode).toBe(200);
+    expect((await listen(`data:audio/webm;base64,${"A".repeat(2_000_000)}`)).statusCode).toBe(200);
+    for (const bad of [`data:text/html;base64,${sound}`, "https://example.test/a.webm", "data:audio/webm;base64,"])
+      expect((await listen(bad)).statusCode).toBe(400);
+    expect((await listen(`data:audio/webm;base64,${sound}`, {})).statusCode).toBeGreaterThanOrEqual(400);
+    expect(heard).toHaveLength(3);
+    const off = await testService(salesService({ mailer, ai: null }), { pool });
+    const refused = await off.app.inject({
+      method: "POST",
+      url: "/v1/quotes/ai-listen",
+      headers: off.contextHeaders({ userId: ulid(), tenantId }),
+      payload: { audio: `data:audio/webm;base64,${sound}`, language: "en" },
+    });
+    expect(refused.statusCode).toBe(503);
+  });
 
   it("uses only this agency's items at catalogue prices, saves nothing, and keeps costs from the AI", async () => {
     const asked: AiRequest<never>[] = [];

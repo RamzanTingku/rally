@@ -6,6 +6,7 @@ import { api } from "./api";
 import { useI18n } from "./i18n";
 import type { Lead } from "./inbox";
 import { useSession } from "./session";
+import { SpeakButton } from "./speak";
 import { backdrop, btn, field, input, panelBox, primaryBtn } from "./ui";
 
 // AI help (FR-16). Every answer here is a draft: it lands in a form a person checks, and only their click saves or
@@ -65,6 +66,7 @@ export function MessageToQuote({
   const qc = useQueryClient();
   const token = session?.accessToken ?? "";
   const [message, setMessage] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   const [d, setD] = useState<QuoteDraft | null>(null);
   const [off, setOff] = useState<Set<number>>(new Set());
   const [leadId, setLeadId] = useState<string | null>(null);
@@ -153,6 +155,10 @@ export function MessageToQuote({
                 style={{ ...input, height: "auto", padding: 10 }}
               />
             </label>
+            <SpeakButton
+              onBusy={setSpeaking}
+              onText={(said) => setMessage((m) => (m.trim() ? `${m.trim()}\n${said}` : said).slice(0, 4000))}
+            />
             <p style={quiet}>{t("ai.messageHint")}</p>
             {read.error && (
               <p role="alert" style={warn}>
@@ -163,7 +169,11 @@ export function MessageToQuote({
               <button type="button" style={btn} onClick={onClose}>
                 {t("pipeline.cancel")}
               </button>
-              <button type="submit" style={primaryBtn} disabled={message.trim().length < 5 || read.isPending}>
+              <button
+                type="submit"
+                style={primaryBtn}
+                disabled={message.trim().length < 5 || read.isPending || speaking}
+              >
                 {read.isPending ? t("ai.reading") : t("ai.read")}
               </button>
             </div>

@@ -459,6 +459,7 @@ A model prepares drafts; a person checks each one. AI is off unless the environm
 | FR-16.3 | The team shall fill in an expense from a photo of the receipt. | S | Payee, amount, date and method are filled in to check; a receipt in another currency leaves the amount empty. | BR-42 |
 | FR-16.4 | The team shall ask about events, quotes, enquiries and payments in plain words. | S | The AI only picks the report; figures come from records the person may already see; the page shows how the question was understood. | BR-42 |
 | FR-16.5 | AI help shall keep to a daily limit per agency and never log prompts or answers. | S | Past the limit the person gets a clear message; no client detail appears in logs or errors. | BR-42 |
+| FR-16.6 | The team shall speak a request, in Bangla or English, instead of typing it. | S | The words appear in the message box to correct; the recording isn't kept; closing the window releases the microphone and sends nothing. | BR-42 |
 
 ## 5. Screen inventory and main flows
 
@@ -742,7 +743,7 @@ The full entity model is in [TDD §6](TDD.md#6-data-design). The main groups:
 | BR-39 | NFR-10 |
 | BR-40 | FR-15.1, FR-15.2, FR-15.3, FR-15.4, FR-15.5, FR-15.6, FR-15.8, FR-15.9 |
 | BR-41 | FR-15.2, FR-15.7 |
-| BR-42 | FR-16.1, FR-16.2, FR-16.3, FR-16.4, FR-16.5 |
+| BR-42 | FR-16.1, FR-16.2, FR-16.3, FR-16.4, FR-16.5, FR-16.6 |
 
 ## 10. Acceptance test scenarios
 End-to-end scenarios that prove version 1.0. Each becomes one or more feature files (see the [test plan](TEST-PLAN.md#7-feature-catalogue)).

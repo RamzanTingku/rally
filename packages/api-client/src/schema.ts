@@ -1541,6 +1541,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotes/ai-listen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write down a spoken request, to check and then read with ai-draft; nothing is saved
+         * @description The recording goes to the AI provider and isn't kept by Rally.
+         */
+        post: operations["sales_postQuotesAiListen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotes/{id}": {
         parameters: {
             query?: never;
@@ -6097,6 +6117,36 @@ export interface operations {
                         notInCatalogue: string[];
                         title: string;
                         totalMinor: number;
+                    };
+                };
+            };
+        };
+    };
+    sales_postQuotesAiListen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    audio: string;
+                    /** @enum {string} */
+                    language: "bn" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
                     };
                 };
             };

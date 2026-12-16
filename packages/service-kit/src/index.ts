@@ -21,7 +21,16 @@ export {
   verifyContext,
   type RallyContext,
 } from "./context.js";
-export { aiConfig, aiFromEnv, createAi, requireAi, type Ai, type AiConfig, type AiRequest } from "./ai.js";
+export {
+  aiConfig,
+  aiFromEnv,
+  createAi,
+  requireAi,
+  type Ai,
+  type AiConfig,
+  type AiRequest,
+  type AiSpeech,
+} from "./ai.js";
 export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { checkPlanLimit, planOf, rememberPlan } from "./plans.js";
 export { accessChangedAt, markAccessChanged } from "./access-changes.js";

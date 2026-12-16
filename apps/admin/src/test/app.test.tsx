@@ -1066,6 +1066,74 @@ describe("invoices (FR-10.2)", () => {
   });
 });
 
+describe("speaking a request (FR-16.6)", () => {
+  const setup = async (mic: () => Promise<unknown>, heard = "Wedding for 200 guests") => {
+    class FakeRecorder {
+      static isTypeSupported = (t: string) => t === "audio/mp4";
+      state = "inactive";
+      mimeType = "audio/mp4";
+      ondataavailable?: (e: { data: Blob }) => void;
+      onstop?: () => void;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["sound"]) });
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: mic } });
+    const calls = fakeApi({
+      ...AGENCY_ROUTES,
+      "/ai": () => ({ status: 200, body: { enabled: true } }),
+      "/quotes": () => ({ status: 200, body: { quotes: [] } }),
+      "/quotes/ai-listen": () => ({ status: 200, body: { text: heard } }),
+    });
+    render(<App history={at("/quotes")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Quote from a message/ }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Quote from a message" }));
+    return { calls, dialog, box: dialog.getByLabelText("The client's message") as HTMLTextAreaElement };
+  };
+  const listens = (calls: { path: string }[]) => calls.filter((c) => c.path === "/quotes/ai-listen");
+
+  it("adds what was said to the message and lets go of the microphone", async () => {
+    const stop = vi.fn();
+    const { calls, dialog, box } = await setup(async () => ({ getTracks: () => [{ stop }] }));
+    fireEvent.change(box, { target: { value: "From Tania." } });
+    fireEvent.change(dialog.getByLabelText("Language you speak"), { target: { value: "bn" } });
+    fireEvent.click(dialog.getByRole("button", { name: /Speak/ }));
+    fireEvent.click(await dialog.findByRole("button", { name: /Stop 0:00/ }));
+    await waitFor(() => expect(box.value).toBe("From Tania.\nWedding for 200 guests"));
+    expect(stop).toHaveBeenCalled();
+    expect(listens(calls)[0]).toMatchObject({
+      body: { audio: `data:audio/mp4;base64,${btoa("sound")}`, language: "bn" },
+    });
+  });
+
+  it("explains a blocked microphone and silence", async () => {
+    const blocked = await setup(async () => Promise.reject(new Error("denied")));
+    fireEvent.click(blocked.dialog.getByRole("button", { name: /Speak/ }));
+    expect((await blocked.dialog.findByRole("alert")).textContent).toContain("can't use the microphone");
+    cleanup();
+    const silent = await setup(async () => ({ getTracks: () => [] }), "");
+    fireEvent.click(silent.dialog.getByRole("button", { name: /Speak/ }));
+    fireEvent.click(await silent.dialog.findByRole("button", { name: /Stop/ }));
+    expect((await silent.dialog.findByRole("alert")).textContent).toContain("Nothing was heard");
+  });
+
+  it("sends nothing when the window is closed while recording", async () => {
+    const stop = vi.fn();
+    const { calls, dialog } = await setup(async () => ({ getTracks: () => [{ stop }] }));
+    fireEvent.click(dialog.getByRole("button", { name: /Speak/ }));
+    await dialog.findByRole("button", { name: /Stop/ });
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(stop).toHaveBeenCalled());
+    expect(listens(calls)).toHaveLength(0);
+  });
+});
+
 describe("refunds (FR-10.7)", () => {
   it("gives back part of a payment, refuses too much, and shows sums that add up", async () => {
     let back = 0;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError, requireAi, type Ai } from "@rally/service-kit";
+import { AppError, requireAi, type Ai, type AiSpeech } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS, quoteTotals } from "@rally/shared";
 import { catalogStore } from "./db/catalog.js";
@@ -42,6 +42,10 @@ const Line = z.object({
   reason: z.string(),
 });
 
+/** About 3 MB of sound: far more than the two minutes the web app records. */
+const MAX_AUDIO = 4_000_000;
+const AUDIO_URL = /^data:(audio\/(?:webm|mp4|ogg))(?:;codecs=[\w.,"-]+)?;base64,([A-Za-z0-9+/]+=*)$/;
+
 const cut = (s: string | null, max: number) => s?.trim().slice(0, max) || null;
 const MAX_QTY = 100_000;
 
@@ -64,6 +68,35 @@ export function aiDraftRoutes(
     async (req) => {
       member(req);
       return { enabled: Boolean(deps.ai) };
+    },
+  );
+
+  v1.post(
+    "/quotes/ai-listen",
+    {
+      bodyLimit: MAX_AUDIO + 10_000,
+      schema: {
+        tags: ["ai"],
+        summary: "Write down a spoken request, to check and then read with ai-draft; nothing is saved",
+        description: "The recording goes to the AI provider and isn't kept by Rally.",
+        body: z.object({
+          audio: z.string().max(MAX_AUDIO).regex(AUDIO_URL, "Send a WebM, MP4 or Ogg recording"),
+          language: z.enum(["bn", "en"]),
+        }),
+        response: { 200: z.object({ text: z.string() }) },
+      },
+    },
+    async (req) => {
+      const { tenantId } = member(req);
+      const ai = requireAi(deps.ai);
+      const [, type, data] = AUDIO_URL.exec(req.body.audio)!;
+      const text = await ai.transcribe({
+        tenantId,
+        audio: Buffer.from(data!, "base64"),
+        type: type as AiSpeech["type"],
+        language: req.body.language,
+      });
+      return { text: text.slice(0, 4000) };
     },
   );
 
