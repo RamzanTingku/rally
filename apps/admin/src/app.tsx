@@ -33,6 +33,7 @@ import { QuoteEditorPage, QuotesPage } from "./quotes";
 import { LiveUpdates, ReminderAlerts } from "./live";
 import {
   CreateAgencyPage,
+  DemoPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   JoinPage,
@@ -63,6 +64,7 @@ const signIn = createRoute({
   beforeLoad: guestOnly,
   component: SignInPage,
 });
+const demo = createRoute({ getParentRoute: () => root, path: "/demo", beforeLoad: guestOnly, component: DemoPage });
 const signUp = createRoute({
   getParentRoute: () => root,
   path: "/sign-up",
@@ -153,6 +155,7 @@ const quoteEditor = createRoute({
 
 const routeTree = root.addChildren([
   signIn,
+  demo,
   signUp,
   forgot,
   verifyEmail,
@@ -225,7 +228,7 @@ function Shell() {
           }}
         >
           {session?.agency}
-          {session?.trialEndsAt && session.agencyStatus !== "read_only" && (
+          {session?.trialEndsAt && session.agencyStatus !== "read_only" && !session.demo && (
             <div
               style={{
                 padding: "2px 8px",
@@ -278,6 +281,30 @@ function Shell() {
       </nav>
       <div style={{ background: "var(--color-paper)", minWidth: 0 }}>
         <WakeNote />
+        {session?.demo && (
+          <p
+            role="status"
+            style={{ margin: 0, padding: "10px 24px", background: "#fdf3dc", color: "#5c4308", fontSize: 14 }}
+          >
+            <b>{t("demo.title")}</b> {t("demo.body")}{" "}
+            <button
+              type="button"
+              onClick={signOut}
+              style={{
+                border: 0,
+                background: "none",
+                padding: 0,
+                font: "inherit",
+                fontWeight: 600,
+                color: "inherit",
+                textDecoration: "underline",
+                cursor: "pointer",
+              }}
+            >
+              {t("demo.leave")}
+            </button>
+          </p>
+        )}
         {session?.agencyStatus === "read_only" && (
           <p
             role="status"

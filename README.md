@@ -9,7 +9,8 @@ Agencies use Rally to:
 - run the event day with routes on Google Maps, live staff tracking and offline QR check-in
 
 > **Status:** in development. Working today: sign-up and agencies, the public enquiry form, Inbox, Pipeline, notes and
-> reminders, Dashboard and Clients. Not deployed yet. How to use it: [user manual](docs/USER-MANUAL.md); how to run it:
+> reminders, Dashboard and Clients. **[Look around the demo](https://rally-admin-dev.vercel.app/demo)** (no sign-up; the first
+> load can take a minute). How to use it: [user manual](docs/USER-MANUAL.md); how to run it:
 > [technical guide](docs/OPERATIONS.md).
 
 ## Try it locally

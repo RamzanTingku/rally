@@ -8,7 +8,9 @@ import {
 } from "@rally/contracts";
 import {
   ConfigError,
+  DEMO_AGENCY_KEY,
   defineService,
+  demoEnabled,
   generateContextKeys,
   on,
   privateKeyFrom,
@@ -122,7 +124,11 @@ export const service = defineService({
     };
     Object.assign(identityRuntime, { mail, appUrl, accessChanged });
     const acc = accounts({ store, tokens, breached, mail, appUrl });
-    authRoutes(v1, { tokens, store, accounts: acc });
+    const demoAgency =
+      redis && demoEnabled(config.rallyEnv, env)
+        ? async () => (await redis.get(DEMO_AGENCY_KEY)) ?? undefined
+        : undefined;
+    authRoutes(v1, { tokens, store, accounts: acc, ...(demoAgency ? { demoAgency } : {}) });
     teamRoutes(v1, { pool, mail, appUrl, breached, accessChanged });
   },
 });

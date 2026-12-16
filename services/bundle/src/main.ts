@@ -6,7 +6,9 @@ import {
   createRedis,
   generateContextKeys,
   loadConfig,
+  demoEnabled,
   prepareService,
+  privateKeyFrom,
   redisCheck,
   type Check,
   type PreparedService,
@@ -14,6 +16,7 @@ import {
 } from "@rally/service-kit";
 import { buildGateway } from "@rally/gateway";
 import { loadGatewaySettings } from "@rally/gateway/config";
+import { refreshDemo } from "./demo.js";
 import { bundleUrl, inProcessFetch } from "./dispatch.js";
 import { pickServices } from "./services.js";
 
@@ -97,6 +100,18 @@ async function main(): Promise<void> {
 
   await gateway.listen({ host: config.host, port: config.port });
   logger.info({ services: defs.map((d) => d.name) }, "bundle started");
+
+  if (demoEnabled(config.rallyEnv, env) && env.ACCESS_TOKEN_SIGNING_KEY) {
+    const signingKey = privateKeyFrom(env.ACCESS_TOKEN_SIGNING_KEY);
+    const refresh = () =>
+      refreshDemo({ inject: (o) => gateway.inject(o as never) as never, redis, signingKey }).then(
+        (tenantId) => logger.info({ tenantId }, "public demo is ready"),
+        // Rally itself is fine without its demo; the next round tries again.
+        (e: unknown) => logger.error({ err: e }, "public demo could not be filled"),
+      );
+    void refresh();
+    setInterval(() => void refresh(), 6 * 3_600_000).unref();
+  }
 }
 
 main().catch((e: unknown) => {

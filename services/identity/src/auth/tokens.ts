@@ -1,6 +1,6 @@
 import { createHash, randomBytes, type KeyObject } from "node:crypto";
 import { ulid } from "ulid";
-import { ACCESS_TOKEN_TTL_SECONDS, AppError, signAccessToken } from "@rally/service-kit";
+import { ACCESS_TOKEN_TTL_SECONDS, AppError, isDemoUser, signAccessToken } from "@rally/service-kit";
 import type { SessionStore } from "../db/sessions.js";
 
 /** Refresh tokens live 30 days, renewed on each use (TDD §17.1). */
@@ -38,7 +38,7 @@ export function tokenService(store: SessionStore, signingKey: KeyObject, now: ()
     const roles = tenantId ? await store.rolesIn(userId, tenantId) : [];
     const role = roles[0];
     // A read-only agency (FR-1.4) reaches its members at their next refresh, within 15 minutes.
-    const readOnly = tenantId ? await store.tenantReadOnly(tenantId) : false;
+    const readOnly = isDemoUser(userId) || (tenantId ? await store.tenantReadOnly(tenantId) : false);
     return signAccessToken(
       {
         userId,

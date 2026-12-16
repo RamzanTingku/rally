@@ -35,6 +35,7 @@ export const ROUTES: Route[] = [
   // identity
   { path: "/auth/register", service: "identity", access: "public" },
   { path: "/auth/login", service: "identity", access: "public" },
+  { path: "/auth/demo", service: "identity", access: "public" },
   { path: "/auth/google", service: "identity", access: "public" },
   { path: "/auth/refresh", service: "identity", access: "public" },
   { path: "/auth/two-step/email/verify", service: "identity", access: "public" },

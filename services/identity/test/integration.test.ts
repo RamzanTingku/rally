@@ -1,9 +1,18 @@
 import type { KeyObject } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ulid } from "ulid";
-import { generateContextKeys, migrateWithLock, verifyAccessToken } from "@rally/service-kit";
+import {
+  DEMO_USER_ID,
+  defineService,
+  demoEnabled,
+  generateContextKeys,
+  migrateWithLock,
+  undeliverable,
+  verifyAccessToken,
+} from "@rally/service-kit";
 import { createPool, type DbPool } from "@rally/service-kit/db";
 import { testService } from "@rally/service-kit/testing";
+import { authRoutes } from "../src/routes.js";
 import { service } from "../src/service.js";
 import { sessionStore } from "../src/db/sessions.js";
 import { tokenService } from "../src/auth/tokens.js";
@@ -46,6 +55,58 @@ async function newUser() {
   await sessionStore(pool).createUser({ id, email: `${id.toLowerCase()}@example.com`, name: "Dana" });
   return id;
 }
+
+describe.runIf(() => available)("the public demo (FR-1.15)", () => {
+  const env = { ACCESS_TOKEN_SIGNING_KEY: b64(keys.privateKey, "pkcs8"), BREACHED_PASSWORD_CHECK: "off" };
+  const withDemo = async (demoAgency?: () => Promise<string | undefined>) => {
+    const store = sessionStore(pool);
+    const tokens = tokenService(store, keys.privateKey);
+    const demoService = defineService({
+      name: "identity",
+      port: 4101,
+      database: true,
+      routes: (v1) => authRoutes(v1, { tokens, store, accounts: {} as never, ...(demoAgency ? { demoAgency } : {}) }),
+    });
+    return testService(demoService, { pool, env });
+  };
+
+  it("gives each visitor a read-only session of their own once the agency is ready", async () => {
+    const tenantId = ulid();
+    let ready = false;
+    const { app, contextHeaders } = await withDemo(async () => (ready ? tenantId : undefined));
+    const open = () => app.inject({ method: "POST", url: "/v1/auth/demo", headers: contextHeaders({}) });
+    expect((await app.inject({ url: "/v1/auth/demo", headers: contextHeaders({}) })).json()).toEqual({ ready: false });
+    expect((await open()).statusCode).toBe(503);
+    await pool.query("INSERT INTO memberships (id, tenant_id, user_id, role) VALUES ($1, $2, $3, 'owner')", [
+      ulid(),
+      tenantId,
+      DEMO_USER_ID,
+    ]);
+    ready = true;
+    const [a, b] = [(await open()).json(), (await open()).json()];
+    const claims = verifyAccessToken(a.accessToken, keys.publicKey);
+    expect(claims).toMatchObject({ userId: DEMO_USER_ID, tenantId, readOnly: true });
+    expect(verifyAccessToken(b.accessToken, keys.publicKey).sessionId).not.toBe(claims.sessionId);
+    const refreshed = await tokenService(sessionStore(pool), keys.privateKey).refresh(a.refreshToken);
+    expect(verifyAccessToken(refreshed.accessToken, keys.publicKey).readOnly).toBe(true);
+    const headers = contextHeaders({ userId: DEMO_USER_ID, tenantId, sessionId: claims.sessionId! });
+    const seen = (await app.inject({ url: "/v1/auth/sessions", headers })).json().sessions;
+    expect(seen.map((s: { id: string }) => s.id)).toEqual([claims.sessionId]);
+    expect((await app.inject({ url: "/v1/auth/me", headers })).json().demo).toBe(true);
+  });
+
+  it("doesn't exist where it is off, and never in live", async () => {
+    const { app, contextHeaders } = await withDemo();
+    expect((await app.inject({ method: "POST", url: "/v1/auth/demo", headers: contextHeaders({}) })).statusCode).toBe(
+      404,
+    );
+    expect(demoEnabled("live", { PUBLIC_DEMO: "on" })).toBe(false);
+    expect([demoEnabled("dev", {}), demoEnabled("dev", { PUBLIC_DEMO: "off" })]).toEqual([true, false]);
+    expect([demoEnabled("local", {}), demoEnabled("local", { PUBLIC_DEMO: "on" })]).toEqual([false, true]);
+    expect(undeliverable("visitor@demo.invalid")).toBe(true);
+    expect(undeliverable("a@example.com")).toBe(false);
+  });
+});
 
 describe.runIf(() => available)("tokens and sessions (FR-2.7, TDD §17.1)", () => {
   it("rotates refresh tokens, and reusing an old one revokes the whole family", async () => {
@@ -409,6 +470,7 @@ describe.runIf(() => available)("web sign-in with an HTTP-only refresh cookie (T
       id: userId,
       email: e,
       name: "Nadia",
+      demo: false,
       language: "en",
       memberships: [],
     });

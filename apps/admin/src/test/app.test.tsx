@@ -1134,6 +1134,38 @@ describe("speaking a request (FR-16.6)", () => {
   });
 });
 
+describe("the public demo (FR-1.15)", () => {
+  const me = { id: "u_d", email: "visitor@demo.invalid", name: "Demo Visitor", demo: true, memberships: [] };
+
+  it("opens from its own link, says what it is, and can be left", async () => {
+    fakeApi({
+      ...AGENCY_ROUTES,
+      "/auth/me": () => ({ status: 200, body: me }),
+      "/auth/demo": () => ({
+        status: 200,
+        body: { accessToken: fakeJwt({ tid: "t_1" }), expiresIn: 900, ready: true },
+      }),
+      "/auth/logout": () => ({ status: 204 }),
+    });
+    render(<App history={at("/demo")} />);
+    expect(await screen.findByText("This is a demo.")).toBeTruthy();
+    expect(screen.queryByText(/trial · ends/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Leave the demo" }));
+    expect(await screen.findByRole("link", { name: "Look around the demo" })).toBeTruthy();
+  });
+
+  it("isn't offered where there is none, and explains a refusal", async () => {
+    fakeApi({ "/auth/demo": () => ({ status: 404, body: { status: 404, title: "Not found" } }) });
+    render(<App history={at("/sign-in")} />);
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(screen.queryByRole("link", { name: "Look around the demo" })).toBeNull();
+    cleanup();
+    render(<App history={at("/demo")} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Not found");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
 describe("refunds (FR-10.7)", () => {
   it("gives back part of a payment, refuses too much, and shows sums that add up", async () => {
     let back = 0;

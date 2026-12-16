@@ -1,4 +1,4 @@
-import { AppError } from "@rally/service-kit";
+import { AppError, isDemoUser } from "@rally/service-kit";
 
 /**
  * Role limits for the MVP (FR-2.10, SRS §3.2), applied at the gateway before a request reaches a service.
@@ -27,6 +27,15 @@ const READ = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** What a read-only agency may still change (FR-1.4): its own sign-in, and billing to pay its way back. */
 const READ_ONLY_OPEN = ["/auth", "/billing"];
+
+/**
+ * Demo visitors only look (FR-1.15): no change reaches a service, except leaving. Identity makes every visitor's
+ * token read-only; the bundle's own token, which fills the demo, isn't.
+ */
+export function checkDemo(p: { userId?: string; readOnly?: boolean }, method: string, path: string): void {
+  if (!isDemoUser(p.userId) || !p.readOnly || READ.has(method) || path === "/auth/logout") return;
+  throw new AppError("forbidden", "This is the demo, so nothing can be changed. Sign up free to try it yourself.");
+}
 
 /** Throws 402 plan-limit when a read-only agency tries a change; reading and exports stay open. */
 export function checkReadOnly(readOnly: boolean | undefined, method: string, path: string): void {

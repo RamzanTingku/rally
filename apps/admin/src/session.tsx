@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, refreshTokens, tokenTenant, type Agency, type Me, type Tokens } from "./api";
+import { api, ApiError, refreshTokens, tokenTenant, type Agency, type Me, type Tokens } from "./api";
 
 /** Who is signed in. The access token stays in memory only; the refresh token is an HTTP-only cookie (TDD §17.1). */
 export interface Session {
@@ -14,6 +14,8 @@ export interface Session {
   trialEndsAt?: string | null;
   /** trialing, active, read_only… (FR-1.4) */
   agencyStatus?: string;
+  /** Looking around the public demo, where nothing can be changed (FR-1.15). */
+  demo?: boolean;
   accessToken: string;
 }
 
@@ -22,6 +24,8 @@ interface SessionState {
   /** True until the first check of the refresh cookie has finished. */
   restoring: boolean;
   signIn: (s: Session) => void;
+  /** Opens the public demo, waiting while a sleeping server wakes up. */
+  startDemo: () => Promise<void>;
   /** Signs in with email and password. */
   login: (email: string, password: string) => Promise<void>;
   signOut: () => void;
@@ -48,7 +52,14 @@ async function sessionFrom(tokens: Tokens): Promise<Session> {
       .accessToken;
     tenantId = first;
   }
-  return withAgency({ userId: me.id, name: me.name, email: me.email, accessToken, ...(tenantId ? { tenantId } : {}) });
+  return withAgency({
+    userId: me.id,
+    name: me.name,
+    email: me.email,
+    accessToken,
+    ...(me.demo ? { demo: true } : {}),
+    ...(tenantId ? { tenantId } : {}),
+  });
 }
 
 export function SessionProvider({ children, initial }: { children: ReactNode; initial?: Session | null }) {
@@ -107,6 +118,20 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
     setSession(await sessionFrom(await api<Tokens>("/auth/login", { body: { email, password } })));
   }, []);
 
+  const startDemo = useCallback(async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        setSession(await sessionFrom(await api<Tokens>("/auth/demo", { method: "POST" })));
+        return;
+      } catch (e) {
+        // 502 to 504: the free server is still starting, or the demo is being filled.
+        const waking = !(e instanceof ApiError) || (e.problem.status >= 502 && e.problem.status <= 504);
+        if (!waking || attempt >= 24) throw e;
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+  }, []);
+
   const signOut = useCallback(() => {
     const token = session?.accessToken;
     setSession(null);
@@ -132,8 +157,8 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
   );
 
   const value = useMemo(
-    () => ({ session, restoring, signIn: setSession, login, signOut, enterAgency }),
-    [session, restoring, login, signOut, enterAgency],
+    () => ({ session, restoring, signIn: setSession, login, startDemo, signOut, enterAgency }),
+    [session, restoring, login, startDemo, signOut, enterAgency],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
