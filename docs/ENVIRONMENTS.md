@@ -213,6 +213,23 @@ A private repository gets 2,000 free GitHub Actions minutes a month. When they r
 
 It stops at the first problem, refuses anything that isn't dev, and uploads a fresh copy of `main`, never your folder. It can't run GitHub's secret scan, dependency audit or CodeQL; those run again when the minutes return. If you regenerate the deploy hook, update the `RENDER_DEPLOY_HOOK` secret in GitHub too (§4.8).
 
+### Keep dev awake during the day
+
+A small Cloudflare Worker, `ops/keep-awake/worker.js`, opens the health pages of Rally and TaskFlow every 10 minutes from 9 am to 7 pm Bangladesh time, so neither falls asleep. Outside those hours the waiting screen shows as before.
+
+**Don't run it all day.** Render gives the workspace 750 free hours a month, shared by both servers, and switches them all off until the next month when they run out. Ten hours a day uses about 620. Neon gives each database 100 compute hours, about 400 real hours at the smallest size; ten hours a day uses about 310.
+
+Set it up once, on Cloudflare's free plan (no card):
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → create a Worker named `keep-awake` and deploy the sample.
+2. **Edit code**: replace everything with `ops/keep-awake/worker.js`, then deploy.
+3. **Settings → Trigger events → Add → Cron trigger**: `*/10 3-12 * * *`. Cloudflare counts in UTC, so 3 to 12 is 9 am to 7 pm in Bangladesh.
+
+- **Change the hours:** edit the cron trigger, and `wrangler.toml` to match. Keep it to 10 hours.
+- **Stop it:** delete the cron trigger.
+- **Check it:** the Worker's logs show one line per server. A failed run names the server that didn't answer.
+- **Check the hours left:** Render → Billing shows the free hours used this month.
+
 ### The public demo
 
 <https://rally-admin-dev.vercel.app/demo> opens a made-up agency, "Nodi Events", with no sign-up. Share this link.

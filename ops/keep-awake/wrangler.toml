@@ -1,0 +1,12 @@
+name = "keep-awake"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Nobody needs to open it; it only runs on the timer.
+workers_dev = false
+
+[triggers]
+# Every 10 minutes from 03:00 to 12:50 UTC, which is 9 am to 7 pm in Bangladesh.
+crons = ["*/10 3-12 * * *"]
+
+[observability]
+enabled = true
