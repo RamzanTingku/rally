@@ -76,7 +76,18 @@ const OVERLAY = `(() => {
   setInterval(mount, 300);
 })()`;
 
-export async function record(out, scenario, { before } = {}) {
+const SLIDE = `*{box-sizing:border-box;margin:0}body{height:100vh;padding:44px 64px 120px;background:#101828;color:#fff;font:23px/1.42 -apple-system,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;gap:22px;justify-content:center;animation:in .35s}@keyframes in{from{opacity:0}}
+h1{font-size:42px;line-height:1.15}p,li{color:#c9d2e3}b{color:#fff}ul{padding-left:26px;display:grid;gap:8px}.row{display:flex;gap:16px;align-items:stretch}.box{flex:1;background:#1c2740;border:1px solid #33415f;border-radius:14px;padding:18px 20px;color:#c9d2e3;font-size:20px}.box b{display:block;font-size:23px;margin-bottom:5px}.arrow{align-self:center;color:#ff9d4d;font-size:30px}
+pre{background:#0a0f1c;border:1px solid #33415f;border-radius:14px;padding:18px 22px;font:18.5px/1.5 ui-monospace,Menlo,monospace;color:#d7e0f2;white-space:pre-wrap}em{color:#ffb06b;font-style:normal}i{color:#7ee0b0;font-style:normal}table{border-collapse:collapse;width:100%;font-size:21px}td,th{text-align:left;padding:10px 14px;border-bottom:1px solid #33415f;color:#c9d2e3}th{color:#8fa0c0;font-size:17px}
+.s{opacity:.16;transition:opacity .4s}.s.on{opacity:1}`;
+
+/**
+ * Films `scenario`. With `voice` (a macOS voice such as "Samantha") every caption is also spoken. Gives back the
+ * chapters the scenario named, each with the second it starts at.
+ */
+export async function record(out, scenario, { before, voice } = {}) {
+  const sounds = [];
+  const chapters = [];
   const dir = mkdtempSync(join(tmpdir(), "demo-video-"));
   const chrome = spawn(
     CHROME,
@@ -169,10 +180,47 @@ export async function record(out, scenario, { before } = {}) {
         await sleep(settle);
       },
       /** Shows a caption long enough to read. */
-      async say(t, ms = Math.max(2200, t.length * 48)) {
+      async say(t, ms = Math.max(2200, t.length * 48), spoken = t) {
         text = t;
+        let file;
+        if (voice) {
+          file = join(dir, `say${sounds.length}.aiff`);
+          execFileSync("say", ["-v", voice, "-r", "172", "-o", file, spoken]);
+        }
         await evaluate(`window.__demo?.caption(${js(t)})`);
-        await sleep(ms);
+        await sleep(file ? p.sound(file) * 1000 + 300 : ms);
+        // A spoken line is over when the voice stops: don't leave it on while the next thing happens.
+        if (file) await p.caption("");
+        if (file) await sleep(200);
+      },
+      /** A caption without the voice. */
+      caption: (t) => ((text = t), evaluate(`window.__demo?.caption(${js(t)})`)),
+      /** Adds a sound to the film from this moment; gives back its length in seconds. */
+      sound(file) {
+        const seconds = Number(
+          execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }),
+        );
+        sounds.push({ file, at: Date.now() / 1000 });
+        return seconds;
+      },
+      chapter(name) {
+        chapters.push({ name, at: Date.now() / 1000 });
+      },
+      /** A page of our own: headings, boxes, code. Parts with class "s" wait for `reveal`. */
+      async slide(html) {
+        text = "";
+        await send("Page.navigate", {
+          url: `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><style>${SLIDE}</style><body>${html}</body>`)}`,
+        });
+        await waitFor("the slide", () => evaluate("document.readyState === 'complete' && Boolean(window.__demo)"));
+        await sleep(500);
+      },
+      reveal: (n = 1) =>
+        evaluate(`[...document.querySelectorAll(".s:not(.on)")].slice(0, ${n}).forEach((e) => e.classList.add("on"))`),
+      /** Gives a file to a file field, which no click can do. */
+      async upload(selector, file) {
+        const { result } = await send("Runtime.evaluate", { expression: `document.querySelector(${js(selector)})` });
+        await send("DOM.setFileInputFiles", { files: [file], objectId: result.objectId });
       },
       async click(q) {
         const { x, y } = await place(q);
@@ -273,6 +321,8 @@ export async function record(out, scenario, { before } = {}) {
     // The film starts here, not on the blank page.
     frames.splice(0, frames.length - 1);
     frames[0].at = Date.now() / 1000;
+    const start = frames[0].at;
+    sounds.length = 0;
     let failure;
     try {
       await scenario(p);
@@ -299,9 +349,19 @@ export async function record(out, scenario, { before } = {}) {
     mkdirSync(dirname(out), { recursive: true });
     execFileSync("ffmpeg", [
       ...["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list],
+      ...sounds.flatMap((s) => ["-i", s.file]),
       ...["-vf", `fps=25,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,format=yuv420p`],
+      ...(sounds.length
+        ? [
+            "-filter_complex",
+            sounds.map((s, i) => `[${i + 1}:a]aresample=44100,adelay=${Math.round((s.at - start) * 1000)}:all=1[a${i}]`).join(";") +
+              `;${sounds.map((_, i) => `[a${i}]`).join("")}amix=inputs=${sounds.length}:normalize=0:duration=longest[a]`,
+            ...["-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "80k", "-ac", "1"],
+          ]
+        : []),
       ...["-c:v", "libx264", "-crf", "27", "-preset", "medium", "-movflags", "+faststart", out],
     ]);
+    return chapters.map((c) => ({ name: c.name, at: Math.max(0, Math.round(c.at - start)) }));
   } finally {
     ws?.close();
     if (chrome.exitCode === null) {
