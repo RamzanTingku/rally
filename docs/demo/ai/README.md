@@ -6,7 +6,7 @@ service answering. Every client, message and receipt in them is invented. The wr
 | # | Video | For | Length |
 |---|---|---|---|
 | 1 | [The AI helpers in use](1-ai-in-use.mp4) | Anyone: agency owners, staff, people seeing Rally for the first time | About 5 minutes |
-| 2 | [How the AI works](2-how-the-ai-works.mp4) | Developers and technical interviewers | About 5 minutes |
+| 2 | [How the AI works](2-how-the-ai-works.mp4) | Developers and technical interviewers | About 8 minutes |
 
 ## 1. The AI helpers in use
 
@@ -30,12 +30,18 @@ speech is weaker than English.
 | 0:27 | The path of one request, from the browser to the model and back |
 | 1:02 | One door to three models: text, pictures and speech |
 | 1:28 | Answers with a fixed shape, checked twice, with one retry |
-| 1:57 | Why the AI can't invent a price |
-| 2:19 | From voice to quote |
-| 2:46 | Ask your business: the AI writes a plan, and Rally does the sums |
+| 1:59 | Why the AI can't invent a price |
+| 2:20 | From voice to quote |
+| 2:47 | Ask your business: the AI writes a plan, and Rally does the sums |
 | 3:22 | What is sent, what never is, and hidden instructions in messages |
-| 3:49 | Limits, and what the first test with a real key taught us |
-| 4:25 | Where to find the code |
+| 3:48 | The seven parts an AI feature needs in production |
+| 4:13 | Guardrails on what comes in, and answers kept for a while |
+| 4:50 | RAG: find the right records first, then answer from them |
+| 5:23 | The model gateway: limits, a backup model and one place for keys |
+| 5:53 | Checking every answer, and what is logged |
+| 6:28 | Evals: a score for the AI, and what it is today |
+| 7:02 | Limits, and what the first test with a real key taught us |
+| 7:38 | Where to find the code |
 
 ## Record them again
 
