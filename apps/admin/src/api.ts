@@ -12,6 +12,10 @@ export class ApiError extends Error {
   }
 }
 
+/** No answer at all, or 502 to 504 from the host in front: the free server is asleep or still starting. */
+export const isWaking = (e: unknown) =>
+  !(e instanceof ApiError) || (e.problem.status >= 502 && e.problem.status <= 504);
+
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
 /** How many calls have waited longer than SLOW_MS; the shell shows a wake-up note while any do (BRD R6). */

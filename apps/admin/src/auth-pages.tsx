@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { api, ApiError } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { DEMO_SESSION, useSession } from "./session";
+import { Count, useSeconds } from "./wake";
 
 /** Split layout from the design (admin/SignIn): brand panel on the left, the form on the right. */
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -192,6 +193,7 @@ function DemoLink() {
 export function DemoPage() {
   const { t } = useI18n();
   const { startDemo } = useSession();
+  const seconds = useSeconds();
   const [error, setError] = useState<string | null>(null);
   const begun = useRef(false);
   const open = useCallback(() => {
@@ -214,9 +216,12 @@ export function DemoPage() {
           </button>
         </>
       ) : (
-        <p role="status" style={lead}>
-          {t("demo.wait")}
-        </p>
+        <>
+          <Count seconds={seconds} size={56} />
+          <p role="status" style={lead}>
+            {t("demo.wait")}
+          </p>
+        </>
       )}
       <Link to="/sign-in">{t("auth.backToSignIn")}</Link>
     </AuthLayout>

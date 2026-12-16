@@ -195,7 +195,7 @@ Under **Deployment branches**, allow only `main`.
 ## 5. Dev: everyday use
 
 - **New code reaches dev by itself** a few minutes after a merge to `main`. Watch it under **Actions → Deploy**.
-- **The first visit after a quiet spell takes 30–60 seconds**, because Render's free plan puts the API to sleep after 15 idle minutes. Open `<dev API>/health` a minute before a demo to wake it.
+- **The first visit after a quiet spell takes 30–60 seconds**, because Render's free plan puts the API to sleep after 15 idle minutes. The admin shows a waiting screen that counts the seconds and opens by itself. Open `<dev API>/health` a minute before a demo to wake it.
 - **Demo data:** sign up an agency on dev and fill it in through the screens, exactly as a customer would. Keep one demo agency (e.g. "Alpha Events") with a booked event, a quote and some enquiries for showing.
 - **Start dev data over:** in the database console, drop the service schemas, run `10-service-schemas.sql` again (same passwords), then redeploy. Every table is rebuilt empty. Do this only on the dev server; check the host name first.
 - **Who can see it:** dev is on the internet. Use made-up client names and phone numbers in demos, never real ones.
