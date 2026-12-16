@@ -76,6 +76,11 @@ function Waiting() {
       <p role="status" style={{ margin: 0, maxWidth: 420, color: "#c9ced4", lineHeight: 1.5 }}>
         {t(!online ? "wake.offline" : seconds >= LATE_S ? "wake.late" : "wake.body")}
       </p>
+      {online && (
+        <a href="/videos" style={{ marginTop: 12, color: "#f4f3ef" }}>
+          {t("videos.waiting")}
+        </a>
+      )}
     </main>
   );
 }

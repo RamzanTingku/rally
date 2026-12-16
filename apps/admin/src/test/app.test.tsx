@@ -3,9 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, createMemoryHistory } from "../app";
-import { dictionaries } from "../i18n";
+import { dictionaries, I18nProvider } from "../i18n";
 import { NAV } from "../nav";
 import { DEMO_SESSION } from "../session";
+import { VideosPage } from "../videos";
 
 afterEach(() => {
   cleanup();
@@ -2355,5 +2356,28 @@ describe("reply time (FR-3.18)", () => {
     const waiting = screen.getAllByLabelText(/^Waiting for a reply: /).map((b) => b.getAttribute("aria-label"));
     expect(waiting).toEqual(["Waiting for a reply: 22h 10m", "Waiting for a reply: 40m"]);
     expect(screen.queryByText("Imran Hasan")).toBeNull();
+  });
+});
+
+describe("videos before sign-up", () => {
+  it("lists them on the sign-up page, in order and timed", async () => {
+    render(<App history={at("/sign-up")} />);
+    const link = await screen.findByRole("link", { name: /An enquiry arrives/ });
+    expect(link.getAttribute("href")).toBe("/videos#2");
+    expect(link.textContent).toContain("0:58");
+  });
+
+  it("plays the one that is picked, without asking the server for anything", () => {
+    const asked = vi.spyOn(globalThis, "fetch");
+    window.history.replaceState(null, "", "/videos");
+    const { container } = render(
+      <I18nProvider initial="en">
+        <VideosPage />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: /Price it and send/ }));
+    expect(container.querySelector("video")?.getAttribute("src")).toBe("/clips/4.mp4");
+    expect(window.location.hash).toBe("#4");
+    expect(asked).not.toHaveBeenCalled();
   });
 });

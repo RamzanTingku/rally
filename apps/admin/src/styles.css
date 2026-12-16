@@ -549,3 +549,166 @@ label:focus-within:has(> .r-sr-only) {
   outline: 2px solid var(--color-primary, currentColor);
   outline-offset: 2px;
 }
+
+/* The videos as a run sheet: time on the left, one hairline per line (sign-up page and /videos). */
+.r-runsheet {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.r-runsheet a {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 0;
+  border-top: 1px solid var(--sheet-line);
+  color: inherit;
+  text-decoration: none;
+}
+.r-runsheet time {
+  color: var(--sheet-time);
+  font-variant-numeric: tabular-nums;
+}
+.r-runsheet a:hover {
+  background: var(--sheet-hover);
+}
+.r-runsheet-extra {
+  margin-top: 16px;
+}
+
+.r-tour {
+  --sheet-line: rgba(233, 231, 225, 0.14);
+  --sheet-time: #f2a33a;
+  --sheet-hover: rgba(255, 255, 255, 0.05);
+  width: 100%;
+  max-width: 440px;
+}
+.r-tour > p {
+  margin: 0 0 24px;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  line-height: 1.3;
+}
+.r-tour > a {
+  display: none;
+  color: inherit;
+}
+/* Beside the form there is room for the list. Above it, on a phone, one link is enough. */
+@media (max-width: 899px) {
+  .r-tour > p {
+    margin-bottom: 12px;
+    font-size: 20px;
+  }
+  .r-tour .r-runsheet {
+    display: none;
+  }
+  .r-tour > a {
+    display: inline-block;
+    padding: 8px 0;
+  }
+}
+
+.r-videos {
+  --sheet-line: var(--line);
+  --sheet-time: var(--color-muted);
+  --sheet-hover: var(--surface-2);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 48px;
+}
+.r-videos header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 20px 0;
+}
+.r-videos header a,
+.r-videos header button {
+  border: 0;
+  padding: 8px 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-decoration: none;
+}
+.r-videos header a.r-videos-name {
+  margin-right: auto;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 600;
+}
+.r-videos header a.r-videos-go {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--color-blue);
+  color: #fff;
+}
+.r-videos main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 48px;
+  align-items: start;
+}
+.r-videos h1 {
+  margin: 12px 0 24px;
+  font-family: var(--font-heading);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.r-videos video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--color-nav);
+}
+.r-videos h2 {
+  margin: 20px 0 4px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+}
+.r-videos main p {
+  max-width: 60ch;
+  margin: 0 0 12px;
+}
+.r-videos small {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.r-videos nav {
+  margin-top: 77px;
+}
+.r-videos nav a {
+  min-height: 44px;
+}
+.r-videos nav a[aria-current] {
+  font-weight: 600;
+  border-top-color: var(--color-ink);
+}
+.r-videos nav a[aria-current] time {
+  color: var(--color-ink);
+}
+@media (max-width: 899px) {
+  .r-videos {
+    padding: 0 16px 32px;
+  }
+  .r-videos header {
+    gap: 4px 16px;
+    padding: 12px 0;
+  }
+  .r-videos main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .r-videos h1 {
+    margin: 8px 0 16px;
+    font-size: 28px;
+  }
+  .r-videos nav {
+    margin-top: 0;
+  }
+}

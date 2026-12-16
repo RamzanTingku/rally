@@ -20,6 +20,12 @@ real app running locally, and every name and number in them is invented. No soun
 documents, changing a quote after the client asks for changes, and low-margin approval. The
 [feature story](../FEATURE-STORY.md) and the [user manual](../USER-MANUAL.md) describe them.
 
+## Where visitors see them
+
+These ten and the first AI video also play at `/videos` on the admin website, linked from sign-up and sign-in.
+`apps/admin/copy-clips.mjs` copies only those at build time; the set-up videos below stay private. After recording
+again, check the lengths in `apps/admin/src/videos.tsx` and the still pictures in `apps/admin/public/posters`.
+
 ## AI videos
 
 Two more, with a spoken explanation: [the AI helpers in use](ai/1-ai-in-use.mp4) and
