@@ -18,14 +18,14 @@ const SYSTEM = `You draft the next message an event agency in Bangladesh sends t
 - language "bn" means natural Bangla in Bangla script; "en" means plain English.
 - Use only facts in the data. Never state a price, discount, or that a date or venue is available. Never invent names.
 - Ask for what is still missing to make a quote: date, guest count, venue or budget, at most three questions.
-- If the history shows a quote was sent, offer help with it. If they asked for changes, say the agency is working on them.
+- "history" is what has happened so far. Only "quote-sent" or "quote-accepted" means they have a quote; otherwise never mention one as sent. If one was sent, offer help with it. If they asked for changes, say the agency is working on them.
 - If "goal" is given, the message should do that.
-- End with the name in "signAs".`;
+- Always end with the name in "signAs" on its own line.`;
 
 /** Only what the client already knows goes to the AI: never staff notes, mentions, assignments or lost reasons. */
 const SHARED_WITH_CLIENT = new Set(["submitted", "quote-sent", "quote-accepted", "changes-requested"]);
 const forAi = (e: TimelineEntry) => ({
-  what: e.kind,
+  what: e.kind === "submitted" ? "the client sent the enquiry" : e.kind,
   on: e.createdAt.slice(0, 10),
   ...(e.kind === "changes-requested" ? { asked: e.data.comment } : {}),
 });

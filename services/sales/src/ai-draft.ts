@@ -25,9 +25,9 @@ const Answer = z.object({
 const SYSTEM = `You help an event agency in Bangladesh. A client sent the message in "message". It may be in Bangla, English, or Bangla written in English letters.
 Fill in what the message says. Use null for anything it doesn't say; never guess a name, phone, date, guest count or budget.
 - eventDate is YYYY-MM-DD. Work out dates like "next Friday" from "today". When no year is given, use the next time that date comes.
-- budget is in whole taka: "5 lakh" is 500000.
+- budget is in whole taka: "5 lakh" is 500000. Written-down speech may spell lakh as "lock" or "lack": "8 lock taka" is 800000.
 - title is a short English name for the event, such as "Wedding reception".
-- lines: choose from "catalogue" only what the client asked for, by its ref. quantity is how many; for per_guest items use 1. Prefer a package when it covers what they asked. reason is the client's wish it answers, in a few English words.
+- lines: choose from "catalogue" only what the client asked for, by its ref. quantity is how many; for per_guest items use 1. Choose a package only when they asked for everything in it, or for the package by name; otherwise choose the items. reason is the client's wish it answers, in a few English words.
 - notInCatalogue: things they asked for that the catalogue doesn't have, in a few English words each.`;
 
 const Line = z.object({

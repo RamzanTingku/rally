@@ -6758,7 +6758,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        about: "events" | "quotes" | "enquiries" | "money";
+                        about: "events" | "quotes" | "enquiries" | "money" | "due";
                         direction: ("in" | "out") | null;
                         from: string | null;
                         /** @enum {string} */

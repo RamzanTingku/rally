@@ -41,6 +41,11 @@ describe("ask your business (FR-16.4)", () => {
     expect(body).toMatchObject({ understood: true, from: "2026-01-01", to: null, lossOnly: true });
   });
 
+  it("takes what clients still owe as its own kind, never as money in or out", async () => {
+    const due = { ...plan, about: "due", lossOnly: false, measure: "value", direction: "in" };
+    expect((await ask(due)).body).toMatchObject({ understood: true, about: "due", direction: null });
+  });
+
   it("refuses plans that would quietly find nothing", async () => {
     expect((await ask({ ...plan, status: "lost" })).body.understood).toBe(false);
     expect((await ask({ ...plan, about: "quotes" })).body.understood).toBe(false);

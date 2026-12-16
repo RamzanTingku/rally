@@ -5,7 +5,7 @@
 export interface AskPlan {
   understood: boolean;
   title: string;
-  about: "events" | "quotes" | "enquiries" | "money";
+  about: "events" | "quotes" | "enquiries" | "money" | "due";
   from: string | null;
   to: string | null;
   status: string | null;

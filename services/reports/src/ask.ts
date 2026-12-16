@@ -10,18 +10,20 @@ const STATUSES: Record<AskPlan["about"], readonly string[]> = {
   quotes: ["draft", "sent", "accepted", "declined", "expired", "revised"],
   enquiries: ["new", "contacted", "qualified", "quoted", "won", "lost"],
   money: [],
+  due: [],
 };
 const TYPES: Record<AskPlan["about"], readonly string[]> = {
   events: ["wedding", "corporate", "conference", "tour", "other"],
   quotes: [],
   enquiries: ["wedding", "holud", "corporate", "birthday", "other"],
   money: [],
+  due: [],
 };
 
 const Plan = z.object({
   understood: z.boolean(),
   title: z.string(),
-  about: z.enum(["events", "quotes", "enquiries", "money"]),
+  about: z.enum(["events", "quotes", "enquiries", "money", "due"]),
   from: z.string().nullable(),
   to: z.string().nullable(),
   status: z.string().nullable(),
@@ -43,14 +45,14 @@ const list = (m: Record<string, readonly string[]>) =>
 
 const SYSTEM = `Turn a question from the owner of an event agency in Bangladesh into a report plan. The question may be in Bangla, English or a mix. You don't have the records and must not answer the question yourself.
 - understood: false when the question isn't about this agency's events, quotes, enquiries or payments, or asks to change something. Then fill the rest with anything valid.
-- title: a short heading for the report, in the language of the question. Never put a number or an answer in it.
-- about: "events" for bookings, profit and losses; "quotes" for prices offered; "enquiries" for people who asked; "money" for payments in and out.
-- from, to: YYYY-MM-DD, both included, worked out from "today"; null when no period is meant. The week starts on Sunday.
+- title: a short heading for the report, in the same language as the question. Never put a number or an answer in it.
+- about: "events" for bookings, profit and losses; "quotes" for prices offered; "enquiries" for people who asked; "money" for payments already made, in and out; "due" for what clients still owe on invoices. What the agency owes to vendors or staff isn't covered: understood is false.
+- from, to: YYYY-MM-DD, both included, worked out from "today"; null when no period is meant. For "due" they are when the invoice falls due, so use them only when the question asks about that; "overdue" means to is yesterday. The week starts on Sunday.
 - status: ${list(STATUSES)}. Otherwise null.
 - type: ${list(TYPES)}. Otherwise null.
 - name: a client's or vendor's name in the question, else null. direction: "in" for money received, "out" for money paid, else null.
 - lossOnly: true only for events that lost money.
-- measure: count for "how many"; value for sales, revenue and amounts; cost for spending on events; profit for profit and loss.
+- measure: count for "how many"; value for sales, revenue, amounts and what is due; cost for spending on events; profit for profit and loss.
 - groupBy: month for trends, type, status, channel (where enquiries came from) or name (per client or vendor) for comparisons, else none.
 - order: highest for best or most, lowest for worst or least, else newest. limit: how many they asked for, else 20.`;
 
@@ -91,6 +93,8 @@ export function askRoutes(app: FastifyInstance, deps: { ai?: Ai | null; now?: ()
         (plan.about === "events" || (!plan.lossOnly && (plan.measure === "count" || plan.measure === "value")));
       return {
         ...plan,
+        // Nothing on an unpaid invoice has gone in or out yet.
+        direction: plan.about === "due" ? null : plan.direction,
         understood: plan.understood && fits,
         title: plan.title.slice(0, 120),
         from: day(plan.from),
