@@ -811,6 +811,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invoices/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record money given back from a payment, all or part of it (FR-10.7)
+         * @description Rally records the refund; the agency sends the money itself, in SSLCommerz's panel for an online payment. With owedAgain false, the amount comes off the invoice, which is void once nothing of it is left.
+         */
+        post: operations["money_postInvoicesIdRefunds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invoices/{id}/send": {
         parameters: {
             query?: never;
@@ -3938,6 +3958,7 @@ export interface operations {
                             clientName: string;
                             clientPhone: string | null;
                             createdAt: string;
+                            creditedMinor: number;
                             currency: string;
                             dueDate: string;
                             eventId: string | null;
@@ -4009,6 +4030,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4032,8 +4054,18 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -4155,6 +4187,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4178,8 +4211,18 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -4237,6 +4280,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4260,8 +4304,18 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -4311,6 +4365,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4334,8 +4389,107 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
+                        sentAt: string | null;
+                        /** @enum {string} */
+                        status: "draft" | "sent" | "partially_paid" | "paid" | "void";
+                        subtotalMinor: number;
+                        title: string;
+                        totalMinor: number;
+                        vatMinor: number;
+                        version: number;
+                        voidReason: string | null;
+                        voidedAt: string | null;
+                    };
+                };
+            };
+        };
+    };
+    money_postInvoicesIdRefunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountMinor: number;
+                    /** @enum {string} */
+                    method: "cash" | "bank" | "bkash" | "nagad" | "sslcommerz";
+                    /** @default false */
+                    owedAgain?: boolean;
+                    paymentId: string;
+                    reason: string;
+                    reference?: string | null;
+                    /** Format: date */
+                    refundedOn: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        balanceMinor: number;
+                        clientEmail: string | null;
+                        clientName: string;
+                        clientPhone: string | null;
+                        createdAt: string;
+                        creditedMinor: number;
+                        currency: string;
+                        dueDate: string;
+                        eventId: string | null;
+                        id: string;
+                        issueDate: string;
+                        lines: {
+                            amountMinor: number;
+                            description: string;
+                            qtyMilli: number;
+                            unitPriceMinor: number;
+                            vatBp: number;
+                            vatMinor: number;
+                        }[];
+                        notes: string | null;
+                        number: string;
+                        overdue: boolean;
+                        paidMinor: number;
+                        payments: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paidOn: string;
+                            reference: string | null;
+                            refundedMinor: number;
+                        }[];
+                        quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -4374,6 +4528,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4397,8 +4552,18 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -4443,6 +4608,7 @@ export interface operations {
                         clientName: string;
                         clientPhone: string | null;
                         createdAt: string;
+                        creditedMinor: number;
                         currency: string;
                         dueDate: string;
                         eventId: string | null;
@@ -4466,8 +4632,18 @@ export interface operations {
                             method: string;
                             paidOn: string;
                             reference: string | null;
+                            refundedMinor: number;
                         }[];
                         quoteId: string | null;
+                        refunds: {
+                            amountMinor: number;
+                            id: string;
+                            method: string;
+                            paymentId: string;
+                            reason: string;
+                            reference: string | null;
+                            refundedOn: string;
+                        }[];
                         sentAt: string | null;
                         /** @enum {string} */
                         status: "draft" | "sent" | "partially_paid" | "paid" | "void";
@@ -5062,6 +5238,7 @@ export interface operations {
                             method: string;
                             party: string | null;
                             reference: string | null;
+                            refund: boolean;
                         }[];
                         totals: {
                             currency: string;
