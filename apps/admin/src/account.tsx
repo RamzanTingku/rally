@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "./api";
+import { PasswordInput } from "./password-input";
 import { askYes } from "./question";
 import { useI18n, type Lang } from "./i18n";
 import { useSession } from "./session";
@@ -237,8 +238,8 @@ function Password() {
       >
         <label style={field}>
           {t("account.currentPassword")}
-          <input
-            type="password"
+          <PasswordInput
+            label={t("account.currentPassword")}
             autoComplete="current-password"
             required
             value={current}
@@ -248,8 +249,8 @@ function Password() {
         </label>
         <label style={field}>
           {t("auth.newPassword")}
-          <input
-            type="password"
+          <PasswordInput
+            label={t("auth.newPassword")}
             autoComplete="new-password"
             required
             minLength={8}

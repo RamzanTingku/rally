@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, isWaking } from "./api";
 import { useI18n } from "./i18n";
+import { Splash } from "./splash";
 
 /** A free server wakes up in about a minute; past this, something else is wrong. */
 const LATE_S = 90;
@@ -50,8 +51,8 @@ function Waiting() {
   const { t } = useI18n();
   const seconds = useSeconds();
   const online = useOnline();
-  // An awake server answers well within this, so most visits never see the screen.
-  if (seconds < 2 && online) return null;
+  // An awake server answers well within this, so most visits only see the loading page.
+  if (seconds < 2 && online) return <Splash />;
   return (
     <main
       style={{

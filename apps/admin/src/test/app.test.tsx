@@ -135,6 +135,12 @@ describe("sign-in and sign-up", () => {
     render(<App history={at("/")} />);
     fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "nadia@alpha.test" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "nope" } });
+    const box = screen.getByLabelText<HTMLInputElement>("Password");
+    expect(box.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect([box.type, box.value]).toEqual(["text", "nope"]);
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(box.type).toBe("password");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Email or password is wrong");
 
