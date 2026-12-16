@@ -6192,6 +6192,9 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "creditedMinor": {
+                            "type": "number"
+                          },
                           "currency": {
                             "type": "string"
                           },
@@ -6293,6 +6296,7 @@
                           "vatMinor",
                           "totalMinor",
                           "paidMinor",
+                          "creditedMinor",
                           "balanceMinor",
                           "notes",
                           "sentAt",
@@ -6473,6 +6477,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -6570,6 +6577,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -6577,7 +6587,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -6588,6 +6599,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -6651,6 +6704,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -6659,7 +6713,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -6895,6 +6950,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -6992,6 +7050,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -6999,7 +7060,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -7010,6 +7072,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -7073,6 +7177,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -7081,7 +7186,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -7244,6 +7350,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -7341,6 +7450,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7348,7 +7460,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -7359,6 +7472,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -7422,6 +7577,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -7430,7 +7586,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -7536,6 +7693,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -7633,6 +7793,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7640,7 +7803,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -7651,6 +7815,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -7714,6 +7920,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -7722,7 +7929,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -7732,6 +7940,366 @@
           }
         },
         "summary": "Record money received: cash, bank transfer, bKash or Nagad",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/v1/invoices/{id}/refunds": {
+      "post": {
+        "description": "Rally records the refund; the agency sends the money itself, in SSLCommerz's panel for an online payment. With owedAgain false, the amount comes off the invoice, which is void once nothing of it is left.",
+        "operationId": "money_postInvoicesIdRefunds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 26,
+              "minLength": 26,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amountMinor": {
+                    "maximum": 10000000000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "method": {
+                    "enum": [
+                      "cash",
+                      "bank",
+                      "bkash",
+                      "nagad",
+                      "sslcommerz"
+                    ],
+                    "type": "string"
+                  },
+                  "owedAgain": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "paymentId": {
+                    "maxLength": 26,
+                    "minLength": 26,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refundedOn": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "paymentId",
+                  "amountMinor",
+                  "method",
+                  "refundedOn",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balanceMinor": {
+                      "type": "number"
+                    },
+                    "clientEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "clientPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "description": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "qtyMilli": {
+                            "maximum": 1000000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "unitPriceMinor": {
+                            "maximum": 10000000000000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatBp": {
+                            "maximum": 10000,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "vatMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "qtyMilli",
+                          "unitPriceMinor",
+                          "vatBp",
+                          "amountMinor",
+                          "vatMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "paidMinor": {
+                      "type": "number"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paidOn": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountMinor",
+                          "method",
+                          "paidOn",
+                          "reference",
+                          "refundedMinor"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quoteId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "sent",
+                        "partially_paid",
+                        "paid",
+                        "void"
+                      ],
+                      "type": "string"
+                    },
+                    "subtotalMinor": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "totalMinor": {
+                      "type": "number"
+                    },
+                    "vatMinor": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "voidedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "quoteId",
+                    "eventId",
+                    "clientName",
+                    "clientEmail",
+                    "clientPhone",
+                    "title",
+                    "currency",
+                    "issueDate",
+                    "dueDate",
+                    "status",
+                    "overdue",
+                    "subtotalMinor",
+                    "vatMinor",
+                    "totalMinor",
+                    "paidMinor",
+                    "creditedMinor",
+                    "balanceMinor",
+                    "notes",
+                    "sentAt",
+                    "voidedAt",
+                    "voidReason",
+                    "version",
+                    "createdAt",
+                    "lines",
+                    "payments",
+                    "refunds"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Record money given back from a payment, all or part of it (FR-10.7)",
         "tags": [
           "money"
         ]
@@ -7780,6 +8348,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -7877,6 +8448,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7884,7 +8458,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -7895,6 +8470,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -7958,6 +8575,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -7966,7 +8584,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -8044,6 +8663,9 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "creditedMinor": {
+                      "type": "number"
+                    },
                     "currency": {
                       "type": "string"
                     },
@@ -8141,6 +8763,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refundedMinor": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -8148,7 +8773,8 @@
                           "amountMinor",
                           "method",
                           "paidOn",
-                          "reference"
+                          "reference",
+                          "refundedMinor"
                         ],
                         "type": "object"
                       },
@@ -8159,6 +8785,48 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "refunds": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountMinor": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "paymentId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refundedOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "paymentId",
+                          "amountMinor",
+                          "method",
+                          "refundedOn",
+                          "reason",
+                          "reference"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sentAt": {
                       "type": [
@@ -8222,6 +8890,7 @@
                     "vatMinor",
                     "totalMinor",
                     "paidMinor",
+                    "creditedMinor",
                     "balanceMinor",
                     "notes",
                     "sentAt",
@@ -8230,7 +8899,8 @@
                     "version",
                     "createdAt",
                     "lines",
-                    "payments"
+                    "payments",
+                    "refunds"
                   ],
                   "type": "object"
                 }
@@ -9786,11 +10456,15 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "refund": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
                           "direction",
+                          "refund",
                           "date",
                           "amountMinor",
                           "currency",
