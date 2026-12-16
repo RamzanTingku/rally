@@ -55,6 +55,7 @@ We chose Groq because its terms say it doesn't train on what customers send, and
 
 - The provider's free allowance is shared by every agency on one key. See your own limits at <https://console.groq.com/settings/limits>.
 - The daily count per agency is kept in memory, so it starts again when the API restarts.
+- Visitors to the public demo may try every helper, as nothing is saved. They share the demo agency's daily count, and one address may ask 10 times an hour.
 - On the free plan, `qwen/qwen3.8-27b` may write only 1,000 tokens a minute for everyone together, and it sometimes breaks the answer's shape in Bangla. So it only reads receipts: about one a minute. Text goes to `openai/gpt-oss-120b`.
 - When an answer doesn't fit, Rally asks once more by itself.
 - Bangla speech is weaker than English, and the provider doesn't promise it. In a first try with a computer voice, numbers and several words came out misspelt. Names, numbers and noisy rooms are the weak spots. The words land in the message box, so correct them before going on.

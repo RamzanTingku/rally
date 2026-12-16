@@ -37,7 +37,8 @@ const en = {
   "demo.wait": "The server may be asleep. Waking it can take a minute.",
   "demo.again": "Try again",
   "demo.title": "This is a demo.",
-  "demo.body": "Open anything you like. The people and figures are made up, and nothing can be changed.",
+  "demo.body":
+    "Open anything you like. The people and figures are made up, and nothing can be changed. Try the AI helpers too, with made-up names.",
   "demo.leave": "Leave the demo",
   "auth.tagline": "From the first WhatsApp message to the final profit report.",
   "auth.steps": "Enquiry · Quote · Deposit · Event day",
@@ -949,7 +950,8 @@ const bn: Record<Key, string> = {
   "demo.wait": "সার্ভার ঘুমিয়ে থাকতে পারে। চালু হতে এক মিনিট লাগতে পারে।",
   "demo.again": "আবার চেষ্টা করুন",
   "demo.title": "এটি একটি ডেমো।",
-  "demo.body": "যা খুশি খুলে দেখুন। সব নাম আর হিসাব বানানো, আর কিছুই বদলানো যাবে না।",
+  "demo.body":
+    "যা খুশি খুলে দেখুন। সব নাম আর হিসাব বানানো, আর কিছুই বদলানো যাবে না। AI সহায়কগুলোও চেষ্টা করুন, তবে বানানো নাম দিয়ে।",
   "demo.leave": "ডেমো থেকে বের হন",
   "auth.tagline": "প্রথম WhatsApp মেসেজ থেকে শেষ লাভের রিপোর্ট পর্যন্ত।",
   "auth.steps": "জিজ্ঞাসা · কোটেশন · অগ্রিম · ইভেন্টের দিন",

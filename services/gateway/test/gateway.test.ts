@@ -189,6 +189,21 @@ describe("gateway", () => {
       expect(r.json().detail).toContain("This is the demo");
     }
     expect((await visitor("POST", "/v1/auth/logout")).statusCode).not.toBe(403);
+    // The AI only drafts, so visitors may try it, ten times an hour; look-alike paths stay shut.
+    for (const url of ["/v1/leads/l_1/ai-reply/x", "/v1/leads/ai-reply", "/v1/quotes/ai-draft/x", "/v1/expenses"])
+      expect([url, (await visitor("POST", url)).statusCode]).toEqual([url, 403]);
+    const drafts = [
+      "/v1/quotes/ai-draft",
+      "/v1/quotes/ai-listen",
+      "/v1/leads/l_1/ai-reply",
+      "/v1/expenses/read-receipt",
+      "/v1/reports/ask",
+    ];
+    for (const url of [...drafts, ...drafts])
+      expect([402, 403, 429]).not.toContain((await visitor("POST", url)).statusCode);
+    const over = await visitor("POST", drafts[0]!);
+    expect([over.statusCode, over.json().detail]).toEqual([429, expect.stringContaining("60 minutes")]);
+    expect((await visitor("GET", "/v1/quotes")).statusCode).toBe(200);
     // The bundle's own token, which fills the demo, may write.
     expect((await as(false)("POST", "/v1/quotes")).statusCode).not.toBe(403);
     await app.close();
