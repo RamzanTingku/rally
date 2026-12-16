@@ -71,6 +71,7 @@ export interface Me {
   email: string;
   name: string;
   language?: string;
+  demo?: boolean;
   memberships: { tenantId: string; role: string }[];
 }
 export interface Agency {

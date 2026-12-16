@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { DEMO_EMAIL, DEMO_USER_ID } from "@rally/service-kit";
 import { createDb, withTransaction, type DbPool } from "@rally/service-kit/db";
 import { emailTokens, memberships, refreshTokens, sessions, users, tenantPlans } from "./schema.js";
 
@@ -8,6 +9,14 @@ export function sessionStore(pool: DbPool) {
   return {
     async createUser(u: { id: string; email: string; name: string; passwordHash?: string }): Promise<void> {
       await db.insert(users).values({ ...u, email: u.email.trim().toLowerCase() });
+    },
+
+    /** The one account every demo visitor uses. It has no password, so nobody can sign in to it. */
+    async ensureDemoUser(): Promise<void> {
+      await db
+        .insert(users)
+        .values({ id: DEMO_USER_ID, email: DEMO_EMAIL, name: "Demo Visitor", emailVerifiedAt: new Date() })
+        .onConflictDoNothing();
     },
 
     /** True when the agency can only be read, e.g. its trial ended unpaid (FR-1.4). */

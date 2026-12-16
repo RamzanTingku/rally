@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
 import { DEMO_SESSION, useSession } from "./session";
@@ -147,11 +148,77 @@ export function SignInPage() {
         </div>
         <Submit busy={form.busy}>{t("signIn.submit")}</Submit>
       </form>
+      <DemoLink />
       {import.meta.env.DEV && (
         <button type="button" style={secondary} onClick={() => signIn(DEMO_SESSION)}>
           {t("signIn.demo")}
         </button>
       )}
+    </AuthLayout>
+  );
+}
+
+/** Shown only where the public demo is open; the live environment has none. */
+function DemoLink() {
+  const { t } = useI18n();
+  const demo = useQuery({
+    queryKey: ["demo"],
+    queryFn: () => api<{ ready: boolean }>("/auth/demo"),
+    retry: false,
+    staleTime: Infinity,
+  });
+  if (!demo.data) return null;
+  return (
+    <p style={{ margin: 0, textAlign: "center" }}>
+      <Link
+        to="/demo"
+        style={{
+          ...secondary,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxSizing: "border-box",
+          textDecoration: "none",
+        }}
+      >
+        {t("demo.open")}
+      </Link>
+      <small style={{ color: "var(--color-muted)" }}>{t("demo.noSignUp")}</small>
+    </p>
+  );
+}
+
+/** /demo: a link that opens the demo straight away (FR-1.15). */
+export function DemoPage() {
+  const { t } = useI18n();
+  const { startDemo } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const begun = useRef(false);
+  const open = useCallback(() => {
+    setError(null);
+    startDemo().catch((e: Error) => setError(e.message));
+  }, [startDemo]);
+  useEffect(() => {
+    if (begun.current) return;
+    begun.current = true;
+    open();
+  }, [open]);
+  return (
+    <AuthLayout>
+      <h1 style={h1}>{t("demo.opening")}</h1>
+      {error ? (
+        <>
+          <Alert>{error}</Alert>
+          <button type="button" style={primary} onClick={open}>
+            {t("demo.again")}
+          </button>
+        </>
+      ) : (
+        <p role="status" style={lead}>
+          {t("demo.wait")}
+        </p>
+      )}
+      <Link to="/sign-in">{t("auth.backToSignIn")}</Link>
     </AuthLayout>
   );
 }

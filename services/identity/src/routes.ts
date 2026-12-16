@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError } from "@rally/service-kit";
+import { AppError, DEMO_USER_ID, isDemoUser } from "@rally/service-kit";
 import type { SessionStore } from "./db/sessions.js";
 import type { TokenService } from "./auth/tokens.js";
 import type { Accounts } from "./auth/accounts.js";
@@ -58,6 +58,8 @@ const Me = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
+  /** A visitor of the public demo, who can only look. */
+  demo: z.boolean(),
   language: z.string(),
   memberships: z.array(z.object({ tenantId: z.string(), role: z.string() })),
 });
@@ -71,7 +73,13 @@ function signedIn(req: { rallyContext?: { userId?: string; sessionId?: string } 
 /** Tokens and sessions (FR-2.7, TDD §17.1). Sign-in routes that start sessions arrive with their tickets. */
 export function authRoutes(
   app: FastifyInstance,
-  deps: { tokens: TokenService; store: SessionStore; accounts: Accounts },
+  deps: {
+    tokens: TokenService;
+    store: SessionStore;
+    accounts: Accounts;
+    /** The public demo's agency, undefined while it is being filled; left out where there is no demo. */
+    demoAgency?: () => Promise<string | undefined>;
+  },
 ): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
   const Email = z.email().max(254);
@@ -125,6 +133,41 @@ export function authRoutes(
       return sendPair(req, reply, pair);
     },
   );
+
+  const { demoAgency } = deps;
+  if (demoAgency) {
+    v1.get(
+      "/auth/demo",
+      {
+        schema: {
+          tags: ["identity"],
+          summary: "Whether the public demo is open here",
+          description: "404 where there is no demo, such as the live environment.",
+          response: { 200: z.object({ ready: z.boolean() }) },
+        },
+      },
+      async () => ({ ready: Boolean(await demoAgency()) }),
+    );
+    v1.post(
+      "/auth/demo",
+      {
+        schema: {
+          tags: ["identity"],
+          summary: "Look around a made-up agency without signing up; nothing can be changed",
+          response: { 200: TokenPair },
+        },
+      },
+      async (req, reply) => {
+        await deps.store.ensureDemoUser();
+        const tenantId = await demoAgency();
+        if (!tenantId || !(await deps.store.roleIn(DEMO_USER_ID, tenantId)))
+          throw new AppError("provider-error", "The demo is being prepared. Try again in a minute.", { status: 503 });
+        const ua = req.headers["user-agent"];
+        const pair = await deps.tokens.startSession(DEMO_USER_ID, { tenantId, ...(ua ? { userAgent: ua } : {}) });
+        return sendPair(req, reply, pair);
+      },
+    );
+  }
 
   v1.post(
     "/auth/password/forgot",
@@ -198,7 +241,7 @@ export function authRoutes(
       const me = signedIn(req);
       const user = await deps.store.findUserById(me.userId);
       if (!user) throw new AppError("unauthenticated", "Sign in first");
-      return { ...user, memberships: await deps.store.listMemberships(me.userId) };
+      return { ...user, demo: isDemoUser(me.userId), memberships: await deps.store.listMemberships(me.userId) };
     },
   );
 
@@ -223,7 +266,7 @@ export function authRoutes(
       });
       const user = await deps.store.findUserById(me.userId);
       if (!user) throw new AppError("unauthenticated", "Sign in first");
-      return { ...user, memberships: await deps.store.listMemberships(me.userId) };
+      return { ...user, demo: isDemoUser(me.userId), memberships: await deps.store.listMemberships(me.userId) };
     },
   );
 
@@ -278,7 +321,10 @@ export function authRoutes(
     },
     async (req) => {
       const me = signedIn(req);
-      const rows = await deps.store.listSessions(me.userId);
+      // Demo visitors share one account: each sees only their own device.
+      const rows = (await deps.store.listSessions(me.userId)).filter(
+        (s) => !isDemoUser(me.userId) || s.id === me.sessionId,
+      );
       return {
         sessions: rows.map((s) => ({
           id: s.id,

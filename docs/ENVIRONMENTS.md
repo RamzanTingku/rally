@@ -200,6 +200,18 @@ Under **Deployment branches**, allow only `main`.
 - **Start dev data over:** in the database console, drop the service schemas, run `10-service-schemas.sql` again (same passwords), then redeploy. Every table is rebuilt empty. Do this only on the dev server; check the host name first.
 - **Who can see it:** dev is on the internet. Use made-up client names and phone numbers in demos, never real ones.
 
+### The public demo
+
+<https://rally-admin-dev.vercel.app/demo> opens a made-up agency, "Nodi Events", with no sign-up. Share this link.
+
+- **Visitors can only look.** Every change is refused, including AI help and invitations, and no email is sent.
+- **Each visitor has their own session** and sees only their own device under My account.
+- **It remakes itself.** When the newest demo agency is a week old, the API makes another one and points visitors to it. It checks when it starts and every 6 hours. This keeps the dates ahead and the trial running.
+- **Nothing to set up.** It's on in dev. `PUBLIC_DEMO=off` switches it off. Locally it's off; `PUBLIC_DEMO=on` switches it on. Live never has one.
+- **If the link keeps saying "being prepared"**, look for `public demo could not be filled` in Render's logs. It says which step failed.
+
+The data is in `services/bundle/src/demo.ts`.
+
 ## 6. Live: when you are ready
 
 Live is set up exactly like dev, with these differences. Make a fresh value for everything; nothing is copied from dev.

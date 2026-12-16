@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { undeliverable } from "@rally/service-kit";
 type Logger = { info: (obj: object, msg: string) => void; warn: (msg: string) => void };
 
 export interface Email {
@@ -23,6 +24,7 @@ export function mailerFromEnv(env: NodeJS.ProcessEnv, logger: Logger): Mailer {
   }
   const transport = nodemailer.createTransport(env.SMTP_URL);
   return async (e) => {
+    if (undeliverable(e.to)) return;
     await transport.sendMail({ from, to: e.to, subject: e.subject, text: e.text });
   };
 }

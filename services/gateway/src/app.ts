@@ -1,13 +1,13 @@
 import swaggerUi from "@fastify/swagger-ui";
 import type { FastifyInstance } from "fastify";
 import { openapiDocument } from "@rally/api-client";
-import { AppError, buildServer, signContext, type ServerDeps } from "@rally/service-kit";
+import { AppError, buildServer, signContext, type ServerDeps, isDemoUser } from "@rally/service-kit";
 import { bearerToken, jwtVerifier, noSignInYet, type AccessTokenVerifier, type Principal } from "./auth.js";
 import type { GatewaySettings } from "./config.js";
 import { forward } from "./forward.js";
 import { checkLimits, memoryStore, type RateLimitStore } from "./rate-limit.js";
 import { ROUTES, routeMatcher, type Route } from "./routes.js";
-import { checkReadOnly, checkRole } from "./roles.js";
+import { checkDemo, checkReadOnly, checkRole } from "./roles.js";
 
 export interface GatewayDeps extends Omit<ServerDeps, "routes" | "context"> {
   settings: GatewaySettings;
@@ -70,13 +70,18 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
               throw new AppError("unauthenticated", "Your access in this agency changed; get a fresh token");
             }
           }
+          checkDemo(principal, req.method, path);
           checkRole(principal.role, req.method, path, principal.roles);
           checkReadOnly(principal.readOnly, req.method, path);
         }
 
         const checks = principal
           ? [
-              { key: `user:${principal.userId}`, limit: settings.limits.user },
+              // Demo visitors share one user, so each session counts by itself.
+              {
+                key: `user:${isDemoUser(principal.userId) ? principal.sessionId : principal.userId}`,
+                limit: settings.limits.user,
+              },
               ...(principal.tenantId ? [{ key: `tenant:${principal.tenantId}`, limit: settings.limits.tenant }] : []),
             ]
           : [{ key: `ip:${req.ip}:${route.service}`, limit: settings.limits.public }];

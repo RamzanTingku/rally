@@ -8,6 +8,7 @@ import {
   generateContextKeys,
   loadConfig,
   signAccessToken,
+  DEMO_USER_ID,
   signContext,
   type RallyContext,
 } from "@rally/service-kit";
@@ -150,6 +151,46 @@ describe("gateway", () => {
     expect(tenancy.json().detail).toMatch(/planner and finance can't make this change/);
     const financeOnly = signAccessToken({ userId: "u_4", tenantId: "t_beta", role: "finance" }, access.privateKey);
     expect((await call(financeOnly, "/v1/quotes")).statusCode).toBe(403);
+    await app.close();
+  });
+
+  it("lets demo visitors look and leave, and nothing else (FR-1.15)", async () => {
+    const access = generateContextKeys();
+    const app = await gateway({ settings: { accessTokenPublicKey: access.publicKey } });
+    const as = (readOnly: boolean) => (method: "GET" | "POST", url: string) =>
+      app.inject({
+        method,
+        url,
+        headers: {
+          authorization: `Bearer ${signAccessToken(
+            {
+              userId: DEMO_USER_ID,
+              tenantId: "t_demo",
+              role: "owner",
+              sessionId: "s_1",
+              ...(readOnly ? { readOnly } : {}),
+            },
+            access.privateKey,
+          )}`,
+        },
+        ...(method === "POST" ? { payload: {} } : {}),
+      });
+    const visitor = as(true);
+    expect((await visitor("GET", "/v1/quotes")).statusCode).toBe(200);
+    // Open to other read-only agencies, but not here: visitors share the account.
+    for (const url of [
+      "/v1/quotes",
+      "/v1/auth/password",
+      "/v1/auth/sessions/sign-out-others",
+      "/v1/billing/checkout",
+    ]) {
+      const r = await visitor("POST", url);
+      expect([url, r.statusCode]).toEqual([url, 403]);
+      expect(r.json().detail).toContain("This is the demo");
+    }
+    expect((await visitor("POST", "/v1/auth/logout")).statusCode).not.toBe(403);
+    // The bundle's own token, which fills the demo, may write.
+    expect((await as(false)("POST", "/v1/quotes")).statusCode).not.toBe(403);
     await app.close();
   });
 
