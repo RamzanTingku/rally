@@ -200,6 +200,19 @@ Under **Deployment branches**, allow only `main`.
 - **Start dev data over:** in the database console, drop the service schemas, run `10-service-schemas.sql` again (same passwords), then redeploy. Every table is rebuilt empty. Do this only on the dev server; check the host name first.
 - **Who can see it:** dev is on the internet. Use made-up client names and phone numbers in demos, never real ones.
 
+### Release dev from your own computer
+
+A private repository gets 2,000 free GitHub Actions minutes a month. When they run out, every check fails within seconds with "The job was not started", and nothing reaches dev until the next month. This script does the same release from your Mac:
+
+1. **Once:** fill in `~/rally-dev-secrets/release.env`. Only you can read that file, and it is never committed.
+   - `RENDER_DEPLOY_HOOK`: Render → `rally-api-dev` → Settings → Deploy Hook. Anyone with this link can start a deploy, so keep it private.
+   - `VERCEL_TOKEN`: Vercel → Account Settings → Tokens → Create. Choose the team that holds Rally, and an expiry date.
+2. Start Docker, and make sure your folder has the same code as `main`.
+3. Try it. This runs every check and releases nothing: `node tools/release-dev.mjs --dry-run`
+4. Release: `node tools/release-dev.mjs`. It downloads Vercel's command-line tool the first time.
+
+It stops at the first problem, refuses anything that isn't dev, and uploads a fresh copy of `main`, never your folder. It can't run GitHub's secret scan, dependency audit or CodeQL; those run again when the minutes return. If you regenerate the deploy hook, update the `RENDER_DEPLOY_HOOK` secret in GitHub too (§4.8).
+
 ### The public demo
 
 <https://rally-admin-dev.vercel.app/demo> opens a made-up agency, "Nodi Events", with no sign-up. Share this link.
