@@ -27,10 +27,13 @@ export {
   createAi,
   requireAi,
   type Ai,
+  type AiCall,
   type AiConfig,
   type AiRequest,
   type AiSpeech,
+  type AiUsage,
 } from "./ai.js";
+export { rankByWords } from "./ai-search.js";
 export { AppError, problem, registerErrorHandling } from "./errors.js";
 export { checkPlanLimit, planOf, rememberPlan } from "./plans.js";
 export { accessChangedAt, markAccessChanged } from "./access-changes.js";

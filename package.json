@@ -21,6 +21,7 @@
     "keys:dev": "node tools/dev-keys.mjs",
     "seed:demo": "node tools/seed-demo.mjs",
     "services:up": "docker compose --profile services up --build --wait",
+    "ai:evals": "turbo build --filter=@rally/leads --filter=@rally/sales --filter=@rally/reports --output-logs=errors-only && node tools/ai-evals.mjs",
     "db:check": "turbo db:check",
     "lint:deps": "node tools/lint-deps.mjs",
     "openapi:generate": "turbo build --filter=@rally/api-client^... && pnpm --filter @rally/api-client generate",

@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { amountOf, formatMoney, runAsk, type AskAnswer, type AskPlan, type AskRow } from "@rally/shared";
 import { api } from "./api";
-import { useAiOn } from "./ai";
+import { AiUse, useAiOn } from "./ai";
 import { useI18n, type MessageKey } from "./i18n";
 import { EVENT_LABELS, type Lead } from "./inbox";
 import { useSession } from "./session";
@@ -335,6 +335,7 @@ export function AskPage() {
           </section>
         )}
       </div>
+      {on && <AiUse />}
     </main>
   );
 }

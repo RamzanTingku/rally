@@ -297,6 +297,76 @@ export function MessageToQuote({
   );
 }
 
+interface Usage {
+  limit: number;
+  used: number;
+  helpers: { name: string; asked: number; cached: number; failed: number; avgMs: number; guarded: number }[];
+}
+const HELPERS = ["quote_draft", "speech", "client_reply", "receipt", "report_plan"] as const;
+
+/** How AI help went today: counts and times, never what was asked. */
+export function AiUse() {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const [open, setOpen] = useState(false);
+  const usage = useQuery({
+    queryKey: ["ai-usage", session?.tenantId],
+    queryFn: () => api<Usage>("/ai/usage", { token: session?.accessToken ?? "" }),
+    enabled: open && Boolean(session?.accessToken),
+    staleTime: 0,
+  });
+  const u = usage.data;
+  const cell = { padding: "8px 12px 8px 0", textAlign: "right", borderBottom: "1px solid var(--line)" } as const;
+  const first = { ...cell, textAlign: "left", fontWeight: 400 } as const;
+  return (
+    <details style={{ marginTop: 28 }} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary style={{ cursor: "pointer" }}>{t("aiuse.title")}</summary>
+      {usage.isError && <p style={warn}>{usage.error.message}</p>}
+      {u && (
+        <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+          <p style={{ margin: 0 }}>
+            {t("aiuse.used").replace("{n}", String(u.used)).replace("{max}", String(u.limit))}
+          </p>
+          {u.helpers.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ borderCollapse: "collapse", width: "100%", whiteSpace: "nowrap" }}>
+                <thead>
+                  <tr>
+                    <th style={first}>{t("aiuse.helper")}</th>
+                    {(["asked", "cached", "failed", "time", "guarded"] as const).map((k) => (
+                      <th key={k} style={{ ...cell, fontWeight: 400 }}>
+                        {t(`aiuse.${k}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {u.helpers.map((h) => {
+                    const known = HELPERS.find((k) => k === h.name);
+                    return (
+                      <tr key={h.name}>
+                        <th scope="row" style={first}>
+                          {known ? t(`aiuse.${known}`) : h.name}
+                        </th>
+                        <td style={cell}>{h.asked}</td>
+                        <td style={cell}>{h.cached}</td>
+                        <td style={cell}>{h.failed}</td>
+                        <td style={cell}>{h.avgMs ? `${(h.avgMs / 1000).toFixed(1)} s` : "–"}</td>
+                        <td style={cell}>{h.guarded}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p style={quiet}>{t("aiuse.note")}</p>
+        </div>
+      )}
+    </details>
+  );
+}
+
 /** FR-16.2: a first draft of the next message, to edit and then send from WhatsApp. */
 export function ReplyWriter({ lead }: { lead: Lead }) {
   const { t, lang } = useI18n();
@@ -309,7 +379,12 @@ export function ReplyWriter({ lead }: { lead: Lead }) {
     mutationFn: () =>
       api<{ reply: string }>(`/leads/${lead.id}/ai-reply`, {
         token: session?.accessToken ?? "",
-        body: { language, signAs: session?.agency ?? "Rally", ...(goal.trim() ? { goal: goal.trim() } : {}) },
+        body: {
+          language,
+          signAs: session?.agency ?? "Rally",
+          ...(goal.trim() ? { goal: goal.trim() } : {}),
+          fresh: text !== null,
+        },
       }),
     onSuccess: (r) => {
       setText(r.reply);

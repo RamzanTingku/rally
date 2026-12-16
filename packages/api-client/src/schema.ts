@@ -35,6 +35,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How AI help went today: counts and times, never what was asked */
+        get: operations["sales_getAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit-log": {
         parameters: {
             query?: never;
@@ -1974,6 +1991,39 @@ export interface operations {
                 content: {
                     "application/json": {
                         enabled: boolean;
+                    };
+                };
+            };
+        };
+    };
+    sales_getAiUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        helpers: {
+                            asked: number;
+                            avgMs: number;
+                            cached: number;
+                            failed: number;
+                            fallback: number;
+                            guarded: number;
+                            name: string;
+                            tokens: number;
+                        }[];
+                        limit: number;
+                        used: number;
                     };
                 };
             };
@@ -5042,6 +5092,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * @description Write another one, even when nothing changed
+                     * @default false
+                     */
+                    fresh?: boolean;
                     goal?: string;
                     /** @enum {string} */
                     language: "en" | "bn";

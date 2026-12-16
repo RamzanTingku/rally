@@ -13,9 +13,9 @@ export const reportsService = (opts: { ai?: Ai | null } = {}) =>
     database: true,
     migrations: new URL("../drizzle", import.meta.url),
     // Every route sits under /v1 behind the gateway's context token.
-    routes: (v1, { pool, env }) => {
+    routes: (v1, { pool, env, logger }) => {
       auditRoutes(v1, { pool });
-      askRoutes(v1, { ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env) });
+      askRoutes(v1, { ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env, logger) });
     },
     // The audit log records every event on the bus (FR-14.4).
     handlers: auditHandlers,

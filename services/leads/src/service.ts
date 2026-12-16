@@ -77,9 +77,9 @@ export const leadsService = (opts: { ai?: Ai | null } = {}) =>
       }),
     ],
     // Every route sits under /v1 behind the gateway's context token.
-    routes: (v1, { pool, env }) => {
+    routes: (v1, { pool, env, logger }) => {
       leadRoutes(v1, { pool });
-      leadAiRoutes(v1, { pool, ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env) });
+      leadAiRoutes(v1, { pool, ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env, logger) });
     },
   });
 
