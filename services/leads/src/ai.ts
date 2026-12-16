@@ -34,6 +34,38 @@ const forAi = (e: TimelineEntry) => ({
 export const withoutContacts = (s: string) =>
   s.replace(/\S+@\S+/g, "[email]").replace(/\+?[\d০-৯](?:[\s-]?[\d০-৯]){9,}/g, "[phone]");
 
+const latin = (s: string) => s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/,/g, "");
+/** By the greater part of the letters: a name may be in the other script. */
+const isBangla = (s: string) => (s.match(/[\u0980-\u09FF]/g) ?? []).length > (s.match(/[A-Za-z]/g) ?? []).length;
+const AMOUNT =
+  /(?:৳|\bBDT|\bTk\.?|\btaka)\s*(\d[\d.]*)|(\d[\d.]*)\s*(?:lakh\s*)?(?:taka\b|tk\b|BDT\b|টাকা|৳|%\s*(?:off|discount|ছাড়))/gi;
+
+/** Why a drafted message can't be shown, or null. A price nobody gave would be a promise the agency must keep. */
+export function replyProblem(reply: string, language: "en" | "bn", given: string): string | null {
+  if (!reply.trim()) return "the reply was empty.";
+  if ((language === "bn") !== isBangla(reply))
+    return `the reply wasn't in ${language === "bn" ? "Bangla" : "English"}.`;
+  const known = new Set(latin(given).match(/\d+(?:\.\d+)?/g));
+  for (const m of latin(reply).matchAll(AMOUNT))
+    if (!known.has((m[1] ?? m[2])!.replace(/\.$/, "")))
+      return "the reply stated a price or discount that isn't in the data.";
+  if (reply.trim().split(/\s+/).length > 150) return "the reply was too long.";
+  return null;
+}
+
+/** What the AI is asked for a reply. Shared with the evals (tools/ai-evals.mjs). */
+export function replyRequest(tenantId: string, language: "en" | "bn", data: Record<string, unknown>) {
+  const given = JSON.stringify(data);
+  return {
+    tenantId,
+    name: "client_reply",
+    system: SYSTEM,
+    data: { ...data, language },
+    schema: z.object({ reply: z.string() }),
+    check: (a: { reply: string }) => replyProblem(a.reply, language, given),
+  };
+}
+
 export function leadAiRoutes(app: FastifyInstance, deps: { pool?: DbPool | undefined; ai?: Ai | null }): void {
   const v1 = app.withTypeProvider<ZodTypeProvider>();
   const pool = () => {
@@ -109,6 +141,7 @@ export function leadAiRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
           language: z.enum(["en", "bn"]),
           goal: z.string().trim().max(300).optional(),
           signAs: z.string().trim().min(1).max(120),
+          fresh: z.boolean().default(false).describe("Write another one, even when nothing changed"),
         }),
         response: { 200: z.object({ reply: z.string() }) },
       },
@@ -121,12 +154,9 @@ export function leadAiRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
       if (!lead) throw new AppError("not-found", "No such enquiry");
       const a = lead.answers as Record<string, unknown>;
       const { reply } = await ai.ask({
-        tenantId,
-        name: "client_reply",
-        system: SYSTEM,
-        data: {
+        fresh: req.body.fresh,
+        ...replyRequest(tenantId, req.body.language, {
           today: new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10),
-          language: req.body.language,
           signAs: req.body.signAs,
           goal: req.body.goal ?? null,
           client: {
@@ -140,8 +170,7 @@ export function leadAiRoutes(app: FastifyInstance, deps: { pool?: DbPool | undef
             .filter((e) => SHARED_WITH_CLIENT.has(e.kind))
             .slice(-15)
             .map(forAi),
-        },
-        schema: z.object({ reply: z.string() }),
+        }),
       });
       const text = reply.trim().slice(0, 2000);
       if (!text) throw new AppError("provider-error", "The AI's answer couldn't be used. Try again.");

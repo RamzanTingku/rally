@@ -56,6 +56,26 @@ const SYSTEM = `Turn a question from the owner of an event agency in Bangladesh 
 - groupBy: month for trends, type, status, channel (where enquiries came from) or name (per client or vendor) for comparisons, else none.
 - order: highest for best or most, lowest for worst or least, else newest. limit: how many they asked for, else 20.`;
 
+/** Why a plan can't make a report, or null. A plan that mixes kinds of record would quietly find nothing. */
+export function planProblem(p: z.infer<typeof Plan>): string | null {
+  if (!p.understood) return null;
+  if (p.status && !STATUSES[p.about].includes(p.status)) return `status "${p.status}" doesn't go with ${p.about}.`;
+  if (p.type && !TYPES[p.about].includes(p.type)) return `type "${p.type}" doesn't go with ${p.about}.`;
+  if (p.about !== "events" && (p.lossOnly || p.measure === "cost" || p.measure === "profit"))
+    return "only events have a cost, a profit or a loss.";
+  return null;
+}
+
+/** What the AI is asked for a report. Shared with the evals (tools/ai-evals.mjs). */
+export const planRequest = (tenantId: string, today: string, question: string) => ({
+  tenantId,
+  name: "report_plan",
+  system: SYSTEM,
+  data: { today, question },
+  schema: Plan,
+  check: planProblem,
+});
+
 /** FR-16.4: understand a question. The answer is worked out from the person's own reports, not by the AI. */
 export function askRoutes(app: FastifyInstance, deps: { ai?: Ai | null; now?: () => Date }): void {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -75,27 +95,14 @@ export function askRoutes(app: FastifyInstance, deps: { ai?: Ai | null; now?: ()
       if (!userId) throw new AppError("unauthenticated", "Sign in first");
       if (!tenantId) throw new AppError("forbidden", "Choose an agency first");
       const now = (deps.now ?? (() => new Date()))();
-      const plan = await requireAi(deps.ai).ask({
-        tenantId,
-        name: "report_plan",
-        system: SYSTEM,
-        data: {
-          today: new Date(now.getTime() + 6 * 3_600_000).toISOString().slice(0, 10),
-          question: req.body.question,
-        },
-        schema: Plan,
-      });
+      const today = new Date(now.getTime() + 6 * 3_600_000).toISOString().slice(0, 10);
+      const plan = await requireAi(deps.ai).ask(planRequest(tenantId, today, req.body.question));
       const day = (s: string | null) => (z.iso.date().safeParse(s).success ? s : null);
-      const fits =
-        (!plan.status || STATUSES[plan.about].includes(plan.status)) &&
-        (!plan.type || TYPES[plan.about].includes(plan.type)) &&
-        // Only events have a cost and a profit.
-        (plan.about === "events" || (!plan.lossOnly && (plan.measure === "count" || plan.measure === "value")));
       return {
         ...plan,
         // Nothing on an unpaid invoice has gone in or out yet.
         direction: plan.about === "due" ? null : plan.direction,
-        understood: plan.understood && fits,
+        understood: plan.understood && !planProblem(plan),
         title: plan.title.slice(0, 120),
         from: day(plan.from),
         to: day(plan.to),

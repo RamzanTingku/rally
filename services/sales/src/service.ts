@@ -26,7 +26,7 @@ export const salesService = (opts: { mailer?: Mailer; ai?: Ai | null } = {}) =>
       catalogRoutes(v1, { pool });
       quoteRoutes(v1, { pool, mailer, portalUrl });
       marginRoutes(v1, { pool });
-      aiDraftRoutes(v1, { pool, ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env) });
+      aiDraftRoutes(v1, { pool, ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env, logger) });
     },
   });
 

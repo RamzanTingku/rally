@@ -30,7 +30,7 @@ export const moneyService = (opts: { mailer?: Mailer; ai?: Ai | null; gateway?: 
       invoiceRoutes(v1, { pool });
       claimRoutes(v1, { pool });
       expenseRoutes(v1, { pool });
-      receiptRoutes(v1, { ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env) });
+      receiptRoutes(v1, { ai: opts.ai !== undefined ? opts.ai : aiFromEnv(env, logger) });
       ledgerRoutes(v1, { pool });
       reimbursementRoutes(v1, { pool });
       const cfg = sslcommerzFromEnv(env);

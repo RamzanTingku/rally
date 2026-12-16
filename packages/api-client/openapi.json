@@ -147,6 +147,102 @@
         ]
       }
     },
+    "/v1/ai/usage": {
+      "get": {
+        "operationId": "sales_getAiUsage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "helpers": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asked": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "avgMs": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "cached": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "fallback": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "guarded": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "tokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "asked",
+                          "cached",
+                          "failed",
+                          "fallback",
+                          "avgMs",
+                          "tokens",
+                          "guarded"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "limit": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "used": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "limit",
+                    "used",
+                    "helpers"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "How AI help went today: counts and times, never what was asked",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/audit-log": {
       "get": {
         "operationId": "reports_getAuditLog",
@@ -9919,6 +10015,11 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "fresh": {
+                    "default": false,
+                    "description": "Write another one, even when nothing changed",
+                    "type": "boolean"
+                  },
                   "goal": {
                     "maxLength": 300,
                     "type": "string"

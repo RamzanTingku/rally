@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { AppError, requireAi, type Ai, type AiSpeech } from "@rally/service-kit";
+import { AppError, rankByWords, requireAi, type Ai, type AiSpeech } from "@rally/service-kit";
 import type { DbPool } from "@rally/service-kit/db";
 import { LINE_UNITS, quoteTotals } from "@rally/shared";
 import { catalogStore } from "./db/catalog.js";
@@ -49,6 +49,53 @@ const AUDIO_URL = /^data:(audio\/(?:webm|mp4|ogg))(?:;codecs=[\w.,"-]+)?;base64,
 const cut = (s: string | null, max: number) => s?.trim().slice(0, max) || null;
 const MAX_QTY = 100_000;
 
+const digits = (s: string) => s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "");
+
+/** Why a draft can't be used, or null: codes and phone numbers must come from what the AI was given. */
+export function draftProblem(
+  a: z.infer<typeof Answer>,
+  catalogue: readonly { ref: string }[],
+  message: string,
+): string | null {
+  if (a.lines.length && !a.lines.some((l) => catalogue.some((c) => c.ref === l.ref)))
+    return "no ref in lines is in the catalogue.";
+  if (a.phone && !digits(message).includes(digits(a.phone).replace(/^880/, "")))
+    return "phone isn't a number in the message.";
+  return null;
+}
+
+/** What the AI is asked for a quote. Shared with the evals (tools/ai-evals.mjs). */
+export function draftRequest(tenantId: string, today: string, catalogue: { ref: string }[], message: string) {
+  return {
+    tenantId,
+    name: "quote_draft",
+    system: SYSTEM,
+    data: {
+      today,
+      weekday: new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+      catalogue,
+      message,
+    },
+    schema: Answer,
+    // Reading the client's phone number and email is the point here.
+    keepContacts: true,
+    check: (a: z.infer<typeof Answer>) => draftProblem(a, catalogue, message),
+  };
+}
+
+/**
+ * A big catalogue doesn't fit in one question, so the entries that share words with the message go first and the
+ * rest fill what room is left. A small one is sent whole, in its own order.
+ */
+export function bestMatches<T>(all: readonly T[], max: number, message: string, text: (x: T) => string): T[] {
+  if (all.length <= max) return [...all];
+  const hits = rankByWords(
+    all.map((item) => ({ text: text(item), item })),
+    message,
+  ).map((r) => r.item);
+  return [...new Set([...hits, ...all])].slice(0, max);
+}
+
 /** FR-16.1: a pasted message becomes a quote to check. Prices come from the catalogue, never from the model. */
 export function aiDraftRoutes(
   app: FastifyInstance,
@@ -69,6 +116,35 @@ export function aiDraftRoutes(
       member(req);
       return { enabled: Boolean(deps.ai) };
     },
+  );
+
+  v1.get(
+    "/ai/usage",
+    {
+      schema: {
+        tags: ["ai"],
+        summary: "How AI help went today: counts and times, never what was asked",
+        response: {
+          200: z.object({
+            limit: z.number().int(),
+            used: z.number().int(),
+            helpers: z.array(
+              z.object({
+                name: z.string(),
+                asked: z.number().int(),
+                cached: z.number().int(),
+                failed: z.number().int(),
+                fallback: z.number().int(),
+                avgMs: z.number().int(),
+                tokens: z.number().int(),
+                guarded: z.number().int(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => requireAi(deps.ai).usage(member(req).tenantId),
   );
 
   v1.post(
@@ -133,29 +209,22 @@ export function aiDraftRoutes(
       const { items, packages } = await catalogStore(deps.pool).list(tenantId);
       const refs = new Map<string, { item?: (typeof items)[number]; pkg?: (typeof packages)[number] }>();
       const catalogue = [
-        ...packages.slice(0, 50).map((pkg, i) => {
-          refs.set(`p${i + 1}`, { pkg });
-          return { ref: `p${i + 1}`, name: pkg.name, package: pkg.parts.map((x) => x.name) };
-        }),
-        ...items.slice(0, 200).map((item, i) => {
+        ...bestMatches(packages, 50, req.body.message, (p) => [p.name, ...p.parts.map((x) => x.name)].join(" ")).map(
+          (pkg, i) => {
+            refs.set(`p${i + 1}`, { pkg });
+            return { ref: `p${i + 1}`, name: pkg.name, package: pkg.parts.map((x) => x.name) };
+          },
+        ),
+        ...bestMatches(items, 200, req.body.message, (i) =>
+          [i.name, i.category, i.description].filter(Boolean).join(" "),
+        ).map((item, i) => {
           refs.set(`i${i + 1}`, { item });
           return { ref: `i${i + 1}`, name: item.name, category: item.category, unit: item.unit };
         }),
       ];
       const now = (deps.today ?? (() => new Date()))();
       const today = new Date(now.getTime() + 6 * 3_600_000).toISOString().slice(0, 10);
-      const a = await ai.ask({
-        tenantId,
-        name: "quote_draft",
-        system: SYSTEM,
-        data: {
-          today,
-          weekday: new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
-          catalogue,
-          message: req.body.message,
-        },
-        schema: Answer,
-      });
+      const a = await ai.ask(draftRequest(tenantId, today, catalogue, req.body.message));
 
       const byId = new Map(items.map((i) => [i.id, i]));
       const lines: z.infer<typeof Line>[] = [];

@@ -97,13 +97,14 @@ describe("the AI client", () => {
   });
 
   it("gives each agency its own daily allowance", async () => {
+    const again = { ...req, fresh: true };
     let today = new Date("2026-12-15T10:00:00Z");
     const ai = createAi(cfg, says('{"name":"T","guests":null}'), () => today);
-    await ai.ask(req);
-    await ai.ask(req);
-    await expect(ai.ask(req)).rejects.toThrow("today's AI help");
+    await ai.ask(again);
+    await ai.ask(again);
+    await expect(ai.ask(again)).rejects.toThrow("today's AI help");
     await expect(ai.ask({ ...req, tenantId: "B" })).resolves.toBeTruthy();
     today = new Date("2026-12-16T00:00:00Z");
-    await expect(ai.ask(req)).resolves.toBeTruthy();
+    await expect(ai.ask(again)).resolves.toBeTruthy();
   });
 });
