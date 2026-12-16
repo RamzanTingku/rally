@@ -33,6 +33,15 @@ interface QuoteItem {
   currency: string;
   totalMinor: number;
 }
+interface UnpaidInvoice {
+  id: string;
+  number: string;
+  clientName: string;
+  title: string;
+  dueDate: string;
+  currency: string;
+  balanceMinor: number;
+}
 interface LedgerEntry {
   id: string;
   direction: "in" | "out";
@@ -83,6 +92,23 @@ async function load(plan: AskPlan, token: string): Promise<{ rows: AskRow[]; par
         channel: l.utm?.source ?? l.channel,
         currency: "BDT",
       })),
+    };
+  }
+  if (plan.about === "due") {
+    const { invoices } = await api<{ invoices: UnpaidInvoice[] }>("/invoices", { token });
+    return {
+      partial: false,
+      rows: invoices
+        .filter((i) => i.balanceMinor > 0)
+        .map((i) => ({
+          ...none,
+          id: i.id,
+          date: i.dueDate,
+          name: i.clientName,
+          label: `${i.number} · ${i.title}`,
+          currency: i.currency,
+          valueMinor: i.balanceMinor,
+        })),
     };
   }
   const { entries } = await api<{ entries: LedgerEntry[] }>("/ledger", { token });
@@ -148,7 +174,7 @@ export function AskPage() {
   });
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   const status = (plan: AskPlan, s: string) =>
-    plan.about === "money" ? s : t(`${STATUS_KEY[plan.about]}${s}` as MessageKey);
+    plan.about === "money" || plan.about === "due" ? s : t(`${STATUS_KEY[plan.about]}${s}` as MessageKey);
   const type = (plan: AskPlan, s: string) =>
     plan.about === "events" ? t(`ev.type.${s}` as MessageKey) : (EVENT_LABELS[s]?.[lang] ?? s);
   const day = (d: string) =>

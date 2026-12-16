@@ -22,7 +22,8 @@ While `AI_API_KEY` is empty, AI is off: the buttons don't show, and the Reports 
 |---|---|---|
 | `AI_API_KEY` | empty (off) | The provider's key |
 | `AI_BASE_URL` | `https://api.groq.com/openai/v1` | The provider's address |
-| `AI_MODEL` | `qwen/qwen3.8-27b` | The model. It must read pictures for the receipt reader |
+| `AI_MODEL` | `openai/gpt-oss-120b` | The model that reads and writes text |
+| `AI_VISION_MODEL` | `AI_MODEL` if set, else `qwen/qwen3.8-27b` | The model that reads receipts. It must accept pictures |
 | `AI_SPEECH_MODEL` | `whisper-large-v3` | The model that writes down speech |
 | `AI_DAILY_PER_AGENCY` | `50` | Requests one agency may make a day |
 
@@ -52,7 +53,9 @@ We chose Groq because its terms say it doesn't train on what customers send, and
 
 - The provider's free allowance is shared by every agency on one key. See your own limits at <https://console.groq.com/settings/limits>.
 - The daily count per agency is kept in memory, so it starts again when the API restarts.
-- Speech in Bangla hasn't been measured yet, and the provider doesn't promise it. Names, numbers and noisy rooms are the weak spots. The words land in the message box, so correct them before going on.
+- On the free plan, `qwen/qwen3.8-27b` may write only 1,000 tokens a minute for everyone together, and it sometimes breaks the answer's shape in Bangla. So it only reads receipts: about one a minute. Text goes to `openai/gpt-oss-120b`.
+- When an answer doesn't fit, Rally asks once more by itself.
+- Bangla speech is weaker than English, and the provider doesn't promise it. In a first try with a computer voice, numbers and several words came out misspelt. Names, numbers and noisy rooms are the weak spots. The words land in the message box, so correct them before going on.
 - The AI can misread handwriting, dates and mixed spelling. That's why every draft is checked.
 - "Ask your business" reads the newest 200 quotes, 200 enquiries and 2,000 payments, and says so when there may be more.
 

@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { aiFromEnv, createAi, requireAi } from "../src/ai.js";
 
-const cfg = { apiKey: "test-key", baseUrl: "https://ai.test/v1", model: "m", speechModel: "ears", dailyPerAgency: 2 };
+const cfg = {
+  apiKey: "test-key",
+  baseUrl: "https://ai.test/v1",
+  model: "m",
+  visionModel: "eyes",
+  speechModel: "ears",
+  dailyPerAgency: 2,
+};
 const schema = z.object({ name: z.string(), guests: z.number().nullable() });
 const req = { tenantId: "A", name: "enquiry", system: "Read it.", data: { message: "for 200 people" }, schema };
 const says = (content: string, status = 200) =>
@@ -38,6 +45,29 @@ describe("the AI client", () => {
       expect(err).toMatchObject({ type: "provider-error" });
       expect((err as Error).message).not.toContain("Tania");
     }
+  });
+
+  it("asks once more when the model breaks the shape, and only then", async () => {
+    const answers = [
+      new Response("{}", { status: 400 }),
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"name":"Tania","guests":1}' } }] })),
+    ];
+    const fetcher = vi.fn<typeof fetch>(async () => answers.shift()!);
+    expect(await createAi(cfg, fetcher).ask(req)).toEqual({ name: "Tania", guests: 1 });
+    const bad = says("no");
+    await expect(createAi(cfg, bad).ask(req)).rejects.toThrow("couldn't be used");
+    expect(bad).toHaveBeenCalledTimes(2);
+    const busy = says("", 429);
+    await expect(createAi(cfg, busy).ask(req)).rejects.toThrow("busy");
+    expect(busy).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends pictures to the model that can see", async () => {
+    const fetcher = says('{"name":"T","guests":null}');
+    const ai = createAi(cfg, fetcher);
+    await ai.ask(req);
+    await ai.ask({ ...req, image: "data:image/jpeg;base64,AA==" });
+    expect(fetcher.mock.calls.map((c) => JSON.parse(String(c[1]!.body)).model)).toEqual(["m", "eyes"]);
   });
 
   it("explains a busy service, a refusal and no answer", async () => {
