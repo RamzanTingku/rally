@@ -12819,6 +12819,65 @@
         ]
       }
     },
+    "/v1/quotes/ai-listen": {
+      "post": {
+        "description": "The recording goes to the AI provider and isn't kept by Rally.",
+        "operationId": "sales_postQuotesAiListen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "audio": {
+                    "maxLength": 4000000,
+                    "pattern": "^data:(audio\\/(?:webm|mp4|ogg))(?:;codecs=[\\w.,\"-]+)?;base64,([A-Za-z0-9+/]+=*)$",
+                    "type": "string"
+                  },
+                  "language": {
+                    "enum": [
+                      "bn",
+                      "en"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "audio",
+                  "language"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Write down a spoken request, to check and then read with ai-draft; nothing is saved",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/quotes/{id}": {
       "get": {
         "operationId": "sales_getQuotesId",

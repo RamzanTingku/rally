@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { aiFromEnv, createAi, requireAi } from "../src/ai.js";
 
-const cfg = { apiKey: "test-key", baseUrl: "https://ai.test/v1", model: "m", dailyPerAgency: 2 };
+const cfg = { apiKey: "test-key", baseUrl: "https://ai.test/v1", model: "m", speechModel: "ears", dailyPerAgency: 2 };
 const schema = z.object({ name: z.string(), guests: z.number().nullable() });
 const req = { tenantId: "A", name: "enquiry", system: "Read it.", data: { message: "for 200 people" }, schema };
 const says = (content: string, status = 200) =>
@@ -45,6 +45,25 @@ describe("the AI client", () => {
     await expect(createAi(cfg, says("", 401)).ask(req)).rejects.toThrow("(401)");
     const down = vi.fn<typeof fetch>(async () => Promise.reject(new Error("offline")));
     await expect(createAi(cfg, down).ask(req)).rejects.toThrow("didn't answer");
+  });
+
+  it("writes down speech, and counts it towards the same allowance", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => new Response('{"text":" Wedding for 200 guests "}'));
+    const ai = createAi(cfg, fetcher);
+    const speech = { tenantId: "A", audio: Buffer.from("sound"), type: "audio/mp4", language: "bn" } as const;
+    expect(await ai.transcribe(speech)).toBe("Wedding for 200 guests");
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(url).toBe("https://ai.test/v1/audio/transcriptions");
+    const form = init!.body as FormData;
+    expect([form.get("model"), form.get("language")]).toEqual(["ears", "bn"]);
+    const file = form.get("file") as File;
+    expect([file.name, file.type, await file.text()]).toEqual(["speech.m4a", "audio/mp4", "sound"]);
+    // The browser's boundary must survive: no content type of our own.
+    expect(init!.headers).toEqual({ authorization: "Bearer test-key" });
+    await ai.transcribe(speech);
+    await expect(ai.transcribe(speech)).rejects.toThrow("today's AI help");
+    await expect(createAi(cfg, says("", 429)).transcribe(speech)).rejects.toMatchObject({ type: "rate-limited" });
+    await expect(createAi(cfg, says("x")).transcribe(speech)).rejects.toMatchObject({ type: "provider-error" });
   });
 
   it("gives each agency its own daily allowance", async () => {
