@@ -11,6 +11,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { SLOW_MS } from "./api";
 import { AskHost } from "./question";
 import { I18nProvider, useI18n, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n";
@@ -31,6 +32,7 @@ import { FinancePage } from "./finance";
 import { EventPage, EventsPage } from "./events";
 import { QuoteEditorPage, QuotesPage } from "./quotes";
 import { LiveUpdates, ReminderAlerts } from "./live";
+import { Count, useSeconds, WakeGate } from "./wake";
 import {
   CreateAgencyPage,
   DemoPage,
@@ -365,17 +367,22 @@ function LanguageSwitch({ dark = false }: { dark?: boolean }) {
 }
 
 /** Keeps the router's idea of the session in step and re-runs the guards when it changes. */
-export function App(props: { history?: RouterHistory; session?: Session | null; lang?: Lang } = {}) {
+export function App(
+  props: { history?: RouterHistory; session?: Session | null; lang?: Lang; waitForServer?: boolean } = {},
+) {
   const router = createAppRouter(props.history);
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+  const app = (
+    <SessionProvider {...(props.session !== undefined ? { initial: props.session } : {})}>
+      <RouterInvalidator router={router} />
+      <RequestStatus />
+      <AskHost />
+    </SessionProvider>
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider {...(props.lang ? { initial: props.lang } : {})}>
-        <SessionProvider {...(props.session !== undefined ? { initial: props.session } : {})}>
-          <RouterInvalidator router={router} />
-          <RequestStatus />
-          <AskHost />
-        </SessionProvider>
+        {props.waitForServer ? <WakeGate>{app}</WakeGate> : app}
       </I18nProvider>
     </QueryClientProvider>
   );
@@ -459,14 +466,19 @@ function PlanLimitNote() {
 
 /** On the free plan the API sleeps when idle; a call that waits over 4 s says so instead of looking stuck (BRD R6). */
 function WakeNote() {
-  const { t } = useI18n();
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
     const on = (e: Event) => setWaiting((e as CustomEvent<number>).detail);
     window.addEventListener("rally:slow", on);
     return () => window.removeEventListener("rally:slow", on);
   }, []);
-  if (waiting <= 0) return null;
+  return waiting > 0 ? <WakeBar /> : null;
+}
+
+function WakeBar() {
+  const { t } = useI18n();
+  // The bar shows only once a call has already waited this long.
+  const seconds = useSeconds() + SLOW_MS / 1000;
   return (
     <p
       role="status"
@@ -479,7 +491,7 @@ function WakeNote() {
         fontWeight: 600,
       }}
     >
-      {t("wake.note")}
+      {t("wake.note")} <Count seconds={seconds} size={18} />
     </p>
   );
 }

@@ -1134,6 +1134,52 @@ describe("speaking a request (FR-16.6)", () => {
   });
 });
 
+describe("a sleeping server (BRD R6)", () => {
+  it("counts the wait, then opens by itself", async () => {
+    let up = false;
+    const calls = fakeApi({
+      "/auth/demo": () =>
+        up ? { status: 200, body: { ready: true } } : { status: 503, body: { status: 503, title: "Unavailable" } },
+    });
+    render(<App history={at("/sign-in")} waitForServer />);
+    expect(await screen.findByText("Waking up the server")).toBeTruthy();
+    expect(screen.getByTestId("wake-count").textContent).toMatch(/^[2-9]s$/);
+    // Asking for a session now would sign a returning person out.
+    expect(calls.some((c) => c.path === "/auth/refresh")).toBe(false);
+    up = true;
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+  }, 15_000);
+
+  it("goes straight in when the server is awake, even where there is no demo", async () => {
+    fakeApi({ "/auth/demo": () => ({ status: 404, body: { status: 404, title: "Not found" } }) });
+    render(<App history={at("/sign-in")} waitForServer />);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(screen.queryByTestId("wake-count")).toBeNull();
+  });
+
+  it("keeps someone signed in when the server naps during a token refresh", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let status = 503;
+      const calls = fakeApi({
+        ...AGENCY_ROUTES,
+        "/auth/refresh": () => ({ status, body: { status, title: "No" } }),
+      });
+      render(<App history={at("/")} session={{ ...DEMO_SESSION, tenantId: "t_1", accessToken: "at" }} />);
+      await screen.findByRole("heading", { name: "Dashboard" });
+      const refreshes = () => calls.filter((c) => c.path === "/auth/refresh").length;
+      await act(async () => void vi.advanceTimersByTime(12 * 60_000));
+      await waitFor(() => expect(refreshes()).toBeGreaterThan(0));
+      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeTruthy();
+      status = 401;
+      await act(async () => void vi.advanceTimersByTime(12 * 60_000));
+      expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("the public demo (FR-1.15)", () => {
   const me = { id: "u_d", email: "visitor@demo.invalid", name: "Demo Visitor", demo: true, memberships: [] };
 
