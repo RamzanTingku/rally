@@ -17,6 +17,7 @@ import { I18nProvider, useI18n, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n";
 import { ACCOUNT, NAV } from "./nav";
 import { SessionProvider, useSession, type Session } from "./session";
+import { Splash } from "./splash";
 import { InboxPage } from "./inbox";
 import { PipelinePage } from "./pipeline";
 import { DashboardPage } from "./dashboard";
@@ -394,7 +395,7 @@ function RouterInvalidator({ router }: { router: ReturnType<typeof createAppRout
   useEffect(() => {
     if (!restoring) void router.invalidate();
   }, [session, restoring, router]);
-  if (restoring) return null;
+  if (restoring) return <Splash />;
   return (
     <RouterProvider router={router} context={{ signedIn: session !== null, hasAgency: Boolean(session?.agency) }} />
   );

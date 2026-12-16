@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "./api";
 import { useI18n, type MessageKey } from "./i18n";
+import { PasswordInput } from "./password-input";
 import { DEMO_SESSION, useSession } from "./session";
 import { Count, useSeconds } from "./wake";
 
@@ -72,19 +73,23 @@ function Field(props: {
   hint?: string;
 }) {
   const id = useRef(`f${Math.random().toString(36).slice(2)}`).current;
+  const shared = {
+    value: props.value,
+    required: true,
+    autoComplete: props.autoComplete,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => props.onChange(e.target.value),
+    "aria-invalid": props.error ? true : undefined,
+    "aria-describedby": props.error || props.hint ? id : undefined,
+    style: { ...input, ...(props.error ? { borderColor: "var(--color-red, #c0392b)" } : {}) },
+  };
   return (
     <label style={label}>
       {props.label}
-      <input
-        type={props.type ?? "text"}
-        value={props.value}
-        required
-        autoComplete={props.autoComplete}
-        onChange={(e) => props.onChange(e.target.value)}
-        aria-invalid={props.error ? true : undefined}
-        aria-describedby={props.error || props.hint ? id : undefined}
-        style={{ ...input, ...(props.error ? { borderColor: "var(--color-red, #c0392b)" } : {}) }}
-      />
+      {props.type === "password" ? (
+        <PasswordInput label={props.label} {...shared} />
+      ) : (
+        <input type={props.type ?? "text"} {...shared} />
+      )}
       {(props.error ?? props.hint) && (
         <span
           id={id}
